@@ -43,14 +43,22 @@ PROVIDER_INFO: Dict[str, Dict[str, str]] = {
         "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
         "copyright": "Copyright Splunk Inc.", "source_url": "https://github.com/splunk/security_content",
         "ref_kind": "release tag", "ref_hint": "Release tag such as v6.11.1 (default: the latest release)",
-        "unit": "release"},
+        "unit": "release",
+        "release_note": "Downloads the DA-ESS-ContentUpdate release package from GitHub and checks its SHA-256 digest "
+                        "before reading it. The detections are Splunk's, under the Apache License 2.0. SUNavigator is "
+                        "independent and not endorsed by Splunk. An unchanged release is not downloaded again."},
     "sigma": {
         "label": "Sigma rules (SigmaHQ)", "license": "Detection Rule License 1.1",
         "license_url": "https://github.com/SigmaHQ/Detection-Rule-License/blob/main/LICENSE.Detection.Rules.md",
         "copyright": "Copyright the Sigma rule authors, named in each rule",
         "source_url": "https://github.com/SigmaHQ/sigma",
         "ref_kind": "release tag", "ref_hint": "Release tag such as r2026-07-01 (default: the latest release)",
-        "unit": "release"},
+        "unit": "release",
+        "release_note": "Downloads the Sigma rule pack attached to a SigmaHQ/sigma release from GitHub and checks its "
+                        "SHA-256 digest before reading it. The rules belong to their authors, named in each rule, under "
+                        "the Detection Rule License 1.1; SUNavigator translates them to SPL and keeps the author and the "
+                        "licence in every translated search. SUNavigator is independent and not endorsed by SigmaHQ. An "
+                        "unchanged release is not downloaded again."},
 }
 
 

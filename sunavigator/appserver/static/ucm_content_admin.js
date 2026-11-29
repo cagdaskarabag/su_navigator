@@ -182,10 +182,8 @@ function ucmViewMain($, ucm) {
             el("dt", { text: "Licence" }), el("dd", {}, el("a", { href: info.license_url, target: "_blank", rel: "noopener noreferrer", text: info.license }),
                 " \u00b7 " + info.copyright)];
         ucm.clear(sourceInfoBox).appendChild(el("dl", { "class": "ucm-kv" }, rows));
-        if (info.unit === "release") {
-            sourceInfoBox.appendChild(el("div", { "class": "ucm-sub", text: "Downloads the DA-ESS-ContentUpdate release package from GitHub and checks its SHA-256 digest before reading it. " +
-                "The detections are Splunk's, under the Apache License 2.0. SUNavigator is independent and not endorsed by Splunk. " +
-                "An unchanged release is not downloaded again." }));
+        if (info.release_note) {
+            sourceInfoBox.appendChild(el("div", { "class": "ucm-sub", text: info.release_note }));
         }
         refInput.setAttribute("placeholder", info.ref_hint || "");
         refInput.value = "";
@@ -216,7 +214,7 @@ function ucmViewMain($, ucm) {
                         ucm.clear(providerBox).appendChild(err.status === 400
                             ? ucm.stateBox("error", "The ref was refused.", err.message + (current === "fenre"
                                 ? ". Allowed refs are set by [provider:fenre] allowed_refs in ucm.conf."
-                                : ". A Splunk ESCU version pin is a release tag such as v6.11.1; leave it empty for the latest release."))
+                                : ". Version pin: " + (providerInfo(current).ref_hint || "a release tag; leave it empty for the latest release") + "."))
                             : ucm.stateBox("error", "The provider could not be reached.",
                                 err.message + " Previously imported content remains available. Use offline import if this stack has no outbound access."));
                     }).always(function () { loadBtn.disabled = false; });

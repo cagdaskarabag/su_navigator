@@ -24,7 +24,13 @@ function openSources(opts) {
             source_url: "https://github.com/fenre/splunk-monitoring-use-cases", unit: "commit", ref_hint: "Allowed branch or tag" },
         { id: "escu", label: "Splunk ESCU (security_content)", license: "Apache-2.0", license_url: "https://www.apache.org/licenses/LICENSE-2.0",
             copyright: "Copyright Splunk Inc.", source_url: "https://github.com/splunk/security_content", unit: "release",
-            ref_hint: "Release tag such as v6.11.1 (default: the latest release)" }];
+            ref_hint: "Release tag such as v6.11.1 (default: the latest release)",
+            release_note: "Downloads the DA-ESS-ContentUpdate release package from GitHub. The detections are Splunk's, under the Apache License 2.0. " +
+                "SUNavigator is independent and not endorsed by Splunk." },
+        { id: "sigma", label: "Sigma rules (SigmaHQ)", license: "Detection Rule License 1.1", license_url: "https://github.com/SigmaHQ/Detection-Rule-License",
+            copyright: "Copyright the Sigma rule authors, named in each rule", source_url: "https://github.com/SigmaHQ/sigma", unit: "release",
+            ref_hint: "Release tag such as r2026-07-01 (default: the latest release)",
+            release_note: "Downloads the Sigma rule pack attached to a SigmaHQ/sigma release. The rules belong to their authors, under the Detection Rule License 1.1." }];
     var jobs = [{ job_id: "j1", provider: "escu", source: "manual", status: "succeeded", requested_at: "2026-11-29T10:00:00Z", requested_by: "alice",
         provider_version: "6.11.1", source_ref: "escu-release:v6.11.1:sha256:" + new Array(65).join("a"), totals: { added: 4 } }];
     return runView("ucm_content_admin.js", "ucm-admin", {
@@ -38,6 +44,7 @@ function openSources(opts) {
             { category_id: "1", provider: "fenre", name: "Fenre one", selected: true, imported_count: 3 },
             { category_id: "1", provider: "escu", name: "Endpoint", imported_count: 0 }] },
         "provider/manifest": function (params) {
+            if (opts.refused) { var refused = new Error("invalid ref"); refused.status = 400; return refused; }
             if (opts.manifestError) { return new Error("ref must be an ESCU release tag such as v6.11.1"); }
             return { provider: params.provider, provider_version: "6.11.1", source_ref: "escu-release:v6.11.1:sha256:" + new Array(65).join("a"),
                 pin_ref: "v6.11.1", requested_ref: "latest", schema_version: "1.0", warnings: [],
@@ -120,7 +127,7 @@ var tests = {
         var v = openSources();
         var select = sourceSelect(v);
         assert.deepStrictEqual(select.find(function (n) { return n.tagName === "OPTION"; }).map(function (n) { return n.textContent; }),
-            ["Fenre use cases (MIT)", "Splunk ESCU (security_content) (Apache-2.0)"]);
+            ["Fenre use cases (MIT)", "Splunk ESCU (security_content) (Apache-2.0)", "Sigma rules (SigmaHQ) (Detection Rule License 1.1)"]);
         assert.ok(/Copyright \(c\) Fenre/.test(v.root.textContent) && !/Apache License 2\.0/.test(v.root.textContent));
         assert.strictEqual(v.calls.filter(function (c) { return c.method === "POST"; }).length, 0);
     },
@@ -157,6 +164,21 @@ var tests = {
         assert.strictEqual(v.calls.filter(function (c) { return c.path === "provider/manifest"; })[0].params.ref, "main");
         assert.ok(/release tag such as v6\.11\.1/.test(v.root.textContent), v.root.textContent);
         assert.ok(!/\[provider:fenre\]/.test(v.root.textContent));
+    },
+    "choosing Sigma shows the Sigma licence and wording, never ESCU's (D-089)": function () {
+        var v = openSources();
+        choose(v, "sigma");
+        var t = v.root.textContent;
+        assert.ok(/Detection Rule License 1\.1/.test(t) && /SigmaHQ\/sigma release/.test(t), t);
+        assert.ok(!/DA-ESS-ContentUpdate/.test(t) && !/Splunk's/.test(t) && !/Apache License 2\.0/.test(t), t);
+    },
+    "a refused Sigma pin explains Sigma release tags": function () {
+        var v = openSources({ refused: true });
+        choose(v, "sigma");
+        press(v, "Check provider for categories");
+        var t = v.root.textContent;
+        assert.ok(/The ref was refused/.test(t) && /Version pin: Release tag such as r2026-07-01/.test(t), t);
+        assert.ok(!/v6\.11\.1 \(default/.test(t) && !/Splunk ESCU version pin/.test(t), t);
     },
     "history names the provider and shows an ESCU release rather than a cut-off hash": function () {
         var v = openSources();

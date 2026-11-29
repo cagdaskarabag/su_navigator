@@ -344,5 +344,20 @@ class SigmaReleaseProviderTest(unittest.TestCase):
             remote_provider("sigma", {"api_base": "https://ghe.example.com/api/v3"})
 
 
+class ProviderInfoWordingTest(unittest.TestCase):
+    """D-089: the Administration page showed ESCU's release wording (Splunk, Apache 2.0) for Sigma."""
+
+    def test_each_release_source_describes_itself(self):
+        from splunk_ucm.content.registry import PROVIDER_INFO
+        releases = {pid: info for pid, info in PROVIDER_INFO.items() if info["unit"] == "release"}
+        self.assertEqual(sorted(releases), ["escu", "sigma"])
+        self.assertIn("Apache License 2.0", releases["escu"]["release_note"])
+        sigma = releases["sigma"]["release_note"]
+        self.assertIn("Detection Rule License 1.1", sigma)
+        self.assertIn("SigmaHQ/sigma", sigma)
+        for other in ("DA-ESS-ContentUpdate", "Splunk's", "Apache"):
+            self.assertNotIn(other, sigma)
+
+
 if __name__ == "__main__":
     unittest.main()

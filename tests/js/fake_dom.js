@@ -111,7 +111,7 @@ function runView(file, rootId, routes, opts) {
             var r = routes[method + " " + p] !== undefined ? routes[method + " " + p] : routes[p];
             if (typeof r === "function") { r = r(params || {}, body); }
             if (r === undefined) { return rejected({ status: 404, message: "no route " + p }); }
-            return r instanceof Error ? rejected({ status: 500, message: r.message }) : resolved(JSON.parse(JSON.stringify(r)));
+            return r instanceof Error ? rejected({ status: r.status || 500, message: r.message }) : resolved(JSON.parse(JSON.stringify(r)));
         };
     }
     ucm.get = api("GET");
