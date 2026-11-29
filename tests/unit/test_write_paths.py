@@ -122,6 +122,7 @@ class StoreWiringTest(unittest.TestCase):
 class JobValidationTest(unittest.TestCase):
     def test_constructed_jobs_are_valid(self):
         for job in (new_sync_job("alice", "fenre", ["cat-01"], ref="v1.2.3"),
+                    new_sync_job("alice", "escu", ["2"], ref="v6.11.1"),
                     new_sync_job("scheduler", "fenre", None, source="schedule"),
                     new_discovery_job("alice", include_internal=True, earliest="-7d", latest="now"),
                     new_discovery_job("scheduler", source="schedule"),

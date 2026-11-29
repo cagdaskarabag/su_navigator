@@ -25,6 +25,27 @@ function ucmViewMain($, ucm) {
     var auditBox = el("div", {});
     var refreshTimer = null;
     var localCategories = {};
+    var current = "fenre";
+    var providers = [];
+    var sourceInfoBox = el("div", {});
+    var refInput = el("input", { type: "text", maxlength: "200", "aria-label": "Provider ref" });
+    var FALLBACK_PROVIDERS = [{ id: "fenre", label: "Fenre use cases", license: "MIT", license_url: "https://opensource.org/license/mit",
+        copyright: "Copyright (c) Fenre", source_url: "https://github.com/fenre/splunk-monitoring-use-cases", unit: "commit",
+        ref_hint: "Allowed branch or tag, or a commit on one (default: configured ref)" }];
+
+    function providerInfo(id) {
+        var found = providers.filter(function (p) { return p.id === id; })[0];
+        return found || FALLBACK_PROVIDERS[0];
+    }
+
+    /* "escu-release:v6.11.1:sha256:ab12..." is shown as the release; a commit or bundle hash is shortened. */
+    function refLabel(ref) {
+        var m = /^escu-release:(v\d+\.\d+\.\d+):sha256:/.exec(ref || "");
+        if (m) { return "release " + m[1]; }
+        m = /^escu-package:sha256:([0-9a-f]{12})/.exec(ref || "");
+        if (m) { return "package " + m[1]; }
+        return ucm.shortSha(ref);
+    }
 
     function statusBadge(status) {
         var kinds = { succeeded: "ok", ok: "ok", unchanged: "ok", partial: "warn", queued: "info", running: "info",
@@ -34,14 +55,16 @@ function ucmViewMain($, ucm) {
 
     function renderState(data) {
         var s = data.provider_state || {};
+        var info = data.provider_info || providerInfo(current);
+        var release = info.unit === "release";
         ucm.clear(stateCard).appendChild(el("div", {},
-            el("h3", { text: "Fenre provider" }),
+            el("h3", { text: info.label + " provider" }),
             el("dl", { "class": "ucm-kv" },
                 el("dt", { text: "Configured ref" }), el("dd", { "class": "ucm-mono", text: data.configured_ref }),
                 el("dt", { text: "Allowed refs" }), el("dd", { "class": "ucm-mono", text: (data.allowed_refs || []).join(", ") }),
                 el("dt", { text: "Remote sync" }), el("dd", {}, statusBadge(data.remote_sync_enabled ? "available" : "unavailable")),
                 el("dt", { text: "Last good version" }), el("dd", { text: s.last_good_version || "none" }),
-                el("dt", { text: "Last good commit" }), el("dd", { "class": "ucm-mono", text: s.last_good_ref || "none" }),
+                el("dt", { text: release ? "Last good release" : "Last good commit" }), el("dd", { "class": "ucm-mono", text: s.last_good_ref ? (release ? refLabel(s.last_good_ref) : s.last_good_ref) : "none" }),
                 el("dt", { text: "Last good source" }), el("dd", { text: s.last_good_source || (s.last_good_ref ? "unknown" : "none") }),
                 el("dt", { text: "Schema version" }), el("dd", { text: s.schema_version || "unknown" }),
                 el("dt", { text: "Last success (UTC)" }), el("dd", { text: s.last_success_at || "never" }),
@@ -54,7 +77,7 @@ function ucmViewMain($, ucm) {
         ucm.clear(jobsBox).appendChild(el("h3", { text: "Synchronization and import history" }));
         if (!jobs.length) { jobsBox.appendChild(ucm.stateBox("empty", "No jobs yet.")); return false; }
         var head = el("tr", {});
-        ["Requested (UTC)", "Source", "Status", "Requested by", "Version", "Commit", "Added", "Updated", "Re-normalized",
+        ["Requested (UTC)", "Provider", "Source", "Status", "Requested by", "Version", "Source ref", "Added", "Updated", "Re-normalized",
             "Unchanged", "Withdrawn", "Invalid", "Errors"].forEach(function (h) { head.appendChild(el("th", { text: h })); });
         var body = el("tbody", {});
         var active = false;
@@ -63,9 +86,9 @@ function ucmViewMain($, ucm) {
             if (j.status === "queued" || j.status === "running") { active = true; }
             var errors = ucm.jobErrors(j);
             body.appendChild(el("tr", {},
-                el("td", { text: j.requested_at }), el("td", { text: j.source }), el("td", {}, statusBadge(j.status)),
+                el("td", { text: j.requested_at }), el("td", { text: j.provider || "" }), el("td", { text: j.source }), el("td", {}, statusBadge(j.status)),
                 el("td", { text: j.requested_by }), el("td", { text: j.provider_version || "" }),
-                el("td", { "class": "ucm-mono", text: ucm.shortSha(j.source_ref) }),
+                el("td", { "class": "ucm-mono", text: refLabel(j.source_ref) }),
                 el("td", { text: t.added === undefined ? "" : t.added }), el("td", { text: t.updated === undefined ? "" : t.updated }),
                 el("td", { text: t.renormalized === undefined ? "" : t.renormalized }),
                 el("td", { text: t.unchanged === undefined ? "" : t.unchanged }),
@@ -81,9 +104,11 @@ function ucmViewMain($, ucm) {
 
     function refresh() {
         clearTimeout(refreshTimer);
-        $.when(ucm.get("sync"), ucm.get("categories")).done(function (sync, cats) {
+        $.when(ucm.get("sync", { provider: current }), ucm.get("categories")).done(function (sync, cats) {
             localCategories = {};
-            (cats.categories || []).forEach(function (c) { localCategories[c.category_id] = c; });
+            (cats.categories || []).forEach(function (c) {
+                if ((c.provider || "fenre") === current) { localCategories[c.category_id] = c; }
+            });
             renderState(sync);
             var rows = (cats.categories || []).reduce(function (n, c) { return n + (c.imported_count || 0); }, 0);
             var bound = ucm.rowBoundNote(rows, sync.kv_row_limit);
@@ -98,8 +123,10 @@ function ucmViewMain($, ucm) {
     function renderManifest(manifest) {
         ucm.clear(providerBox);
         providerBox.appendChild(el("div", { "class": "ucm-sub",
-            text: "Provider version " + manifest.provider_version + " at commit " + manifest.source_ref +
-                " (ref " + manifest.requested_ref + "), schema " + manifest.schema_version + "." }));
+            text: "Provider version " + manifest.provider_version + (providerInfo(current).unit === "release"
+                ? " (" + refLabel(manifest.source_ref) + ", requested " + manifest.requested_ref + ")"
+                : " at commit " + manifest.source_ref + " (ref " + manifest.requested_ref + ")") +
+                ", schema " + manifest.schema_version + "." }));
         (manifest.warnings || []).forEach(function (w) { providerBox.appendChild(ucm.stateBox("info", "Provider warning", w)); });
         var body = el("tbody", {});
         var boxes = [];
@@ -129,10 +156,11 @@ function ucmViewMain($, ucm) {
                 var selected = boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
                 if (!selected.length) { ucm.clear(message).appendChild(ucm.stateBox("error", "Select at least one category.")); return; }
                 syncBtn.disabled = true;
-                ucm.post("sync", { categories: selected, ref: manifest.source_ref, force: force.checked,
-                    allow_schema_change: allowSchema.checked }).done(function (res) {
+                ucm.post("sync", { provider: current, categories: selected, ref: manifest.pin_ref || manifest.source_ref,
+                    force: force.checked, allow_schema_change: allowSchema.checked }).done(function (res) {
                     ucm.clear(message).appendChild(ucm.stateBox("info", "Synchronization queued.",
-                        "Job " + res.job.job_id + " pinned to commit " + ucm.shortSha(manifest.source_ref) +
+                        "Job " + res.job.job_id + " pinned to " + (providerInfo(current).unit === "release" ? refLabel(manifest.source_ref)
+                            : "commit " + ucm.shortSha(manifest.source_ref)) +
                         ". The background worker starts it within about a minute."));
                     refresh();
                 }).fail(function (err) {
@@ -148,24 +176,55 @@ function ucmViewMain($, ucm) {
         providerBox.appendChild(message);
     }
 
+    function renderSourceInfo() {
+        var info = providerInfo(current);
+        var rows = [el("dt", { text: "Source" }), el("dd", {}, el("a", { href: info.source_url, target: "_blank", rel: "noopener noreferrer", text: info.source_url })),
+            el("dt", { text: "Licence" }), el("dd", {}, el("a", { href: info.license_url, target: "_blank", rel: "noopener noreferrer", text: info.license }),
+                " \u00b7 " + info.copyright)];
+        ucm.clear(sourceInfoBox).appendChild(el("dl", { "class": "ucm-kv" }, rows));
+        if (info.unit === "release") {
+            sourceInfoBox.appendChild(el("div", { "class": "ucm-sub", text: "Downloads the DA-ESS-ContentUpdate release package from GitHub and checks its SHA-256 digest before reading it. " +
+                "The detections are Splunk's, under the Apache License 2.0. SUNavigator is independent and not endorsed by Splunk. " +
+                "An unchanged release is not downloaded again." }));
+        }
+        refInput.setAttribute("placeholder", info.ref_hint || "");
+        refInput.value = "";
+    }
+
+    function selectProvider(id) {
+        current = id;
+        clearTimeout(refreshTimer);
+        ucm.clear(providerBox);
+        renderSourceInfo();
+        refresh();
+    }
+
     function providerSection() {
-        var refInput = el("input", { type: "text", placeholder: "Allowed branch or tag, or a commit on one (default: configured ref)",
-            maxlength: "200", "aria-label": "Provider ref" });
+        var select = el("select", { "aria-label": "Content source", id: "ucm-source",
+            onchange: function () { selectProvider(select.value); } });
+        providers.forEach(function (p) { select.appendChild(el("option", { value: p.id, text: p.label + " (" + p.license + ")" })); });
+        select.value = current;
         var loadBtn = el("button", { "class": "btn", type: "button", text: "Check provider for categories",
             onclick: function () {
                 loadBtn.disabled = true;
-                ucm.clear(providerBox).appendChild(el("div", { "class": "ucm-loading", text: "Contacting provider…" }));
-                ucm.get("provider/manifest", refInput.value.trim() ? { ref: refInput.value.trim() } : {})
+                ucm.clear(providerBox).appendChild(el("div", { "class": "ucm-loading", text: "Contacting provider\u2026" }));
+                var params = { provider: current };
+                if (refInput.value.trim()) { params.ref = refInput.value.trim(); }
+                ucm.get("provider/manifest", params)
                     .done(renderManifest)
                     .fail(function (err) {
                         ucm.clear(providerBox).appendChild(err.status === 400
-                            ? ucm.stateBox("error", "The ref was refused.", err.message +
-                                ". Allowed refs are set by [provider:fenre] allowed_refs in ucm.conf.")
+                            ? ucm.stateBox("error", "The ref was refused.", err.message + (current === "fenre"
+                                ? ". Allowed refs are set by [provider:fenre] allowed_refs in ucm.conf."
+                                : ". A Splunk ESCU version pin is a release tag such as v6.11.1; leave it empty for the latest release."))
                             : ucm.stateBox("error", "The provider could not be reached.",
                                 err.message + " Previously imported content remains available. Use offline import if this stack has no outbound access."));
                     }).always(function () { loadBtn.disabled = false; });
             } });
+        renderSourceInfo();
         return el("div", { "class": "ucm-section" }, el("h3", { text: "Remote synchronization" }),
+            el("div", { "class": "ucm-actions" }, el("div", { "class": "ucm-field" }, el("label", { "for": "ucm-source", text: "Content source" }), select)),
+            sourceInfoBox,
             el("div", { "class": "ucm-actions" }, el("div", { "class": "ucm-field" }, el("label", { text: "Version pin (optional)" }), refInput), loadBtn),
             providerBox);
     }
@@ -338,16 +397,22 @@ function ucmViewMain($, ucm) {
         }).fail(function () { ucm.clear(auditBox); });
     }
 
-    ucm.clear(root);
-    root.appendChild(el("div", { "class": "ucm-cards" }, stateCard, platformCard));
-    root.appendChild(boundBox);
-    root.appendChild(reindexSection());
-    root.appendChild(providerSection());
-    root.appendChild(importSection());
-    root.appendChild(jobsBox);
-    root.appendChild(auditBox);
-    refresh();
-    loadHint();
-    renderPlatform();
-    renderAudit();
+    function build(list) {
+        providers = list && list.length ? list : FALLBACK_PROVIDERS;
+        if (!providers.some(function (p) { return p.id === current; })) { current = providers[0].id; }
+        ucm.clear(root);
+        root.appendChild(el("div", { "class": "ucm-cards" }, stateCard, platformCard));
+        root.appendChild(boundBox);
+        root.appendChild(reindexSection());
+        root.appendChild(providerSection());
+        root.appendChild(importSection());
+        root.appendChild(jobsBox);
+        root.appendChild(auditBox);
+        refresh();
+        loadHint();
+        renderPlatform();
+        renderAudit();
+    }
+
+    ucm.get("providers").done(function (res) { build(res && res.providers); }).fail(function () { build(null); });
 }

@@ -18,7 +18,7 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 
 | Area | What works | Reference |
 |---|---|---|
-| Content | Sync of the Fenre catalogue from GitHub (pinned ref), offline bundle import, ESCU bundle import | §5 |
+| Content | Content-source drop-down; sync of the Fenre catalogue from GitHub (pinned ref); sync of Splunk ESCU from the GitHub release package (digest checked, pin = release tag, 0.15.0); offline bundle import, ESCU bundle import | §5 |
 | Catalogue | Search, multi-select facets with counts, criticality, difficulty, MITRE, provider, wave, maturity, data source, quality flags, bookmarks, availability filter | D-059, D-066, D-074 |
 | Use-case page | Description, SPL, requirements, readiness card, MITRE and regulation mapping, provider and twin links | §6.2 |
 | SPL lint | Six rules, each shown wrong on Splunk 10.2.9; advice only, changes no gate | D-065, §6.2b |

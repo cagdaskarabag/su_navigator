@@ -17,6 +17,7 @@ from ..storage.kvstore import DocumentStore
 from ..storage.repositories import SyncStateRepository
 from ..util import utc_now
 from .provider import ContentProvider
+from .registry import remote_provider_ids
 from .sync import JOB_FAILED, JOB_RUNNING, SyncService, SyncSettings, new_job
 
 log = get_logger(__name__)
@@ -66,20 +67,26 @@ class SyncWorker:
         return expired
 
     def maybe_schedule(self) -> Optional[Dict[str, Any]]:
+        """Queue at most one scheduled sync per run, for the first due provider that has categories selected."""
         hours = self.config.get_int("sync", "schedule_interval_hours", 0, 0, 24 * 30)
-        if hours <= 0 or not self.config.get_bool("provider:fenre", "remote_sync_enabled", True):
+        if hours <= 0:
             return None
-        state = self.state.provider_state("fenre")
-        if not state.get("selected_categories"):
-            return None
-        last = _parse_iso(state.get("last_attempt_at", ""))
-        if last and (self.now() - last).total_seconds() < hours * 3600:
-            return None
-        if self.state.next_queued() or self.state.jobs(JOB_RUNNING, limit=1):
-            return None
-        job = new_job("scheduler", "fenre", None, source="schedule")
-        self._service().enqueue(job)
-        return job
+        for provider_id in remote_provider_ids():
+            if not self.config.get_bool("provider:" + provider_id, "enabled", True) \
+                    or not self.config.get_bool("provider:" + provider_id, "remote_sync_enabled", True):
+                continue
+            state = self.state.provider_state(provider_id)
+            if not state.get("selected_categories"):
+                continue
+            last = _parse_iso(state.get("last_attempt_at", ""))
+            if last and (self.now() - last).total_seconds() < hours * 3600:
+                continue
+            if self.state.next_queued() or self.state.jobs(JOB_RUNNING, limit=1):
+                return None
+            job = new_job("scheduler", provider_id, None, source="schedule")
+            self._service().enqueue(job)
+            return job
+        return None
 
     def run_once(self) -> Dict[str, Any]:
         leader = self.is_leader()

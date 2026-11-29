@@ -6,7 +6,8 @@ from ..catalog.derived import get_facets
 from ..catalog.detail import UseCaseDetailService, key_from_id
 from ..catalog.query import DEFAULT_KV_ROW_LIMIT, DEFAULT_MAX_JOIN_KEYS, CatalogFilter, CatalogQueryService
 from ..content.importer import BundleImportService
-from ..content.fenre.provider import check_ref_name, parse_allowed_refs
+from ..content.fenre.provider import parse_allowed_refs
+from ..content.registry import PROVIDER_INFO, check_provider_ref, remote_provider_ids
 from ..content.reindex import ReindexService
 from ..content.reindex_job import ReindexJobs
 from ..content.sync import new_job
@@ -99,22 +100,57 @@ def get_categories(ctx: "Context", req: Request) -> Response:
     return Response(200, {"categories": CategoryRepository(ctx.store).list()})
 
 
+def _provider_id(ctx: "Context", value: Any) -> str:
+    """The remote provider a request names (Fenre when it names none); refused when unknown or switched off."""
+    provider = str(value or "fenre")
+    if provider not in remote_provider_ids():
+        raise ValidationError("unsupported provider")
+    if not ctx.config.get_bool("provider:" + provider, "enabled", True):
+        raise UnsupportedOperation("this content source is disabled")
+    return provider
+
+
+def _allowed_refs(ctx: "Context", provider: str):
+    if provider == "fenre":
+        return parse_allowed_refs(ctx.config.get("provider:fenre", "allowed_refs", "main"),
+                                  ctx.config.get("provider:fenre", "ref", "main"))
+    return ("v*.*.*",)
+
+
+def _configured_ref(ctx: "Context", provider: str) -> str:
+    if provider == "fenre":
+        return ctx.config.get("provider:fenre", "ref", "main")
+    return ctx.config.get("provider:" + provider, "ref", "") or "latest"
+
+
+def get_providers(ctx: "Context", req: Request) -> Response:
+    """The content sources the page offers; the drop-down is built from this, not from page code."""
+    repo = SyncStateRepository(ctx.store)
+    out = []
+    for pid in remote_provider_ids():
+        if not ctx.config.get_bool("provider:" + pid, "enabled", True):
+            continue
+        state = repo.provider_state(pid)
+        out.append(dict(PROVIDER_INFO[pid], id=pid,
+                        remote_sync_enabled=ctx.config.get_bool("provider:" + pid, "remote_sync_enabled", True),
+                        configured_ref=_configured_ref(ctx, pid), allowed_refs=list(_allowed_refs(ctx, pid)),
+                        last_good_version=state.get("last_good_version", ""),
+                        last_success_at=state.get("last_success_at", "")))
+    return Response(200, {"providers": out, "default": "fenre"})
+
+
 def get_sync(ctx: "Context", req: Request) -> Response:
     repo = SyncStateRepository(ctx.store)
-    provider = req.arg("provider", "fenre")
+    provider = _provider_id(ctx, req.arg("provider"))
     return Response(200, {
+        "provider": provider, "provider_info": PROVIDER_INFO[provider],
         "provider_state": repo.provider_state(provider),
         "jobs": repo.jobs(limit=_int(req.arg("limit"), 20, "limit")),
         "remote_sync_enabled": ctx.config.get_bool("provider:" + provider, "remote_sync_enabled", True),
-        "configured_ref": ctx.config.get("provider:" + provider, "ref", "main"),
-        "allowed_refs": list(_allowed_refs(ctx)),
+        "configured_ref": _configured_ref(ctx, provider),
+        "allowed_refs": list(_allowed_refs(ctx, provider)),
         "kv_row_limit": _kv_row_limit(ctx),
     })
-
-
-def _allowed_refs(ctx: "Context"):
-    return parse_allowed_refs(ctx.config.get("provider:fenre", "allowed_refs", "main"),
-                              ctx.config.get("provider:fenre", "ref", "main"))
 
 
 def _provider_token(ctx: "Context") -> str:
@@ -126,10 +162,8 @@ def _provider_token(ctx: "Context") -> str:
 def post_sync(ctx: "Context", req: Request) -> Response:
     ctx.require(CAP_MANAGE_CONTENT)
     body = req.json()
-    provider = body.get("provider", "fenre")
-    if provider != "fenre":
-        raise ValidationError("unsupported provider")
-    if not ctx.config.get_bool("provider:fenre", "remote_sync_enabled", True):
+    provider = _provider_id(ctx, body.get("provider"))
+    if not ctx.config.get_bool("provider:" + provider, "remote_sync_enabled", True):
         raise UnsupportedOperation("remote synchronization is disabled; use offline import")
     cats = body.get("categories") or []
     if not isinstance(cats, list) or not all(isinstance(c, (str, int)) for c in cats) or len(cats) > 100:
@@ -138,7 +172,7 @@ def post_sync(ctx: "Context", req: Request) -> Response:
     if ref and (len(ref) > 200 or not all(ch.isalnum() or ch in "._/-" for ch in ref)):
         raise ValidationError("invalid ref")
     if ref:
-        check_ref_name(ref, _allowed_refs(ctx))
+        check_provider_ref(provider, ref, ctx.config.provider_settings(provider))
     job = new_job(ctx.user, provider, [str(c) for c in cats], ref=ref, source="manual",
                   allow_schema_change=_bool(body.get("allow_schema_change")), force=_bool(body.get("force")))
     ctx.sync_service().enqueue(job)
@@ -147,14 +181,15 @@ def post_sync(ctx: "Context", req: Request) -> Response:
 
 def get_manifest(ctx: "Context", req: Request) -> Response:
     ctx.require(CAP_MANAGE_CONTENT)
-    if not ctx.config.get_bool("provider:fenre", "remote_sync_enabled", True):
+    provider_id = _provider_id(ctx, req.arg("provider"))
+    if not ctx.config.get_bool("provider:" + provider_id, "remote_sync_enabled", True):
         raise UnsupportedOperation("remote synchronization is disabled; use offline import")
+    settings = ctx.config.provider_settings(provider_id)
     if req.arg("ref"):
-        check_ref_name(req.arg("ref"), _allowed_refs(ctx))
-    provider = ctx.provider_factory("fenre", ctx.config.provider_settings("fenre"), _provider_token(ctx),
-                                    req.arg("ref"))
+        check_provider_ref(provider_id, req.arg("ref"), settings)
+    provider = ctx.provider_factory(provider_id, settings, _provider_token(ctx), req.arg("ref"))
     manifest = provider.get_manifest()
-    ctx.audit.record(ctx.user, "content.provider.manifest_viewed", "provider", "fenre",
+    ctx.audit.record(ctx.user, "content.provider.manifest_viewed", "provider", provider_id,
                      details={"source_ref": manifest.source_ref, "version": manifest.provider_version})
     return Response(200, manifest.summary())
 
@@ -185,8 +220,8 @@ def get_reindex(ctx: "Context", req: Request) -> Response:
 
 
 def get_platform(ctx: "Context", req: Request) -> Response:
-    report = PlatformProbe(ctx.user_transport).report(
-        ctx.config.get_bool("provider:fenre", "remote_sync_enabled", True))
+    report = PlatformProbe(ctx.user_transport).report(any(
+        ctx.config.get_bool("provider:" + pid, "remote_sync_enabled", True) for pid in remote_provider_ids()))
     out = report.to_dict()
     overview = ctx.security_content().overview()
     out["security_content"] = {"es": overview["es"], "escu": overview["escu"], "read_at": overview["read_at"],

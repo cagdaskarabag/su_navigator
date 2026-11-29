@@ -17,12 +17,13 @@ Essentials) and with the other third-party material it contains or reads. Strate
 | **B. Local copy** | The app stores a normalised copy in its own KV Store on the operator's instance | Yes, when the operator imports an ESCU bundle (`uc_content`, `uc_catalog`) | No | Fenre records; ATT&CK |
 | **C. Bundle build** | `tools/ucm_cli.py build-escu-bundle` reads an ESCU package on the operator's machine and writes a `ucm-content-bundle` JSON | Yes, by the operator on their own machine | No | n/a |
 | **D. Ship in the repository or package** | The app's own package or repository contains the material | **No ESCU content.** The fixtures in `tests/fixtures/escu/` are written for SUNavigator (`THIRD_PARTY_NOTICES.md` section 2) | **No** | Fenre schema (MIT) and sample records, ATT&CK data, NIST control catalogues, CMMC mapping |
+| **F. Remote download on the operator's click** (0.15.0) | The app downloads Splunk's Apache-2.0 release package from GitHub when an administrator asks, checks its digest, and keeps a normalised copy in the operator's own KV Store. The project distributes nothing | Yes, `splunk/security_content` release asset | No | n/a |
 | **E. Redistribute a built bundle** | Someone hands a bundle built in C to a third party, or SUN publishes one | Not done by the project; possible by users | No | n/a |
 
 Two facts follow from the code and are worth stating plainly:
 
-* In every mode the ESCU detections come from a package the operator already holds. The project itself distributes
-  none (mode D) and publishes no bundle (mode E).
+* In every mode the ESCU detections come from a package the operator already holds or, in mode F, downloads on their own
+  click. The project itself distributes none (mode D) and publishes no bundle (mode E).
 * SSE is not read, stored, bundled or shipped by any code. It appears only as a "UX reference" in
   `docs/PROJECT_DISCOVERY.md`. So the SSE question is about a **future** decision, not about something to repair.
 
@@ -120,7 +121,7 @@ public distribution and on the handover.
 |---|---|---|---|
 | L1 | Complete the inbound licence inventory: every file under `sunavigator/` and every dependency, with licence and origin | `THIRD_PARTY_NOTICES.md` reconciled, plus a machine-checked list in CI that fails on a new unlisted data file | Code |
 | L2a | Make the ESCU bundle builder write the Apache-2.0 notice: a `license` block (name, URL, copyright holder), the source package and version, and a statement that the records were normalised by SUNavigator; the importer ignores it | The change and a unit test on the bundle header. The gap itself is verified (3.1) | Code |
-| L2b | Decide the allowed modes for ESCU (A to E) in writing | A short table in this document, signed off by counsel | Counsel |
+| L2b | Decide the allowed modes for ESCU (A to F; F is new in 0.15.0) in writing | A short table in this document, signed off by counsel | Counsel |
 | L2c | Spot check ESCU descriptions and lookups for third-party text | A list of fields the app copies, and whether any is third-party | Code and reading |
 | L3 | The General Terms question in 3.3 | A written answer | The maintainer, counsel, the Splunk team |
 | L4 | Ownership and employment | A written position before the handover | The maintainer, counsel |

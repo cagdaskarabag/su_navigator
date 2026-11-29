@@ -19,6 +19,12 @@ DEFAULTS: Dict[str, Dict[str, str]] = {
         "schema_path": "schemas/uc.schema.json", "version_path": "VERSION", "allowed_hosts": "",
         "fetch_concurrency": "4", "timeout": "30", "max_attempts": "4", "proxy_url": "", "ca_bundle": "",
     },
+    "provider:escu": {
+        "enabled": "true", "remote_sync_enabled": "true", "owner": "splunk", "repo": "security_content",
+        "ref": "", "api_base": "https://api.github.com", "download_base": "https://github.com",
+        "asset_name": "DA-ESS-ContentUpdate-latest.tar.gz", "allowed_hosts": "", "timeout": "60",
+        "max_attempts": "4", "max_package_mb": "64", "proxy_url": "", "ca_bundle": "",
+    },
     "sync": {"schedule_interval_hours": "0", "job_timeout_seconds": "3600", "max_invalid_ratio": "0.2"},
     "import": {"max_bundle_mb": "50"},
     "controltest": {"index": "ucm_controltest"},

@@ -432,7 +432,7 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 **What it answers.** Is the content current, and how do I update it?
 
-**Fenre provider card.** Configured ref, Allowed refs, Remote sync (available), Last good version, commit and source, Schema version, Last success and last attempt, Selected categories. **Platform card.** Splunk version and capability checks: kvstore, remote content sync, offline import, manage content, run discovery, index/app/datamodel listing, adhoc search and a security content apps line. For a user without the right capability a row shows `unavailable` with the capability name.
+**Provider card.** (Titled with the chosen content source.) Configured ref, Allowed refs, Remote sync (available), Last good version, commit and source, Schema version, Last success and last attempt, Selected categories. **Platform card.** Splunk version and capability checks: kvstore, remote content sync, offline import, manage content, run discovery, index/app/datamodel listing, adhoc search and a security content apps line. For a user without the right capability a row shows `unavailable` with the capability name.
 
 ![Provider card and platform card](images/user-guide/88-admin-provider-platform.png)
 
@@ -442,7 +442,7 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 ![Reindex confirmation](images/user-guide/92-admin-reindex-confirm.png)
 
-**Remote synchronization.** A version pin field (optional) takes a branch or tag, or a commit on one. **Check provider for categories** lists the upstream categories with Upstream use cases, Imported locally and Last sync (25 categories here; 2 selected). Tick categories and synchronize. Selecting categories does not re-download records; that is the separate sync option.
+**Remote synchronization.** **Content source** chooses Fenre use cases (MIT) or Splunk ESCU (Apache-2.0); a box shows the source, licence and copyright holder, and the card, categories and history follow the choice. A version pin field (optional) takes a branch or tag, or a commit on one for Fenre, and a release tag such as `v6.11.1` for Splunk ESCU (empty means the latest release). **Check provider for categories** lists the upstream categories with Upstream use cases, Imported locally and Last sync (25 categories here; 2 selected). Tick categories and synchronize. Selecting categories does not re-download records; that is the separate sync option.
 
 ![Remote synchronization and offline import](images/user-guide/90-admin-sync-import.png)
 

@@ -16,7 +16,7 @@ Status: 0.9.1 (catalogue, discovery, readiness, selection, SPL validation, deplo
 | Deployment | Saved searches are written with the system token after the capability check and owned by `[deployment] scheduled_owner`, a dedicated `ucm_scheduler` account (D-051). Operators cannot edit or delete them in Splunk (verified on the lab). Disabled first, read back and compared, owner included. Only searches carrying the app's marker are modified. No alert actions. Workflow records are written with the system token after the capability check (D-029). |
 | Reference links | Rendered as links only when absolute `http(s)`; other values are dropped or shown as plain repository paths. |
 | Browser → app API | Splunk Web proxy (`/splunkd/__raw/services/ucm/*`), Splunk session + CSRF form key. All inputs are validated against allowlists; KV queries are built from structured filters, free text is regex-escaped. |
-| App → GitHub | HTTPS only, host allowlist (`api.github.com`, `raw.githubusercontent.com` by default, configurable), TLS verification on, optional proxy / CA bundle, response size caps, bounded retries, rate-limit aware. A redirect is checked against the same allowlist and the HTTPS-only rule before it is followed, and a redirect to another host drops `Authorization`, `Cookie` and `Proxy-Authorization` (0.11.1, issue #49). Refs are limited to `allowed_refs`; a commit SHA must be reachable from an allowed ref (GitHub compare API) before any content is fetched (D-043). |
+| App → GitHub | HTTPS only, host allowlist (Fenre: `api.github.com`, `raw.githubusercontent.com`; Splunk ESCU: `api.github.com`, `github.com`, `release-assets.githubusercontent.com`; configurable per provider), TLS verification on, optional proxy / CA bundle, response size caps, bounded retries, rate-limit aware. A redirect is checked against the same allowlist and the HTTPS-only rule before it is followed, and a redirect to another host drops `Authorization`, `Cookie` and `Proxy-Authorization` (0.11.1, issue #49). Refs are limited to `allowed_refs`; a commit SHA must be reachable from an allowed ref (GitHub compare API) before any content is fetched (D-043). |
 
 ## Capabilities and roles
 
@@ -476,6 +476,7 @@ remove power or add a refusal.
 | Reindex | A background job (`uc_sync_state`, key `reindex::current`): `catalog/reindex?background=1` queues, the worker runs, `GET catalog/reindex` reports. Needs `ucm_manage_content`; one job at a time; audited as `content.reindex.queued` and `content.reindex`. |
 | Scheduler reach | `ucm_scheduler` keeps `srchIndexesAllowed = *`, now named in the install checklist and the scheduler card. |
 | ESCU redistribution | The offline bundle carries the Apache-2.0 notice, a change statement and a non-endorsement line (`notices`). |
+| Remote ESCU sync (0.15.0) | Release package only, digest checked before parsing, release without a digest refused, pin limited to release tags, download URL built from configuration (D-087). |
 | Splunk Security Essentials | The app never reads, stores, bundles or depends on it (D-084); a test fails on any reference in code, configuration or fixtures. |
 
 ## Data the app holds (data map)
@@ -493,8 +494,9 @@ For a privacy or procurement review. The app has no telemetry and makes no reque
 | GitHub token (optional) | Splunk `storage/passwords`, realm `sunavigator` | None (a credential) | Until removed |
 
 What leaves the instance: HTTPS requests to the content provider's host (by default `api.github.com` and
-`raw.githubusercontent.com`; the optional token is sent as an authorization header) to fetch use-case content and
-the schema. The request carries the repository path and the app's user agent, no user name and no record content.
+`raw.githubusercontent.com` for Fenre, and `api.github.com`, `github.com` and `release-assets.githubusercontent.com` for
+Splunk ESCU; the optional token is sent as an authorization header to the API only, never to a download) to fetch use-case
+content and the schema. An ESCU package is checked against the SHA-256 digest GitHub publishes before it is read (0.15.0). The request carries the repository path and the app's user agent, no user name and no record content.
 Nothing else is sent. The app talks to the instance's own splunkd for everything else.
 
 Known gaps: there is no per-user erasure function; removing a person's name from selections, deployments or

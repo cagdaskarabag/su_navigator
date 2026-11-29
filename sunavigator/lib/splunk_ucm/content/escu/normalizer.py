@@ -16,7 +16,7 @@ from ..provider import Normalizer, ProviderCategory, ProviderManifest, ProviderR
 from ...model.canonical import Requirement
 from ..requirements import derive_requirements, req_id
 from .enrich import macro_sourcetype
-from ..validation import FieldContract, ValidationPolicy
+from ..validation import FieldContract, RecordValidator, ValidationPolicy
 
 PROVIDER = "escu"
 NORMALIZER_VERSION = "escu-1.2.0"
@@ -84,6 +84,10 @@ def escu_validation_policy(max_record_bytes: int = 512 * 1024) -> ValidationPoli
     return ValidationPolicy(id_field="id", id_pattern=ID_PATTERN, title_field="title",
                             max_record_bytes=max_record_bytes, spl_fields=("search",), url_fields=(),
                             consumed=CONSUMED_FIELDS)
+
+
+def escu_validator(manifest: ProviderManifest) -> RecordValidator:
+    return RecordValidator(escu_validation_policy(), manifest.schema or ESCU_SCHEMA)
 
 
 def _s(value: Any) -> str:

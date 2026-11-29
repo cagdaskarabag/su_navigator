@@ -15,6 +15,38 @@ function press(v, label) {
 }
 function buttons(v) { return v.root.find(function (n) { return n.tagName === "BUTTON"; }).map(function (n) { return n.textContent; }); }
 
+function sourceSelect(v) { return v.root.find(function (n) { return n.tagName === "SELECT"; })[0]; }
+function choose(v, id) { var s = sourceSelect(v); s.value = id; s.dispatch("change"); }
+function openSources(opts) {
+    opts = opts || {};
+    var providers = [
+        { id: "fenre", label: "Fenre use cases", license: "MIT", license_url: "https://opensource.org/license/mit", copyright: "Copyright (c) Fenre",
+            source_url: "https://github.com/fenre/splunk-monitoring-use-cases", unit: "commit", ref_hint: "Allowed branch or tag" },
+        { id: "escu", label: "Splunk ESCU (security_content)", license: "Apache-2.0", license_url: "https://www.apache.org/licenses/LICENSE-2.0",
+            copyright: "Copyright Splunk Inc.", source_url: "https://github.com/splunk/security_content", unit: "release",
+            ref_hint: "Release tag such as v6.11.1 (default: the latest release)" }];
+    var jobs = [{ job_id: "j1", provider: "escu", source: "manual", status: "succeeded", requested_at: "2026-11-29T10:00:00Z", requested_by: "alice",
+        provider_version: "6.11.1", source_ref: "escu-release:v6.11.1:sha256:" + new Array(65).join("a"), totals: { added: 4 } }];
+    return runView("ucm_content_admin.js", "ucm-admin", {
+        providers: { providers: providers, default: "fenre" },
+        sync: function (params) {
+            var p = providers.filter(function (x) { return x.id === params.provider; })[0];
+            return { provider: params.provider, provider_info: p, jobs: jobs, remote_sync_enabled: true, configured_ref: "main", allowed_refs: [],
+                provider_state: params.provider === "escu" ? { last_good_ref: jobs[0].source_ref, last_good_version: "6.11.1" } : {} };
+        },
+        categories: { categories: [
+            { category_id: "1", provider: "fenre", name: "Fenre one", selected: true, imported_count: 3 },
+            { category_id: "1", provider: "escu", name: "Endpoint", imported_count: 0 }] },
+        "provider/manifest": function (params) {
+            if (opts.manifestError) { return new Error("ref must be an ESCU release tag such as v6.11.1"); }
+            return { provider: params.provider, provider_version: "6.11.1", source_ref: "escu-release:v6.11.1:sha256:" + new Array(65).join("a"),
+                pin_ref: "v6.11.1", requested_ref: "latest", schema_version: "1.0", warnings: [],
+                categories: [{ category_id: "1", name: "Endpoint", slug: "endpoint", description: "", upstream_count: null }] };
+        },
+        "POST sync": { job: { job_id: "j2" } },
+        platform: new Error("x"), audit: { events: [] }, "catalog/facets": new Error("x") });
+}
+
 var tests = {
     "an old summary shows the Reindex hint next to the Reindex button": function () {
         var v = open({ active: 10, summary: { version: 6, outdated: 4 } });
@@ -83,6 +115,58 @@ var tests = {
         var v = open({ active: 1, summary: { version: 6, outdated: 0 } });
         press(v, "Verify audit chain");
         assert.ok(/Could not verify the audit chain/.test(v.root.textContent));
+    },
+    "the content source drop-down is built from the server list and names each licence": function () {
+        var v = openSources();
+        var select = sourceSelect(v);
+        assert.deepStrictEqual(select.find(function (n) { return n.tagName === "OPTION"; }).map(function (n) { return n.textContent; }),
+            ["Fenre use cases (MIT)", "Splunk ESCU (security_content) (Apache-2.0)"]);
+        assert.ok(/Copyright \(c\) Fenre/.test(v.root.textContent) && !/Apache License 2\.0/.test(v.root.textContent));
+        assert.strictEqual(v.calls.filter(function (c) { return c.method === "POST"; }).length, 0);
+    },
+    "choosing ESCU shows its licence, release wording and own state and categories": function () {
+        var v = openSources();
+        choose(v, "escu");
+        var t = v.root.textContent;
+        assert.ok(/Apache License 2\.0/.test(t) && /Copyright Splunk Inc\./.test(t) && /not endorsed by Splunk/.test(t), t);
+        assert.ok(/Splunk ESCU \(security_content\) provider/.test(t) && /Last good release/.test(t) && /release v6\.11\.1/.test(t), t);
+        var sync = v.calls.filter(function (c) { return c.path === "sync"; }).pop();
+        assert.strictEqual(sync.params.provider, "escu");
+        var placeholder = v.root.find(function (n) { return n.getAttribute("aria-label") === "Provider ref"; })[0].getAttribute("placeholder");
+        assert.ok(/Release tag/.test(placeholder), placeholder);
+    },
+    "ESCU manifest and sync carry the provider and the release tag, and other providers' categories are not ticked": function () {
+        var v = openSources();
+        choose(v, "escu");
+        press(v, "Check provider for categories");
+        var manifest = v.calls.filter(function (c) { return c.path === "provider/manifest"; })[0];
+        assert.deepStrictEqual(manifest.params, { provider: "escu" });
+        var boxes = v.root.find(function (n) { return n.tagName === "INPUT" && n.getAttribute("type") === "checkbox" && n.getAttribute("aria-label") === "Endpoint"; });
+        assert.strictEqual(boxes.length, 1);
+        assert.strictEqual(boxes[0].checked, false, "a Fenre category with the same id must not tick the ESCU one");
+        boxes[0].checked = true;
+        press(v, "Synchronize selected categories");
+        var post = v.calls.filter(function (c) { return c.method === "POST" && c.path === "sync"; })[0];
+        assert.deepStrictEqual(post.params, { provider: "escu", categories: ["1"], ref: "v6.11.1", force: false, allow_schema_change: false });
+    },
+    "a pinned ESCU tag is sent with the manifest request, and a refusal explains release tags": function () {
+        var v = openSources({ manifestError: true });
+        choose(v, "escu");
+        v.root.find(function (n) { return n.getAttribute("aria-label") === "Provider ref"; })[0].value = "main";
+        press(v, "Check provider for categories");
+        assert.strictEqual(v.calls.filter(function (c) { return c.path === "provider/manifest"; })[0].params.ref, "main");
+        assert.ok(/release tag such as v6\.11\.1/.test(v.root.textContent), v.root.textContent);
+        assert.ok(!/\[provider:fenre\]/.test(v.root.textContent));
+    },
+    "history names the provider and shows an ESCU release rather than a cut-off hash": function () {
+        var v = openSources();
+        var t = v.root.textContent;
+        assert.ok(/escu/.test(t) && /release v6\.11\.1/.test(t) && !/escu-release:v6/.test(t), t);
+    },
+    "without a providers answer the page offers Fenre only": function () {
+        var v = open({ active: 1, summary: { version: 6, outdated: 0 } });
+        assert.deepStrictEqual(sourceSelect(v).find(function (n) { return n.tagName === "OPTION"; }).map(function (n) { return n.textContent; }),
+            ["Fenre use cases (MIT)"]);
     },
     "nothing is posted when the page opens": function () {
         assert.strictEqual(open({ active: 1, summary: { version: 6, outdated: 1 } }).calls.filter(function (c) { return c.method === "POST"; }).length, 0);

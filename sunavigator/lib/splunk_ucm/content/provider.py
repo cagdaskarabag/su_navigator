@@ -37,6 +37,8 @@ class ProviderManifest:
     warnings: List[str] = dataclasses.field(default_factory=list)
     # A partial listing (e.g. a record-subset bundle) must never withdraw unlisted records.
     partial: bool = False
+    # What a sync request sends as its ``ref`` to run against exactly this source ("" = the source_ref itself).
+    pin_ref: str = ""
 
     def category(self, category_id: str) -> Optional[ProviderCategory]:
         for cat in self.categories:
@@ -54,6 +56,7 @@ class ProviderManifest:
             "retrieved_at": self.retrieved_at,
             "warnings": list(self.warnings),
             "partial": self.partial,
+            "pin_ref": self.pin_ref or self.source_ref,
             "categories": [
                 {"category_id": c.category_id, "name": c.name, "slug": c.slug,
                  "tree_sha": c.tree_sha, "upstream_count": c.upstream_count,

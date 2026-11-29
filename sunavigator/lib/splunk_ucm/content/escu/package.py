@@ -16,7 +16,8 @@ import io
 import json
 import os
 import tarfile
-from typing import Any, Callable, Dict, List, Optional, Tuple
+import zlib
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 from ...errors import ValidationError
 from ...util import git_blob_sha
@@ -53,11 +54,16 @@ def _read_directory(path: str) -> Dict[str, bytes]:
     return out
 
 
-def _read_archive(path: str) -> Tuple[Dict[str, bytes], bytes]:
+def _read_archive(path: str) -> Tuple[Dict[str, bytes], str]:
     if os.path.getsize(path) > MAX_ARCHIVE_BYTES:
         raise ValidationError("package archive is too large", {"limit_bytes": MAX_ARCHIVE_BYTES})
     with open(path, "rb") as handle:
-        raw = handle.read()
+        return _read_archive_bytes(handle.read())
+
+
+def _read_archive_bytes(raw: bytes) -> Tuple[Dict[str, bytes], str]:
+    if len(raw) > MAX_ARCHIVE_BYTES:
+        raise ValidationError("package archive is too large", {"limit_bytes": MAX_ARCHIVE_BYTES})
     out: Dict[str, bytes] = {}
     try:
         with tarfile.open(fileobj=io.BytesIO(raw), mode="r:*") as archive:
@@ -80,12 +86,18 @@ def _read_archive(path: str) -> Tuple[Dict[str, bytes], bytes]:
                         if member.size > MAX_MEMBER_BYTES:
                             raise ValidationError("package file is too large", {"file": rel})
                         out.setdefault(rel, archive.extractfile(member).read())
-    except tarfile.TarError as exc:
+    except (tarfile.TarError, EOFError, OSError, zlib.error) as exc:
         raise ValidationError("package is not a readable tar archive") from exc
     return out, hashlib.sha256(raw).hexdigest()
 
 
-def read_package(source: str) -> Dict[str, Any]:
+def read_package(source: Union[str, bytes]) -> Dict[str, Any]:
+    """``source`` is a directory, an archive path, or the archive itself as bytes (a verified download)."""
+    if isinstance(source, (bytes, bytearray)):
+        files, digest = _read_archive_bytes(bytes(source))
+        if "default/savedsearches.conf" not in files:
+            raise ValidationError("package has no default/savedsearches.conf")
+        return {"files": {k: v.decode("utf-8") for k, v in files.items()}, "source_ref": "escu-package:sha256:" + digest}
     if not os.path.exists(source):
         raise ValidationError("package path does not exist", {"path": source})
     if os.path.isdir(source):
@@ -203,7 +215,7 @@ def bundle_notices(provider_version: str, enriched: bool) -> Dict[str, Any]:
     }
 
 
-def build_bundle(source: str, enricher: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
+def build_bundle(source: Union[str, bytes], enricher: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
                  extra_ref: str = "") -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """``enricher`` adds optional fields to each record (see ``enrich.py``); ``extra_ref`` is appended to ``source_ref``."""
     package = read_package(source)

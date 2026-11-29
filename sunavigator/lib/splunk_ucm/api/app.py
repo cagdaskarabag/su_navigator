@@ -44,7 +44,7 @@ from .base import (
     CAP_ADMIN, CAP_DEPLOY, CAP_MANAGE_CONTENT, CAP_RUN_DISCOVERY, Request, Response, Router)  # noqa: F401
 from .routes_content import (
     get_catalog, get_catalog_facets, get_usecase, get_external, post_external, get_categories, get_sync,
-    post_sync, get_manifest, post_import, post_reindex, get_reindex, get_platform, get_audit,
+    post_sync, get_manifest, get_providers, post_import, post_reindex, get_reindex, get_platform, get_audit,
     post_audit_verify)
 from .routes_environment import (
     get_inventory, get_inventory_coverage, get_environment_health, get_discovery, post_discovery,
@@ -173,6 +173,7 @@ def build_router() -> Router:
     router.add("GET", "categories", get_categories)
     router.add("GET", "sync", get_sync)
     router.add("POST", "sync", post_sync)
+    router.add("GET", "providers", get_providers)
     router.add("GET", "provider/manifest", get_manifest)
     router.add("POST", "import", post_import)
     router.add("POST", "catalog/reindex", post_reindex)

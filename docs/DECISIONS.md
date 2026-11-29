@@ -2581,3 +2581,29 @@ as drift.
 * **Tests.** `tests/unit/test_retirement.py` (routes, roles, capabilities, expose stanzas, module files and browser
   endpoints must not return), `tests/unit/test_compliance_export.py`; the live suite has `LiveRetiredRecordsExportTest`
   and the rewritten `LiveCollectionAclTest`.
+
+## D-087 Content-source drop-down and remote ESCU synchronization (release package)
+*0.15.0.*
+
+* **Context.** The maintainer asked (29 Nov 2026) for a drop-down on Content administration to choose between Fenre and
+  `splunk/security_content`, and decided D1 to D6 of `docs/ESCU_REMOTE_ROADMAP.md`: release package first (A), build now and
+  tag after counsel, scheduled sync included and off by default, refuse a release without a digest, a server-built list.
+  The licence of `splunk/security_content` is Apache-2.0 (checked 29 Nov 2026), not MIT.
+* **Change.** `content/escu/release.py` (`EscuReleaseProvider`) resolves a release through the GitHub API, refuses a missing
+  or malformed `sha256:` digest, a missing or duplicate asset and an oversize asset, downloads the asset from a URL built from
+  configuration, checks size and SHA-256 before parsing, builds the bundle in memory (`package.build_bundle` now accepts
+  bytes) and serves it through `OfflineBundleProvider`. Category change tokens derive from tag and digest, so an unchanged
+  release downloads nothing. The registry has `PROVIDER_INFO` and `remote_provider_ids()`; `GET providers` lists enabled
+  sources with label, licence and pin hint; `sync`, `post sync` and `provider/manifest` take `provider`. The worker's
+  scheduled sync loops over enabled providers. The page builds its drop-down from the server.
+* **Why the release package.** It is the file the offline route already reads, needs no YAML, gives an immutable pin (the tag)
+  and costs two API calls. Richer fields from the repository stay a later step (D3 after Sigma).
+* **Security.** Only https; hosts from `allowed_hosts`, checked again on every redirect; the token is sent to the API
+  only; owner, repository and asset name come from configuration; the API's own download URL is ignored; a pin must match
+  `v<major>.<minor>.<patch>`. A truncated gzip is a clean refusal, not an `EOFError`.
+* **Kept.** Fenre sync, the offline bundle tool, readiness, deployment, dashboards (S2) and the retired compliance module
+  (D-086). Security Essentials is not involved (S5).
+* **Not decided here.** Whether mode F (remote download on the operator's click) is acceptable is a counsel question
+  (L2b). The release is built now and tagged after the answer; tagging is the maintainer's.
+* **Tests.** `tests/unit/test_escu_release.py`, `tests/js/test_admin.js`; live: see the release notes.
+

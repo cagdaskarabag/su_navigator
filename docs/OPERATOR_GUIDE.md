@@ -1,10 +1,10 @@
-# SUNavigator 0.14.0 — operator guide
+# SUNavigator 0.15.0 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.14.0**. It is written for a single Splunk Enterprise instance
+0.15.0**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install. Search
 head clusters with a deployer, Splunk Cloud and Splunk Enterprise Security are **not** validated and not planned
 (no lab; D-078).
@@ -24,10 +24,45 @@ Related documents (design, not how-to):
 
 ---
 
-## What changed in 0.9.x to 0.14
+## What changed in 0.9.x to 0.15
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.15.0
+
+0.15.0 adds a second remote content source, Splunk ESCU, and a **Content source** drop-down on Administration. It adds
+no migration and one configuration stanza, `[provider:escu]`. Fenre behaves as before.
+
+- **Content source drop-down.** Administration, Remote synchronization, now starts with **Content source**. The list comes
+  from the server (`GET providers`), so a later source needs no page change. Each source shows its licence (Fenre MIT, ESCU
+  Apache-2.0), copyright holder and a link to the source. The provider card, the version-pin help, the category list and
+  the error text follow the choice. Categories of one source never tick the boxes of another; the history table has a
+  **Provider** column. Fenre stays the default.
+- **Splunk ESCU from GitHub.** The source is the `DA-ESS-ContentUpdate-latest.tar.gz` asset of a release of
+  `splunk/security_content` (about 3 MB), the same package the offline route reads. The app asks the GitHub API for the
+  release, **refuses it if the API gives no SHA-256 digest**, downloads the one asset, checks size and SHA-256
+  **before reading anything**, builds the usual bundle in memory and imports it through the same validation, withdrawal and
+  count paths as an offline import. Keys (`escu:UC-<detection id>`), categories and the "same detection in Fenre" link are
+  the same, so remote and offline ESCU imports mix safely.
+- **Version pin.** Empty means the latest release. A pin is a release tag of the form `v6.11.1`; a branch or commit is
+  refused. The download address is built from `[provider:escu]` (`owner`, `repo`, `asset_name`, `download_base`); the
+  address the API reports is never followed. GitHub redirects the download to `release-assets.githubusercontent.com`, which
+  is in the default `allowed_hosts`. The optional GitHub token goes to the API only, never to the download.
+- **Cheap daily check.** An unchanged release (same tag and digest) costs one API call and downloads nothing: the category
+  change tokens come from the release, so the sync reports every category unchanged. **Re-download all records** forces a
+  download.
+- **Record counts.** The category list shows *unknown* upstream counts for ESCU until a package has been downloaded.
+- **Scheduled sync.** `[sync] schedule_interval_hours` (default 0, off) now covers every enabled provider that has
+  categories selected, one provider per worker run.
+- **Hardening.** A truncated or corrupt gzip package is refused with a clear error (it raised an unhandled `EOFError` before).
+- **Settings.** `[provider:escu]`: `enabled`, `remote_sync_enabled`, `owner`, `repo`, `ref`, `api_base`, `download_base`,
+  `asset_name`, `allowed_hosts`, `timeout`, `max_attempts`, `max_package_mb` (default 64), `proxy_url`, `ca_bundle`. See
+  `README/ucm.conf.spec`.
+- **Licence.** The ESCU detections are Splunk's, Apache-2.0. A remote sync copies a normalised version into your own KV Store
+  and the project distributes nothing (mode F in `LEGAL_COMPLIANCE_ANALYSIS.md`, still to be confirmed by counsel).
+- **Tests.** `tests/unit/test_escu_release.py` (digest, size, hostile archives, token, unchanged release, equality with an
+  offline import, routes, scheduling) and the page tests in `tests/js/test_admin.js`.
 
 ### 0.14.0
 
@@ -849,7 +884,7 @@ vetting submission, and any Enterprise Security output mode (all three dropped f
 | KV Store | Must reach `status: ready`. The app stores catalogue, inventory, readiness, selections, deployments and audit in KV collections. |
 | Role | First-time setup needs `admin` (or `sc_admin` on Cloud). |
 | Disk | The 0.13.0 package is a few megabytes. Category 9 of Fenre is about 120 records; the full Fenre corpus is tens of thousands of records. |
-| Network | Optional. Remote sync needs HTTPS to `api.github.com` and `raw.githubusercontent.com`. Offline import needs none. |
+| Network | Optional. Remote sync of Fenre needs HTTPS to `api.github.com` and `raw.githubusercontent.com`; remote sync of Splunk ESCU needs `api.github.com`, `github.com` and `release-assets.githubusercontent.com`. Offline import needs none. |
 | Browser | Splunk Web. The app is a set of Simple XML views plus JavaScript under `/en-US/app/sunavigator/`. |
 
 Placeholders used below:
@@ -865,7 +900,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.14.0.tar.gz
+# writes dist/sunavigator-0.15.0.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -883,11 +918,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.14.0.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.15.0.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.14.0.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.15.0.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -1115,7 +1150,8 @@ deployment verify, maintenance). After you queue a job, wait up to a minute.
 
 ### 5.1 Remote sync from GitHub (needs outbound HTTPS)
 
-1. Under **Remote synchronization**, leave **Version pin** empty to use
+1. Under **Remote synchronization**, pick the **Content source** (Fenre use cases is the default; for
+   Splunk ESCU see §5.2a). For Fenre leave **Version pin** empty to use
    `main`, or enter a branch or tag listed in `[provider:fenre]
    allowed_refs` (default `main` only), or a 40-character commit. A commit
    is accepted only if GitHub's compare API shows it is on an allowed
@@ -1216,8 +1252,15 @@ PYTHONPATH="$PWD/sunavigator/lib" \
 
 ### 5.2a Splunk ES Content Update (ESCU) detections (D-053)
 
-ESCU is a second provider, `escu`, imported the same way (no remote sync).
-Use the release package from the Splunk ES Content Update release (the
+ESCU is a second provider, `escu`. Since 0.15.0 there are two ways to load it.
+
+**Remote (needs outbound HTTPS).** In Administration choose **Content source: Splunk ESCU (security_content)**, leave
+**Version pin** empty for the latest release or enter a release tag such as `v6.11.1`, click **Check provider for
+categories**, tick categories and synchronize. The app downloads the release package from GitHub, checks its SHA-256
+against the digest GitHub publishes, and refuses a release without one. Needs HTTPS to `api.github.com`, `github.com` and
+`release-assets.githubusercontent.com`. An unchanged release is not downloaded again.
+
+**Offline.** Use the release package from the Splunk ES Content Update release (the
 `DA-ESS-ContentUpdate` tarball or its extracted directory). Splunkbase requires
 a login for anonymous downloads, so take the package from the release asset.
 
@@ -1284,7 +1327,7 @@ ES. No ES validation is planned (D-078).
 
 ### 5.3 Scheduled sync
 
-Default `[sync] schedule_interval_hours = 0` (off). To poll Fenre on a
+Default `[sync] schedule_interval_hours = 0` (off). To poll the content sources (Fenre and, if you synchronized it, Splunk ESCU) on a
 timer, set the interval in `$SPLUNK_HOME/etc/apps/sunavigator/local/ucm.conf`
 and restart, or reload the `ucm` stanza. Pin `ref` to a tag or SHA for
 reproducible content; `main` moves. A pinned SHA must be reachable from a
@@ -2030,7 +2073,7 @@ app. Do the steps in this order:
    $SPLUNK_HOME/bin/splunk restart
    ```
 
-4. **Install SUNavigator 0.14.0** as in §3.2. The first install omits
+4. **Install SUNavigator 0.15.0** as in §3.2. The first install omits
    `-update`, because `sunavigator` is a new app ID.
 5. **Re-create the GitHub token** if you use one (§3.6). It must be stored in
    realm `sunavigator`. The 0.7.0 token in realm `splunk_use_case_manager` is
@@ -2411,7 +2454,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.14.0)
+## 12. Known limitations (0.15.0)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -2553,7 +2596,7 @@ by design.
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.14.0.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.15.0.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**

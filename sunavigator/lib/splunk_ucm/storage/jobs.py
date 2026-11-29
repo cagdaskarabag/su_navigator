@@ -14,7 +14,7 @@ _JOB_ID = re.compile(r"^[0-9a-f]{32}$")
 _CATEGORY = re.compile(r"^[\w.\-]{1,100}$")
 _REF = re.compile(r"^[\w./\-]{0,200}$")
 _SOURCES = ("manual", "schedule", "auto", "offline_bundle")
-_KINDS = {"job": ("job::", ("fenre",)), "discovery_job": ("djob::", ()), "readiness_job": ("rjob::", ())}
+_KINDS = {"job": ("job::", None), "discovery_job": ("djob::", ()), "readiness_job": ("rjob::", ())}
 
 
 def reject(job: Dict[str, Any], problem: str) -> Dict[str, Any]:
@@ -30,7 +30,7 @@ def job_problem(job: Dict[str, Any]) -> Optional[str]:
     kind = job.get("doc_type")
     if kind not in _KINDS:
         return "unknown job type"
-    prefix, providers = _KINDS[kind]
+    prefix = _KINDS[kind][0]
     job_id = job.get("job_id")
     if not isinstance(job_id, str) or not _JOB_ID.match(job_id) or job.get("_key") != prefix + job_id:
         return "malformed job id"
@@ -40,7 +40,8 @@ def job_problem(job: Dict[str, Any]) -> Optional[str]:
     if job.get("source") not in _SOURCES:
         return "unknown job source"
     if kind == "job":
-        if job.get("provider") not in providers:
+        from ..content.registry import remote_provider_ids
+        if job.get("provider") not in remote_provider_ids():
             return "unknown provider"
         cats = job.get("categories")
         if not isinstance(cats, list) or len(cats) > 100 or not all(

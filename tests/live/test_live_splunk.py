@@ -2305,3 +2305,75 @@ class LiveBackgroundReindexTest(unittest.TestCase):
         self.assertEqual(job["status"], "succeeded", job)
 
 
+
+
+@unittest.skipUnless(LIVE, "set UCM_LIVE_SPLUNK=1 to run against a real Splunk instance")
+class LiveRemoteEscuTest(unittest.TestCase):
+    """0.15.0 (D-087): the content-source list and the ESCU release package through splunkd."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.admin = transport()
+
+    def test_provider_list_names_both_sources_with_licences(self):
+        status, body = api(self.admin, "GET", "providers")
+        self.assertEqual(status, 200, body)
+        by_id = {p["id"]: p for p in body["providers"]}
+        self.assertEqual(list(by_id)[:2], ["fenre", "escu"])
+        self.assertEqual((by_id["fenre"]["license"], by_id["escu"]["license"]), ("MIT", "Apache-2.0"))
+        self.assertEqual(api(self.admin, "GET", "sync", {"provider": "nope"})[0], 400)
+        status, body = api(self.admin, "GET", "sync", {"provider": "escu"})
+        self.assertEqual((status, body["provider"]), (200, "escu"))
+
+    def test_escu_refuses_branches_as_a_version_pin(self):
+        for ref in ("main", "v6.11", "0" * 40):
+            status, err = api(self.admin, "GET", "provider/manifest", {"provider": "escu", "ref": ref})
+            self.assertEqual(status, 400, err)
+        status, err = api(self.admin, "POST", "sync", body={"provider": "escu", "categories": ["1"], "ref": "main"})
+        self.assertEqual(status, 400, err)
+
+    @unittest.skipUnless(os.environ.get("UCM_LIVE_REMOTE") == "1", "set UCM_LIVE_REMOTE=1 for GitHub access")
+    def test_escu_release_manifest_through_splunkd(self):
+        status, body = api(self.admin, "GET", "provider/manifest", {"provider": "escu"})
+        if status != 200 and "rate_limited" in json.dumps(body):
+            self.skipTest("GitHub rate-limited the unauthenticated requests from this machine; rerun later")
+        self.assertEqual(status, 200, body)
+        self.assertRegex(body["source_ref"], r"^escu-release:v\d+\.\d+\.\d+:sha256:[0-9a-f]{64}$")
+        self.assertRegex(body["pin_ref"], r"^v\d+\.\d+\.\d+$")
+        self.assertEqual(len(body["categories"]), 7)
+        status, pinned = api(self.admin, "GET", "provider/manifest", {"provider": "escu", "ref": body["pin_ref"]})
+        self.assertEqual((status, pinned.get("source_ref")), (200, body["source_ref"]), pinned)
+
+    @unittest.skipUnless(os.environ.get("UCM_LIVE_REMOTE_SYNC") == "1",
+                         "set UCM_LIVE_REMOTE_SYNC=1 (with UCM_LIVE_REMOTE=1) to import ESCU category 2 from GitHub")
+    def test_escu_release_sync_runs_in_the_worker_and_repeats_unchanged(self):
+        status, manifest = api(self.admin, "GET", "provider/manifest", {"provider": "escu"})
+        if status != 200 and "rate_limited" in json.dumps(manifest):
+            self.skipTest("GitHub rate-limited this machine; rerun later")
+        self.assertEqual(status, 200, manifest)
+        for expected_unchanged in (False, True):
+            status, body = api(self.admin, "POST", "sync", body={
+                "provider": "escu", "categories": ["2"], "ref": manifest["pin_ref"]})
+            self.assertEqual(status, 202, body)
+            job_id, job = body["job"]["job_id"], None
+            for _ in range(60):
+                _, listing = api(self.admin, "GET", "sync", {"provider": "escu"})
+                job = next(j for j in listing["jobs"] if j["job_id"] == job_id)
+                if job["status"] not in ("queued", "running"):
+                    break
+                time.sleep(5)
+            self.assertEqual(job["status"], "succeeded", job)
+            self.assertEqual(job["provider"], "escu")
+            self.assertEqual(job["totals"]["invalid"], 0)
+            if expected_unchanged:
+                self.assertEqual(job["totals"]["added"] + job["totals"]["updated"], 0, job["totals"])
+                self.assertGreater(job["totals"]["unchanged"], 0)
+        status, items = api(self.admin, "GET", "catalog", {"provider": "escu", "count": "5"})
+        self.assertEqual(status, 200)
+        self.assertGreater(items["total"], 0)
+        status, detail = api(self.admin, "GET", "usecase", {"id": items["items"][0]["content_id"]})
+        self.assertEqual(detail["provenance"]["provider"], "escu")
+        # A record whose content an earlier offline import already stored identically stays "unchanged" and
+        # keeps that import's provenance, so either origin is correct on a lab that has seen both.
+        self.assertTrue(detail["provenance"]["source_url"].startswith(
+            ("https://github.com/splunk/security_content/releases/tag/v", "bundle:")), detail["provenance"])

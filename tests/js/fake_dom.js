@@ -28,7 +28,7 @@ function FakeElement(tag) {
     this.checked = false; this.disabled = false; this.indeterminate = false; this.value = "";
 }
 FakeElement.prototype = Object.create(FakeNode.prototype);
-FakeElement.prototype.setAttribute = function (k, v) { this.attrs[k] = String(v); if (k === "disabled") { this.disabled = true; } };
+FakeElement.prototype.setAttribute = function (k, v) { this.attrs[k] = String(v); if (k === "disabled") { this.disabled = true; } if (k === "value") { this.value = String(v); } };
 FakeElement.prototype.removeAttribute = function (k) { delete this.attrs[k]; if (k === "disabled") { this.disabled = false; } };
 FakeElement.prototype.getAttribute = function (k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; };
 Object.defineProperty(FakeElement.prototype, "textContent", {

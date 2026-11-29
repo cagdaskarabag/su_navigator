@@ -29,9 +29,31 @@ proxy_url = <url>
 ca_bundle = <path>
 * Optional CA bundle file for TLS verification.
 
+[provider:escu]
+* The Splunk ESCU source: the DA-ESS-ContentUpdate release asset of splunk/security_content (Apache-2.0).
+* enabled, remote_sync_enabled, owner, repo, timeout, max_attempts, proxy_url and ca_bundle are as above.
+ref = <release tag>
+* A release tag such as v6.11.1 to synchronize. Empty (the default) means the latest release. Only
+* tags of the form v<major>.<minor>.<patch> are accepted.
+api_base = <url>
+download_base = <url>
+* The release asset is downloaded from <download_base>/<owner>/<repo>/releases/download/<tag>/<asset_name>.
+* The URL the API reports for the asset is never followed.
+asset_name = <string>
+* Default DA-ESS-ContentUpdate-latest.tar.gz.
+allowed_hosts = <comma-separated host list>
+* Outbound host allowlist. Empty means api.github.com, github.com and release-assets.githubusercontent.com
+* (GitHub redirects the download to the last one). Other hosts must be listed here.
+max_package_mb = <integer 1-256>
+* Largest package the app downloads or reads. Default 64 (the package is about 3 MB). The package is
+* checked against the SHA-256 digest GitHub publishes before it is read; a release without a digest
+* is refused.
+
 [sync]
 schedule_interval_hours = <integer>
-* 0 disables scheduled synchronization.
+* 0 disables scheduled synchronization. When above 0, every enabled provider that has categories
+* selected is synchronized on this interval (one provider per worker run). An unchanged ESCU release
+* costs one API call and downloads nothing.
 job_timeout_seconds = <integer>
 max_invalid_ratio = <float 0-1>
 * A category whose invalid-record ratio exceeds this value is not updated.
