@@ -503,6 +503,10 @@ class LiveApiTest(unittest.TestCase):
         self.fail("discovery job did not finish")
 
     def test_addon_detected_by_splunkbase_id_and_package_id(self):
+        if _shc_member_not_captain(self.admin):
+            # Apps reach cluster members only from the deployer; one created through REST stays on this member,
+            # and discovery runs on the captain.
+            self.skipTest("search head cluster member that is not the captain; run this test against the captain")
         self.wait_idle()
         bundle = helpers.fixture_bundle(record_ids=["1.1.1"])
         status, body = api(self.admin, "POST", "import", raw=json.dumps(bundle).encode("utf-8"))
@@ -1609,6 +1613,14 @@ def _app_state(t, app):
     if status == 404:
         return None
     return json.loads(content)["entry"][0]["content"]
+
+
+def _shc_member_not_captain(t):
+    status, content = t.request("GET", "/services/server/info", {"output_mode": "json"})
+    if status != 200:
+        return False
+    roles = json.loads(content)["entry"][0]["content"].get("server_roles") or []
+    return "shc_member" in roles and "shc_captain" not in roles
 
 
 def _wait_discovery(admin, **body):
