@@ -22,11 +22,14 @@ class Profile:
     event_filter: str = ""
     fieldmap: Tuple[Tuple[str, str], ...] = ()
     only_fields: Optional[FrozenSet[str]] = None
+    source: str = ""
 
     @property
     def prefix(self) -> str:
         names = ", ".join('"%s"' % s for s in self.sourcetypes)
         stype = 'sourcetype="%s"' % self.sourcetypes[0] if len(self.sourcetypes) == 1 else "sourcetype IN (%s)" % names
+        if self.source:
+            stype += ' source="%s"' % self.source
         return (stype + " " + self.event_filter).strip()
 
     def mapping(self) -> Dict[str, str]:
@@ -36,14 +39,23 @@ class Profile:
         return self.only_fields is None or all(f in self.only_fields for f in fields)
 
 
+# The stock Windows and Sysmon add-ons index every channel as sourcetype XmlWinEventLog with the channel in
+# source, and rename the older per-channel sourcetypes (XmlWinEventLog:<channel>) to XmlWinEventLog at search
+# time, so a search on the per-channel sourcetype never matches where the add-ons are installed (D-089).
+WIN_ST = "XmlWinEventLog"
 SYSMON_ST = "XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
 WINSEC_ST = "XmlWinEventLog:Security"
 _EVENT_ID = (("EventID", "EventCode"),)
 
 
+def _windows(key: str, model: str, channel_source: str, event_filter: str = "",
+             fieldmap: Tuple[Tuple[str, str], ...] = (), only_fields: Optional[FrozenSet[str]] = None) -> Profile:
+    return Profile(key, model, (WIN_ST,), event_filter, fieldmap, only_fields, channel_source)
+
+
 def _sysmon(key: str, codes: str, extra: str = "") -> Profile:
     flt = ("EventCode IN (%s)" % codes) if "," in codes else "EventCode=%s" % codes
-    return Profile("sysmon:" + key, "Sysmon", (SYSMON_ST,), (flt + " " + extra).strip())
+    return _windows("sysmon:" + key, "Sysmon", SYSMON_ST, (flt + " " + extra).strip())
 
 
 # Sysmon event ids for Sigma's Windows categories.
@@ -64,9 +76,9 @@ _WINDOWS_SERVICES = {
     "taskscheduler": ("Task Scheduler", "XmlWinEventLog:Microsoft-Windows-TaskScheduler/Operational"),
 }
 
-_SECURITY_4688 = Profile("windows-security:4688", "Windows Security 4688", (WINSEC_ST,), "EventCode=4688",
-                         (("Image", "NewProcessName"), ("ParentImage", "ParentProcessName")),
-                         frozenset({"Image", "ParentImage", "CommandLine"}))
+_SECURITY_4688 = _windows("windows-security:4688", "Windows Security 4688", WINSEC_ST, "EventCode=4688",
+                          (("Image", "NewProcessName"), ("ParentImage", "ParentProcessName")),
+                          frozenset({"Image", "ParentImage", "CommandLine"}))
 
 
 def profiles_for(logsource: Any) -> List[Profile]:
@@ -83,11 +95,11 @@ def profiles_for(logsource: Any) -> List[Profile]:
             return out
         if category in ("ps_script", "ps_module") and not service:
             code = "4104" if category == "ps_script" else "4103"
-            return [Profile("windows-powershell:" + code, "PowerShell", (_WINDOWS_SERVICES["powershell"][1],),
-                            "EventCode=" + code)]
+            return [_windows("windows-powershell:" + code, "PowerShell", _WINDOWS_SERVICES["powershell"][1],
+                             "EventCode=" + code)]
         if service in _WINDOWS_SERVICES and not category:
-            model, st = _WINDOWS_SERVICES[service]
-            return [Profile("windows-%s" % service, model, (st,), "", _EVENT_ID)]
+            model, channel_source = _WINDOWS_SERVICES[service]
+            return [_windows("windows-%s" % service, model, channel_source, "", _EVENT_ID)]
         return []
     if product == "aws" and service == "cloudtrail" and not category:
         return [Profile("aws-cloudtrail", "AWS CloudTrail", ("aws:cloudtrail",))]

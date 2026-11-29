@@ -171,8 +171,9 @@ class SigmaNormalizerTest(unittest.TestCase):
 
     def test_translated_search_uses_the_profile_and_a_second_profile_becomes_a_variant(self):
         doc = self.docs[ID_A]
-        self.assertTrue(doc["spl"].startswith('sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" '
-                                              'EventCode=1 '))
+        self.assertTrue(doc["spl"].startswith('sourcetype="XmlWinEventLog" '
+                                              'source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 '),
+                        doc["spl"])
         self.assertIn('Image="*\\\\whoami.exe"', doc["spl"])
         self.assertEqual(doc["provider_extras"]["sigma"]["translation"]["status"], "translated")
         self.assertEqual(len(doc["spl_variants"]), 1)

@@ -148,6 +148,39 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(profiles.profiles_for({"product": "windows", "service": "security"})[0].mapping(),
                          {"EventID": "EventCode"})
 
+    def test_windows_channels_are_selected_as_the_stock_add_ons_index_them(self):
+        """D-089: the Windows and Sysmon add-ons index sourcetype XmlWinEventLog with the channel in source and rename
+        the per-channel sourcetypes at search time, so sourcetype="XmlWinEventLog:<channel>" never matches."""
+        cases = {
+            ("process_creation", ""): 'sourcetype="XmlWinEventLog" source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1',
+            ("ps_script", ""): 'sourcetype="XmlWinEventLog" source="XmlWinEventLog:Microsoft-Windows-PowerShell/Operational" EventCode=4104',
+            ("", "security"): 'sourcetype="XmlWinEventLog" source="XmlWinEventLog:Security"',
+            ("", "windefend"): 'sourcetype="XmlWinEventLog" source="XmlWinEventLog:Microsoft-Windows-Windows Defender/Operational"',
+        }
+        for (category, service), prefix in cases.items():
+            ls = {"product": "windows", "category": category, "service": service}
+            self.assertEqual(profiles.profiles_for(ls)[0].prefix, prefix, ls)
+        self.assertEqual(profiles.profiles_for({"product": "windows", "category": "process_creation"})[1].prefix,
+                         'sourcetype="XmlWinEventLog" source="XmlWinEventLog:Security" EventCode=4688')
+        for key in profiles.profile_keys():
+            if key.startswith(("sysmon:", "windows-")):
+                continue
+            self.assertIn(key, ("aws-cloudtrail", "okta"))
+        windows = [p for cat in ("process_creation", "dns_query", "registry_set")
+                   for p in profiles.profiles_for({"product": "windows", "category": cat})]
+        windows += [profiles.profiles_for({"product": "windows", "service": s})[0]
+                    for s in ("security", "system", "application", "sysmon", "windefend", "powershell", "taskscheduler")]
+        for p in windows:
+            self.assertEqual(p.sourcetypes, ("XmlWinEventLog",), p.key)
+            self.assertTrue(p.source.startswith("XmlWinEventLog:"), p.key)
+            self.assertNotIn('sourcetype="XmlWinEventLog:', p.prefix)
+
+    def test_a_translated_windows_rule_requires_the_sourcetype_the_add_ons_index(self):
+        from splunk_ucm.spl.analysis import analyze
+        p = profiles.profiles_for({"product": "windows", "category": "process_creation"})[0]
+        analysis = analyze(p.prefix + ' Image="*\\\\whoami.exe"')
+        self.assertEqual([v.value for v in analysis.sourcetypes if not v.negated], ["XmlWinEventLog"])
+
     def test_unknown_log_sources_have_no_profile(self):
         for ls in ({"product": "linux", "category": "process_creation"}, {"product": "windows", "category": "nope"},
                    {"product": "windows", "category": "process_creation", "service": "x"}, {}, None, "windows"):

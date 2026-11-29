@@ -21,7 +21,7 @@ from . import profiles as sigma_profiles
 from . import translate
 
 PROVIDER = "sigma"
-NORMALIZER_VERSION = "sigma-1.0.0+t" + translate.TRANSLATOR_VERSION
+NORMALIZER_VERSION = "sigma-1.1.0+t" + translate.TRANSLATOR_VERSION
 SCHEMA_VERSION = "1.0"
 ID_PATTERN = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 REPO_URL = "https://github.com/SigmaHQ/sigma"
