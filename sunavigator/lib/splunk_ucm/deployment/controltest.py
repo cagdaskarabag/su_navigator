@@ -949,11 +949,17 @@ def splunk_runner(writer: Any, search: Any, app: str, test_index: str = DEFAULT_
     """Wire the runner to splunkd: the raw receiver for ingest, the caller's search session for SPL."""
 
     def ingest(event: str, index: str, sourcetype: str, source: str, host: str) -> None:
-        status, _ = writer.post_raw("/services/receivers/simple",
-                                    {"index": index, "sourcetype": sourcetype, "source": source, "host": host},
-                                    event)
+        status, body = writer.post_raw("/services/receivers/simple",
+                                       {"index": index, "sourcetype": sourcetype, "source": source, "host": host},
+                                       event)
         if status != 200:
-            raise StorageError("event receiver returned HTTP %d; check that the test index exists" % status)
+            text = body.decode("utf-8", "replace") if isinstance(body, bytes) else str(body or "")
+            if "index" in text and "missing" in text:
+                raise StorageError("the test index %s is not defined on this search head. The event receiver checks the "
+                                   "search head's own index definitions even when it forwards events to indexers, so "
+                                   "define the index on the search heads as well as on the indexers (D-089)"
+                                   % index, status)
+            raise StorageError("event receiver returned HTTP %d; check that the test index exists" % status, status)
 
     def count(index: str, marker: str) -> int:
         result = search.preview('search index=%s source="%s" | stats count AS n' % (index, marker),

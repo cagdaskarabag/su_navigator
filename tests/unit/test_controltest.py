@@ -396,5 +396,32 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(status, 403)
 
 
+class ReceiverErrorTest(unittest.TestCase):
+    """D-089: a search head that forwards to indexers still needs the test index defined locally."""
+
+    class Writer:
+        def __init__(self, status, body):
+            self.reply = (status, body)
+
+        def post_raw(self, path, query, body, timeout=60.0):
+            return self.reply
+
+    def ingest_error(self, status, body):
+        runner = ct.splunk_runner(self.Writer(status, body), search=None, app="sunavigator")
+        with self.assertRaises(ct.StorageError) as caught:
+            runner.ingest("event", "ucm_controltest", "st", "src", "host")
+        return caught.exception.message
+
+    def test_index_missing_on_the_search_head_names_the_cause(self):
+        body = (b'<?xml version="1.0" encoding="UTF-8"?>\n<response>\n  <messages>\n'
+                b"    <msg type=\"WARN\">supplied index 'ucm_controltest' missing</msg>\n  </messages>\n</response>\n")
+        message = self.ingest_error(400, body)
+        self.assertIn("not defined on this search head", message)
+        self.assertIn("ucm_controltest", message)
+
+    def test_other_receiver_errors_keep_the_generic_text(self):
+        self.assertEqual(self.ingest_error(503, b""), "event receiver returned HTTP 503; check that the test index exists")
+
+
 if __name__ == "__main__":
     unittest.main()
