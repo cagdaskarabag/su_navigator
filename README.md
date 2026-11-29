@@ -1,18 +1,18 @@
 # SUNavigator
 
-> **Beta.** SUNavigator 0.15.0 is prepared for public testing. It is validated on Splunk Enterprise 10.2.9 and was walked through on 10.4.3 (see the [User Guide](docs/USER_GUIDE.md)). Expect rough edges: the known issues are listed in [FEATURE_STATUS.md](docs/FEATURE_STATUS.md), the open work in [ROADMAP.md](docs/ROADMAP.md). Send feedback with the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).
+> **Beta.** SUNavigator 0.16.0 is prepared for public testing. It is validated on Splunk Enterprise 10.2.9 and was walked through on 10.4.3 (see the [User Guide](docs/USER_GUIDE.md)). Expect rough edges: the known issues are listed in [FEATURE_STATUS.md](docs/FEATURE_STATUS.md), the open work in [ROADMAP.md](docs/ROADMAP.md). Send feedback with the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).
 >
 > SUNavigator is an aid for your own review. Its readiness and coverage results are not an audit and not a CMMC status determination. See the [Trademark notice](#trademark-notice) and [Licence](#licence-and-third-party-attributions).
 
-[![Version](https://img.shields.io/badge/version-0.15.x-blue.svg)](docs/OPERATOR_GUIDE.md#what-changed-in-09x-to-015)
+[![Version](https://img.shields.io/badge/version-0.16.x-blue.svg)](docs/OPERATOR_GUIDE.md#what-changed-in-09x-to-016)
 [![Splunk Compatibility](https://img.shields.io/badge/splunk-Enterprise%2010.x%20%7C%20Cloud%2C%20SHC%2C%20ES%3A%20not%20validated-orange.svg)](docs/OPERATOR_GUIDE.md#2-requirements)
 [![Python Support](https://img.shields.io/badge/python-3.9%20%7C%203.13-brightgreen.svg)](docs/DECISIONS.md#d-005-stdlib-only-python-compatible-with-39313)
-[![Tests](https://img.shields.io/badge/unit%20tests-1130%20passed-success.svg)](tests/)
+[![Tests](https://img.shields.io/badge/unit%20tests-1181%20passed-success.svg)](tests/)
 [![AppInspect](https://img.shields.io/badge/Splunk%20AppInspect-Clean-brightgreen.svg)](docs/DECISIONS.md#d-019-packaging-constraints-from-appinspect)
 
 **SUNavigator** is a native Splunk application for Splunk Enterprise (the package passes AppInspect, but nothing runs on Splunk Cloud, on a search head cluster with a deployer, or with Splunk Enterprise Security installed; see [Support statement](#support-statement)) that bridges the gap between external security detection catalogues and live production environments. It empowers SOC and detection engineering teams to **discover**, **assess**, **backlog**, **validate**, and **safely deploy** monitoring use cases with built-in four-eyes governance.
 
-Content is ingested from pluggable detection providers, with out-of-the-box support for the [Fenre monitoring use-case catalogue](https://github.com/fenre/splunk-monitoring-use-cases) and, since 0.15.0, for Splunk's ESCU detections ([splunk/security_content](https://github.com/splunk/security_content) release packages). Administration has a **Content source** drop-down to choose between them.
+Content is ingested from pluggable detection providers, with out-of-the-box support for the [Fenre monitoring use-case catalogue](https://github.com/fenre/splunk-monitoring-use-cases) since 0.15.0 for Splunk's ESCU detections ([splunk/security_content](https://github.com/splunk/security_content) release packages) and, since 0.16.0, for [Sigma](https://github.com/SigmaHQ/sigma) rules (release packs, translated to SPL by the app; Detection Rule License 1.1). Administration has a **Content source** drop-down to choose between them.
 
 ---
 
@@ -132,7 +132,7 @@ Package the production `.tar.gz` bundle from this repository:
 git clone https://github.com/cagdaskarabag/su_navigator.git
 cd su_navigator
 ./tools/package.sh
-# Output: dist/sunavigator-0.15.0.tar.gz
+# Output: dist/sunavigator-0.16.0.tar.gz
 ```
 
 ### CLI Installation (Recommended)
@@ -140,7 +140,7 @@ cd su_navigator
 Splunk Web's UI upload times out on packages over standard browser HTTP limits. Install via the Splunk CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app dist/sunavigator-0.15.0.tar.gz \
+$SPLUNK_HOME/bin/splunk install app dist/sunavigator-0.16.0.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -157,7 +157,7 @@ $SPLUNK_HOME/bin/splunk display app sunavigator \
 
 1. Log into Splunk Web and navigate to **Apps → SUNavigator**.
 2. Open **Administration**: verify that KV Store, Remote Content Sync, and Platform checks show green `available` badges.
-3. Under **Remote synchronization**, choose the **Content source** (Fenre use cases, or Splunk ESCU), click **Check provider for categories**, select Category `9` (Identity & Access Management), and click **Synchronize selected**.
+3. Under **Remote synchronization**, choose the **Content source** (Fenre use cases, Splunk ESCU or Sigma), click **Check provider for categories**, select Category `9` (Identity & Access Management), and click **Synchronize selected**.
 4. Go to **Data Inventory** and click **Run discovery** to catalog active indexes and sourcetypes in your environment.
 5. Visit **Readiness** to see automatic telemetry match rates, or open **Content Catalogue** to start selecting detections.
 
@@ -280,7 +280,7 @@ su_navigator/
 │   └── appserver/static/         # Simple XML JS modules and styles
 ├── tools/                        # Development, packaging, and bundle CLI tools
 ├── tests/                        # Automated test suites
-│   ├── unit/                     # 1130 mocked unit tests (runs without Splunk)
+│   ├── unit/                     # 1181 mocked unit tests (runs without Splunk)
 │   ├── js/                       # Node tests of the browser modules (run by the unit suite when Node is present)
 │   ├── fixtures/readiness/       # Readiness regression corpus and its baseline
 │   └── live/                     # Integration tests against live Splunk instances
@@ -352,4 +352,5 @@ SUNavigator is licensed under the [Apache License 2.0](LICENSE) ([NOTICE](NOTICE
 
 - Detection content provided by the [Fenre Monitoring Use Cases project](https://github.com/fenre/splunk-monitoring-use-cases), Copyright (c) 2026 Fredrik Lima Sudmann, licensed under the MIT License. The app ships Fenre's use-case schema verbatim with that licence; the test fixtures are verbatim Fenre records.
 - Splunk ES Content Update (`DA-ESS-ContentUpdate`) and [splunk/security_content](https://github.com/splunk/security_content), Copyright Splunk Inc., licensed under the Apache License 2.0. SUNavigator ships no ESCU content; it reads the ESCU package an operator supplies, or downloads the release package when the operator asks for a remote ESCU sync, and bundles built from it stay under the Apache License 2.0.
+- [Sigma](https://github.com/SigmaHQ/sigma) rules, Copyright the rule authors (named in each rule), licensed under the [Detection Rule License 1.1](https://github.com/SigmaHQ/Detection-Rule-License/blob/main/LICENSE.Detection.Rules.md). SUNavigator ships no Sigma rule and no pySigma code; when the operator asks for a Sigma sync it downloads a release pack, translates each rule to SPL itself and keeps the author, licence and a link with every rule and every translated search. SUNavigator is not endorsed by SigmaHQ.
 - MITRE ATT&CK® Enterprise and ICS matrices © The MITRE Corporation. Reproduced and distributed with the permission of The MITRE Corporation under the [ATT&CK terms of use](https://attack.mitre.org/resources/legal-and-branding/terms-of-use/).

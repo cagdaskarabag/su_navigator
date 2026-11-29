@@ -60,6 +60,22 @@ adds facts from it (data sources, supported add-ons and their Splunkbase links, 
 test data, macro definitions, status). Those fields are Splunk's, under the same licence. SUNavigator ships none of
 them and downloads none of the test data.
 
+## 2a. Sigma rules (Detection Rule License 1.1)
+
+Source: the release packs of <https://github.com/SigmaHQ/sigma>. The rules are copyright of their authors, named in each rule's
+`author` field, and are licensed under the Detection Rule License (DRL) 1.1
+(<https://github.com/SigmaHQ/Detection-Rule-License/blob/main/LICENSE.Detection.Rules.md>). The Sigma specification is in the
+public domain.
+
+What SUNavigator contains: **no Sigma rule and no pySigma code**. The Sigma provider
+(`sunavigator/lib/splunk_ucm/content/sigma/`) and the translator are SUNavigator code written from the public
+specification; the test rules are written for SUNavigator. Since 0.16.0 an administrator can have the app download a Sigma
+release pack from GitHub; the app keeps a normalised copy in the operator's own KV Store and the project distributes
+nothing. Each stored rule keeps its author, the licence name and a link to the rule; each translated search ends with an
+`eval` that adds the rule name, id, author, licence and link to every result row. If you share rules or a bundle made from
+them, keep the author, the link to the rule or the rule set, and an indication that they are under the DRL 1.1 with its text
+or link. SUNavigator is not made, sponsored or endorsed by SigmaHQ.
+
 ## 3. NIST control catalogues (public, U.S. Government work)
 
 Source: the OSCAL content of the National Institute of Standards and Technology,

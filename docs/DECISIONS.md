@@ -2607,3 +2607,51 @@ as drift.
   (L2b). The release is built now and tagged after the answer; tagging is the maintainer's.
 * **Tests.** `tests/unit/test_escu_release.py`, `tests/js/test_admin.js`; live: see the release notes.
 
+
+## D-088 Sigma as a content source: in-app translator, release packs, attribution in the search
+*0.16.0.*
+
+* **Context.** `docs/SIGMA_INVESTIGATION.md` (29 Nov 2026) measured the Sigma rule set, the licence and the translation
+  options. The maintainer accepted S1 to S7: build the translator in the app and read release packs (S1), Core as the default
+  pack (S2), about 20 log-source profiles first (S3), the author carried in the translated search by a trailing `eval` (S4),
+  no hunting, low or informational rules at first (S5), Sigma ordered before the richer ESCU fields (S6), the counsel
+  questions added to the list (S7). Sigma's rules are under the Detection Rule License (DRL) 1.1; the specification is public
+  domain.
+* **Change.** A `sigma` provider. `content/release_base.py` holds the generic GitHub release provider and `ReleaseConfig`
+  (refactored out of the ESCU provider, behaviour unchanged); `content/escu/release.py` and `content/sigma/release.py` are
+  thin subclasses. `content/yamlsafe.py` is a restricted YAML reader on the PyYAML that ships in Splunk's Python (no anchors,
+  aliases, merge keys, custom tags or duplicate keys; size, depth and node caps; dates stay text). `content/sigma/`:
+  `package.py` reads `sigma_*.zip` with member, size and path caps and counts what it skips; `translate.py` turns a
+  `detection` into a `search` expression or, when a leaf needs it (`?` wildcard, `re`, base64, `fieldref`), into one
+  `where` expression; `profiles.py` maps a log source to sourcetype, event filter and field names; `normalizer.py` builds the
+  canonical record. Packs: `core` (default), `core+`, `core++`, `all`, `emerging_threats`; the pin is a tag `r<date>`; the
+  digest GitHub publishes is required.
+* **Refused, never guessed.** `timeframe`, aggregation, correlation rules, `expand`, unknown modifiers, a regular expression
+  that does not compile, a bad CIDR, conflicting modifiers, a field name outside `[A-Za-z_][A-Za-z0-9_.:@-]*`, a value with
+  control characters, a rule that expands past 4,000 conditions or 60,000 characters. The rule is still listed, with the
+  reason code and the flag `untranslated`. A rule whose log source has no profile says `no_profile`.
+* **Attribution.** Every translated search, and every variant, ends with
+  `| eval sigma_rule=..., sigma_rule_id=..., sigma_author=..., sigma_license="DRL 1.1", sigma_link=...` with the strings
+  escaped. An author longer than 1,000 characters makes the rule untranslated rather than unattributed. The record keeps the
+  author, the licence and a link to the rule file of the release; the import notices name the licence. The saved-search
+  description is not changed for Sigma; whether that satisfies the DRL is counsel question 8 (`docs/LEGAL_COMPLIANCE_ANALYSIS.md`
+  section 6).
+* **Order against ESCU.** Sigma and ESCU are separate providers with separate keys (`sigma:UC-<rule id>`); identical SPL still
+  links as a twin. Richer ESCU fields from the repository stay a later step.
+* **Verification.** Unit tests on hand-written rules (`tests/unit/test_sigma_*.py`). A lab run of Sigma's own regression
+  events through the translated searches (`tools/sigma_regression.py`; index `ucm_controltest`; temporary `KV_MODE = json`
+  and `TRUNCATE = 0` props, removed at the end), against Sigma `master` at `ddf1d4f`: 450 cases for 447 rules, 442 pass,
+  0 fail, 0 error, 8 skipped because the log source has no profile (AppX deployment, BITS client, Windows Firewall,
+  WMI activity, Mimikatz-named logs). Of the 442, 24 cases carry no `match_count` in Sigma's `info.yml`; for those the
+  test is that the rule matches at least once. A first run showed 40 failures and 11 errors, none in the translator: the
+  tool did not read concatenated JSON samples (11 errors), took a missing count as zero (22 failures), and Splunk truncated PowerShell script
+  blocks at 10,000 bytes at index time (18 failures, fixed with `TRUNCATE = 0` on the temporary stanza). The tool reads a Sigma
+  checkout that the tester supplies; no Sigma content, no pySigma and no regression data enters the repository or the
+  package. A live test imports the Core Windows category on the lab.
+* **Security.** Only https; the same three hosts as ESCU; the digest is checked before the zip is opened; the pack name comes
+  from a fixed list; the download URL is built from configuration; the YAML reader refuses constructs that expand or execute.
+  A translated field name or value cannot end the quoted string (tests).
+* **Not decided here.** The counsel answers (questions 8 to 11). Whether the first set of profiles is right for a given
+  environment; profiles are defaults. Tagging the release is the maintainer's.
+* **Tests.** `tests/unit/test_sigma_translate.py`, `test_sigma_package.py`, `test_sigma_release.py`;
+  `tests/live/test_live_splunk.py::LiveRemoteSigmaTest`.

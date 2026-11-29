@@ -13,6 +13,9 @@ See THIRD_PARTY_NOTICES.md for the full list and licence texts:
   * Splunk ES Content Update and splunk/security_content (Copyright Splunk Inc.), Apache License 2.0.
     SUNavigator reads ESCU packages supplied by the operator; bundles built from them keep
     Splunk's notices.
+  * Sigma rules (SigmaHQ/sigma, copyright of the rule authors named in each rule), Detection Rule License 1.1.
+    The project ships no Sigma rule; an administrator can have the app download a release pack, and the rules keep
+    their author and link. SUNavigator is not endorsed by SigmaHQ.
 
 SUNavigator is an independent project. It is not made, sponsored or endorsed by Splunk.
 Splunk, Splunk>, and Turn Data Into Doing are trademarks or registered trademarks of

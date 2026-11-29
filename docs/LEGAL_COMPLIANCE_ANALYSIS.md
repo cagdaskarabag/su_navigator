@@ -17,13 +17,13 @@ Essentials) and with the other third-party material it contains or reads. Strate
 | **B. Local copy** | The app stores a normalised copy in its own KV Store on the operator's instance | Yes, when the operator imports an ESCU bundle (`uc_content`, `uc_catalog`) | No | Fenre records; ATT&CK |
 | **C. Bundle build** | `tools/ucm_cli.py build-escu-bundle` reads an ESCU package on the operator's machine and writes a `ucm-content-bundle` JSON | Yes, by the operator on their own machine | No | n/a |
 | **D. Ship in the repository or package** | The app's own package or repository contains the material | **No ESCU content.** The fixtures in `tests/fixtures/escu/` are written for SUNavigator (`THIRD_PARTY_NOTICES.md` section 2) | **No** | Fenre schema (MIT) and sample records, ATT&CK data, NIST control catalogues, CMMC mapping |
-| **F. Remote download on the operator's click** (0.15.0) | The app downloads Splunk's Apache-2.0 release package from GitHub when an administrator asks, checks its digest, and keeps a normalised copy in the operator's own KV Store. The project distributes nothing | Yes, `splunk/security_content` release asset | No | n/a |
+| **F. Remote download on the operator's click** (0.15.0) | The app downloads Splunk's Apache-2.0 release package from GitHub when an administrator asks, checks its digest, and keeps a normalised copy in the operator's own KV Store. The project distributes nothing | Yes, `splunk/security_content` release asset | No | Since 0.16.0 also Sigma rules (`SigmaHQ/sigma` release pack, Detection Rule License 1.1; see 3.5) |
 | **E. Redistribute a built bundle** | Someone hands a bundle built in C to a third party, or SUN publishes one | Not done by the project; possible by users | No | n/a |
 
 Two facts follow from the code and are worth stating plainly:
 
 * In every mode the ESCU detections come from a package the operator already holds or, in mode F, downloads on their own
-  click. The project itself distributes none (mode D) and publishes no bundle (mode E).
+  click. The same holds for Sigma rules (mode F only; there is no offline Sigma route). The project itself distributes none (mode D) and publishes no bundle (mode E).
 * SSE is not read, stored, bundled or shipped by any code. It appears only as a "UX reference" in
   `docs/PROJECT_DISCOVERY.md`. So the SSE question is about a **future** decision, not about something to repair.
 
@@ -101,7 +101,34 @@ public distribution and on the handover.
 | NIST SP 800-53, 800-171, CSF, OSCAL catalogues | U.S. Government work, not subject to copyright in the United States; NIST asks for attribution | `frameworks/data/controls/` (about 245 KB) | Foreign-copyright status and the attribution request are for L1. Would leave the core app if the compliance suite is extracted (STRATEGY_ROADMAP phase 2b) |
 | CMMC Level 2 mapping | DoD publication; the scoring and POA&M rules touch 32 CFR 170 | `cmmc-l2-2.0.json` (`poam_rules.py` was removed in 0.14.0) | D-077 already decided the app records coverage, not certification. A wording review is L5 |
 | Splunk CIM (data models) | Splunk General Terms | read at run time for the populated check | Mode A only; nothing copied |
+| Sigma, SigmaHQ names | Names of the Sigma project | UI and documentation | Descriptive use; `NOTICE` says the app is independent of SigmaHQ (L5) |
 | Splunk, ES, ESCU, SSE, MITRE, NIST, CMMC names | Trademarks of their owners | UI and documentation | Nominative use; `NOTICE` carries the Splunk notice |
+
+### 3.5 Sigma rules (Detection Rule License 1.1), added in 0.16.0
+
+Source: the release packs of <https://github.com/SigmaHQ/sigma> (`sigma_core.zip` by default). Facts checked on 29 Nov 2026
+against the text in `SigmaHQ/Detection-Rule-License` and the repository `LICENSE` (see
+[SIGMA_INVESTIGATION.md](SIGMA_INVESTIGATION.md) section 7). This is not legal advice.
+
+**Mode F for Sigma.** An administrator chooses the Sigma source and starts a sync. The app downloads one release asset from
+GitHub, checks its SHA-256 against the digest GitHub publishes (a release without one is refused), reads the rules in
+memory and stores a normalised copy in the operator's own KV Store. The project distributes no Sigma rule: none is in the
+repository, the package or the fixtures (the unit tests use rules written for SUNavigator). There is no Sigma bundle
+builder, so mode E does not arise from the project. The Sigma specification is public domain; the translator was written
+from it. pySigma (LGPL-2.1) is not used or shipped; it served only as an offline benchmark.
+
+**What the DRL asks, and what the app does.**
+
+| DRL 1.1 duty | What the app does | Open |
+|---|---|---|
+| If you share the rules, keep the author(s), a link to the rule set or rule and an indication that they are under the DRL | Every record keeps the author string as given, the licence name and a link to the rule file of the release; the import notices (`notices` of the bundle format) name the licence, the source and say the rules were normalised; the UI shows the licence of the chosen source | Wording in exports and the UI (question 10) |
+| If you use the rules on data, messages based on matches retain the author | Every translated search ends with an `eval` that adds `sigma_rule`, `sigma_rule_id`, `sigma_author`, `sigma_license` and `sigma_link` to each result row; the approver sees it | Whether an `eval` suffices without a change to the saved-search description or an alert action (question 8) |
+| Do not imply endorsement | `NOTICE`, `THIRD_PARTY_NOTICES.md` and the bundle notices state that SUNavigator is independent of SigmaHQ | Names "Sigma" and "SigmaHQ" under L5 |
+
+What the app does not do: it does not change the saved-search description for Sigma rules, it does not add an alert action
+that carries the author, and it does not keep Sigma's regression data. The lab regression tool
+(`tools/sigma_regression.py`) reads a Sigma checkout the tester supplies, writes to a lab test index only and copies nothing
+into the repository.
 
 ## 4. Compliance questions beyond licences
 
@@ -146,6 +173,13 @@ What I can do without anyone else: L1, L2a, L2c, L6. What needs a person: L2b, L
 6. Under which terms can the maintainer license the work and hand it to the Splunk team (ownership, employment,
    outside-activity approval, contributor agreements)?
 7. Which statements in the README and the compliance pages would you ask to change before a public listing?
+8. Sigma (DRL 1.1): does a final `eval` in the translated search satisfy "messages based on matches with the Rules must
+   retain" the author, or must the saved-search description or an alert action carry it as well?
+9. Sigma: does downloading a release at the operator's click and storing a normalised copy in the operator's KV Store
+   (mode F, as for ESCU) need anything beyond the DRL?
+10. Sigma: which wording should show the DRL notice in the UI and in exports?
+11. Sigma: which licence covers `regression_data` (events and pipelines) if it is used for testing on a lab only, with
+    nothing copied into the repository?
 
 ## 7. What changes in the project if the answers are cautious
 
@@ -153,6 +187,8 @@ What I can do without anyone else: L1, L2a, L2c, L6. What needs a person: L2b, L
 |---|---|
 | ESCU modes A to C allowed, E needs notices | Keep as is; add the change notice and test (L2a) |
 | ESCU bundles may not be shared | Keep building them locally only; document it |
+| The DRL needs more than the `eval` | Add the author to the description of a deployed Sigma search and, if asked, to the alert action; the translator and the eval already carry the data |
+| Mode F is not acceptable for Sigma | Turn the source off (`[provider:sigma] enabled = false`) and offer no Sigma route |
 | SSE not allowed | Nothing to remove. Record the decision so nobody adds SSE ingestion |
 | SSE allowed by the Splunk team on handover | Add it as a content provider in the Splunk-owned repository, not before |
 | The General Terms clause applies | Move development to a Splunk-licensed developer instance; the handover becomes the main route |

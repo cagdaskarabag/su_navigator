@@ -19,6 +19,7 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Area | What works | Reference |
 |---|---|---|
 | Content | Content-source drop-down; sync of the Fenre catalogue from GitHub (pinned ref); sync of Splunk ESCU from the GitHub release package (digest checked, pin = release tag, 0.15.0); offline bundle import, ESCU bundle import | §5 |
+| Content: Sigma | Sigma release packs from GitHub (digest checked, pin = release tag `r<date>`, packs Core, Core+, Core++, All, Emerging threats; 0.16.0); in-app translation of Sigma detections to SPL; about 20 log-source profiles (Sysmon, Windows Security 4688, PowerShell, Windows logs, AWS CloudTrail, Okta); author, licence and link kept in the record and in every translated search | §5.2a2, D-088 |
 | Catalogue | Search, multi-select facets with counts, criticality, difficulty, MITRE, provider, wave, maturity, data source, quality flags, bookmarks, availability filter | D-059, D-066, D-074 |
 | Use-case page | Description, SPL, requirements, readiness card, MITRE and regulation mapping, provider and twin links | §6.2 |
 | SPL lint | Six rules, each shown wrong on Splunk 10.2.9; advice only, changes no gate | D-065, §6.2b |
@@ -59,6 +60,7 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Readiness and data | A data model counts as met when installed; `populated` is a snapshot; fields and acceleration are not checked | §6.4, issue #31 |
 | Internal indexes | Requirements on internal indexes stay unverified unless `[discovery] include_internal = true` | issue #19 |
 | Browser tests | Node logic tests exist; Splunk Web is checked by hand | issue #15 |
+| Sigma translation | Rules with a `timeframe`, aggregation or correlation, the `expand` modifier and log sources without a profile are listed without a search; profiles assume the stock add-on sourcetypes and fields; releases lag Sigma `master`; the author is carried by the search's last `eval` only (counsel question) | §5.2a2, §12, D-088 |
 | Install | Splunk Web upload can time out; use the CLI install | §3.2 |
 
 ## Known small defects

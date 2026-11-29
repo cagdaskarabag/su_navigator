@@ -477,6 +477,7 @@ remove power or add a refusal.
 | Scheduler reach | `ucm_scheduler` keeps `srchIndexesAllowed = *`, now named in the install checklist and the scheduler card. |
 | ESCU redistribution | The offline bundle carries the Apache-2.0 notice, a change statement and a non-endorsement line (`notices`). |
 | Remote ESCU sync (0.15.0) | Release package only, digest checked before parsing, release without a digest refused, pin limited to release tags, download URL built from configuration (D-087). |
+| Sigma source (0.16.0) | Release pack only (`SigmaHQ/sigma`), digest checked before the zip is opened, release without a digest refused, pin limited to `r<date>` tags, pack chosen from a fixed list, member count, member size and path checks, restricted YAML reader (no anchors, aliases, merge keys, custom tags, duplicate keys; size, depth and node caps), translation refuses what it cannot render and never builds SPL from an unchecked field name (D-088). |
 | Splunk Security Essentials | The app never reads, stores, bundles or depends on it (D-084); a test fails on any reference in code, configuration or fixtures. |
 
 ## Data the app holds (data map)
@@ -495,8 +496,8 @@ For a privacy or procurement review. The app has no telemetry and makes no reque
 
 What leaves the instance: HTTPS requests to the content provider's host (by default `api.github.com` and
 `raw.githubusercontent.com` for Fenre, and `api.github.com`, `github.com` and `release-assets.githubusercontent.com` for
-Splunk ESCU; the optional token is sent as an authorization header to the API only, never to a download) to fetch use-case
-content and the schema. An ESCU package is checked against the SHA-256 digest GitHub publishes before it is read (0.15.0). The request carries the repository path and the app's user agent, no user name and no record content.
+Splunk ESCU and, since 0.16.0, for the SigmaHQ Sigma release packs (the same three hosts; no new host); the optional token is sent as an authorization header to the API only, never to a download) to fetch use-case
+content and the schema. An ESCU or Sigma package is checked against the SHA-256 digest GitHub publishes before it is read (0.15.0, 0.16.0). The request carries the repository path and the app's user agent, no user name and no record content.
 Nothing else is sent. The app talks to the instance's own splunkd for everything else.
 
 Known gaps: there is no per-user erasure function; removing a person's name from selections, deployments or

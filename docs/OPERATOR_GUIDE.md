@@ -1,10 +1,10 @@
-# SUNavigator 0.15.0 — operator guide
+# SUNavigator 0.16.0 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.15.0**. It is written for a single Splunk Enterprise instance
+0.16.0**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install. Search
 head clusters with a deployer, Splunk Cloud and Splunk Enterprise Security are **not** validated and not planned
 (no lab; D-078).
@@ -24,10 +24,50 @@ Related documents (design, not how-to):
 
 ---
 
-## What changed in 0.9.x to 0.15
+## What changed in 0.9.x to 0.16
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.16.0
+
+0.16.0 adds a third content source, **Sigma** (SigmaHQ detection rules), to the **Content source** drop-down. It adds no
+migration and one configuration stanza, `[provider:sigma]`. Fenre and ESCU behave as before.
+
+- **Source.** A rule pack attached to a release of `SigmaHQ/sigma` (`sigma_core.zip` by default). The app asks the GitHub
+  API for the release, **refuses it if the API gives no SHA-256 digest**, downloads the one asset, checks size and
+  SHA-256 before reading anything, reads the zip in memory (member count, member size, total size and path checks) and
+  imports through the usual validation, withdrawal and count paths. A version pin is a release tag of the form
+  `r2026-07-01`; a branch or commit is refused. `master` is not offered. The pack is set in `[provider:sigma] pack`:
+  `core` (default: status testing or stable, level high or critical), `core+`, `core++`, `all`, `emerging_threats`.
+  Hunting rules and rules of level low or informational are not in Core.
+- **Translation.** The rule's `detection` is translated to SPL by the app itself (`content/sigma/translate.py`, written
+  from the public Sigma specification; pySigma is neither used nor shipped, and no Sigma rule is part of the package).
+  Supported: selections as maps or lists, keyword lists, `contains`, `startswith`, `endswith`, `all`, `windash`, `re`
+  (with `i`, `m`, `s`), `cidr`, `base64`, `base64offset`, `wide` and `utf16le`, `fieldref`, `exists`, `lt`, `lte`, `gt`,
+  `gte`, null, and the condition grammar (`and`, `or`, `not`, parentheses, `1 of`, `all of`, name patterns, `them`).
+  Not translated, and never guessed: a `timeframe` or an aggregation in the condition, correlation rules, the `expand`
+  modifier, an unknown modifier, a regular expression that does not compile, a field name that cannot be written safely.
+  Such a rule is still listed; the record says `unsupported` with a reason code and carries the quality flag
+  **untranslated**.
+- **Log-source profiles.** Splunk needs a sourcetype and add-on field names, which a rule cannot know. A built-in table
+  (`content/sigma/profiles.py`, about 20 entries) maps the Windows Sysmon categories (process creation, image load,
+  network connection, process access, pipes, remote thread, file, registry, DNS, driver load), Windows Security 4688 as a
+  second variant of process creation, PowerShell 4103 and 4104, the Windows Security, System, Application, Defender and
+  Task Scheduler logs, AWS CloudTrail and Okta to the stock add-on sourcetypes and fields. A rule whose log source has no
+  profile is listed without a search and says **no_profile**. The profiles are defaults, not a statement about your
+  environment; the readiness views show what your data lacks.
+- **Attribution.** Every translated search ends with an `eval` that adds `sigma_rule`, `sigma_rule_id`, `sigma_author`,
+  `sigma_license` and `sigma_link`, so the rule's author stays with every result row (Detection Rule License 1.1 asks that
+  messages based on matches retain the author). The approver sees the `eval` in the search. The record keeps the author,
+  the licence name and the link to the rule file of the release.
+- **Records and flags.** ATT&CK comes from the `attack.t...` tags, `level` becomes criticality, the log source is the data
+  source. Quality flags: `untranslated`, `experimental_upstream`, `deprecated_upstream` and `unbounded_index` (a profile
+  selects by sourcetype, not by index).
+- **Outbound hosts.** Unchanged: `api.github.com`, `github.com`, `release-assets.githubusercontent.com`.
+- **PyYAML.** The reader uses the PyYAML that ships in Splunk's Python, restricted: no anchors, aliases, merge keys, custom
+  tags or duplicate keys, with caps on size, depth and node count. If PyYAML is missing, a Sigma sync fails with a clear
+  message and nothing is stored.
 
 ### 0.15.0
 
@@ -900,7 +940,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.15.0.tar.gz
+# writes dist/sunavigator-0.16.0.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -918,11 +958,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.15.0.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.16.0.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.15.0.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.16.0.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -1294,6 +1334,20 @@ Installing the ESCU app itself is optional for the catalogue. It is needed for
 the macro requirements, and when installed, discovery matches it by
 Splunkbase id 3449 and package id `DA-ESS-ContentUpdate`. SUN deploys
 ESCU detections as plain scheduled searches, not as ES correlation searches (§5.2b).
+
+### 5.2a2 Sigma detections (D-088)
+
+Sigma is a third provider, `sigma`. In Administration choose **Content source: Sigma (SigmaHQ)**, leave **Version pin**
+empty for the latest release or enter a release tag such as `r2026-07-01`, click **Check provider for categories**, tick
+categories (Windows is the largest) and synchronize. The pack comes from `[provider:sigma] pack` in `local/ucm.conf`
+(`core` by default). Needs HTTPS to `api.github.com`, `github.com` and `release-assets.githubusercontent.com`.
+
+Read the **translation** line of each record before deploying. `translated` shows the profile used (for example
+Sysmon event 1, with a second variant on Security 4688). `no_profile` means the app has no sourcetype mapping for that log
+source yet. `unsupported` gives the reason code. The search keeps the rule's author in every result row; keep the
+trailing `eval` if you change a copy. Sigma rules are written against generic field names, and the
+profiles assume the stock add-ons; a search that finds nothing in your data usually means a different sourcetype or field
+name, which the field profile in readiness shows. Sigma advises tuning every rule before alerting on it.
 
 ### 5.2b Enterprise Security and ESCU: read-only hand-off (D-067)
 
@@ -2073,7 +2127,7 @@ app. Do the steps in this order:
    $SPLUNK_HOME/bin/splunk restart
    ```
 
-4. **Install SUNavigator 0.15.0** as in §3.2. The first install omits
+4. **Install SUNavigator 0.16.0** as in §3.2. The first install omits
    `-update`, because `sunavigator` is a new app ID.
 5. **Re-create the GitHub token** if you use one (§3.6). It must be stored in
    realm `sunavigator`. The 0.7.0 token in realm `splunk_use_case_manager` is
@@ -2454,7 +2508,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.15.0)
+## 12. Known limitations (0.16.0)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -2476,6 +2530,16 @@ by design.
   detections as plain scheduled searches, never as ES correlation searches, and a SUN copy
   can run next to an enabled ESCU or ES copy (the Deployment panel warns). Validating the
   ES-present behaviour is not planned (D-078).
+
+**Sigma (0.16.0, D-088)**
+
+- A Sigma translation is checked on the lab against Sigma's own regression events for the log sources that have a
+  profile (`tools/sigma_regression.py`); that covers part of the Core pack, not every rule. Rules with a `timeframe`,
+  aggregation or correlation are not translated, and rules whose log source has no profile import without a search.
+  Sourcetype and field names are those of the stock add-ons; other parsing needs a different mapping. No issue: by design.
+- A Sigma release can lag the Sigma `master` branch by months; the app reads releases only. The author is carried in the
+  translated search's last `eval`; the saved-search description is not changed for Sigma. Whether that satisfies the
+  licence is a counsel question (`docs/LEGAL_COMPLIANCE_ANALYSIS.md`).
 
 **Counts and bounds**
 
@@ -2596,7 +2660,7 @@ by design.
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.15.0.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.16.0.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**
