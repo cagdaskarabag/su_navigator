@@ -85,6 +85,7 @@ def render_deployed_searches(params: Dict[str, Any], context: Dict[str, Any]) ->
     rows.insert(0, [_panel(
         "Scheduler runs (24 h)",
         "index=_internal sourcetype=scheduler app=\"sunavigator\" savedsearch_name=\"SUN - *\" "
+        "| where isnull(status) OR NOT like(status, \"delegated_remote%\") "
         "| stats count as runs latest(status) as last_status max(_time) as last_run sum(result_count) as results "
         "by savedsearch_name | convert ctime(last_run)")])
     label = "SUNavigator deployed searches: %s" % _label(domain)

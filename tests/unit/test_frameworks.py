@@ -312,6 +312,10 @@ class DashboardTest(unittest.TestCase):
         root = ET.fromstring(out["xml"])
         refs = [s.get("ref") for s in root.iter("search") if s.get("ref")]
         self.assertEqual(refs, ['SUN - 1 - "q" <x>'])
+        queries = [q.text for q in root.iter("query") if q.text and "sourcetype=scheduler" in q.text]
+        self.assertEqual(len(queries), 1)
+        self.assertIn('| where isnull(status) OR NOT like(status, "delegated_remote%") | stats ', queries[0],
+                      "the captain's delegation lines must not count as runs (D-089)")
         self.assertEqual(view_name("domain_overview", {"domain": "ot_ics"}), "ucm_gen_domain_overview_ot_ics")
 
     def test_create_update_delete_and_conflicts(self):
