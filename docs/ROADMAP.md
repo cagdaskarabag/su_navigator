@@ -13,7 +13,8 @@ settle the legal position on ESCU and SSE content before anything is distributed
 [LEGAL_COMPLIANCE_ANALYSIS.md](LEGAL_COMPLIANCE_ANALYSIS.md) (verified licence facts, open questions, work plan).
 
 Proposal of 29 Nov 2026, not decided: a content-source drop-down (Fenre or Splunk ESCU) with remote ESCU synchronization from
-Splunk's GitHub release package: [ESCU_REMOTE_ROADMAP.md](ESCU_REMOTE_ROADMAP.md).
+Splunk's GitHub release package: [ESCU_REMOTE_ROADMAP.md](ESCU_REMOTE_ROADMAP.md). Investigation of 29 Nov 2026 into importing Sigma rules (nothing built):
+[SIGMA_INVESTIGATION.md](SIGMA_INVESTIGATION.md).
 
 ## Before the beta is announced (maintainer)
 

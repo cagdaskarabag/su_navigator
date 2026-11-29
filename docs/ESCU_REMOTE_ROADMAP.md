@@ -1,6 +1,7 @@
 # Remote ESCU synchronization: roadmap
 
-Status: proposal of 29 Nov 2026. Nothing is built. The maintainer decides whether and when (section 8).
+Status: proposal of 29 Nov 2026. Nothing is built. Decisions D1 to D6 were taken on 29 Nov 2026 (section 9). The same day the
+maintainer put the build on hold to investigate Sigma first: [SIGMA_INVESTIGATION.md](SIGMA_INVESTIGATION.md).
 
 ## 1. The request and the short answer
 
@@ -167,3 +168,16 @@ No calendar estimates. Order matters: each package leaves the tests green.
 | D4 | Include scheduled ESCU sync in the same release? | Yes, default off as today |
 | D5 | If the API gives no digest: refuse, or allow with a warning? | Refuse |
 | D6 | Drop-down limited to Fenre and ESCU? | Yes; the server-built list lets a later provider be added without a page change |
+
+## 9. Decisions taken (29 Nov 2026)
+
+| # | Decision |
+|---|---|
+| D1 | Option A (release package) first: yes |
+| D2 | Build now, tag after counsel's answer |
+| D3 | Richer fields from the repository (option B): "now". **On hold**: the maintainer asked to investigate Sigma before building. The Sigma investigation recommends building the shared plumbing and option A first, then the shared YAML reader with Sigma, then these fields (SIGMA_INVESTIGATION.md section 9). Not yet decided |
+| D4 | Scheduled ESCU sync in the same release: yes, default off |
+| D5 | No digest from the API: refuse |
+| D6 | Drop-down limited to a server-built list: yes (it would then list Fenre, ESCU and, if built, Sigma) |
+
+YAML reading (needed for D3) does not add to the package: Splunk's Python ships PyYAML (SIGMA_INVESTIGATION.md section 8).
