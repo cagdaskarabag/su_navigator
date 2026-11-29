@@ -7,13 +7,24 @@ metadata (docs/DECISIONS.md D-020).
 
 import json
 import re
-from typing import Any, Dict, List
+from datetime import datetime
+from typing import Any, Dict, List, Optional
 
-from ..errors import StorageError, UnsupportedOperation
+from ..errors import StorageError, UcmError, UnsupportedOperation
+from ..platform.search import SearchClient
 from ..storage.transport import SplunkdTransport
 from .apps import package_id
+from .spl import INDEX_NAME
 
 _CIM_INDEX_MACRO = re.compile(r"^cim_.+_indexes$", re.I)
+
+# The search head's own data/indexes lists only the indexes defined on it; on a distributed
+# deployment the indexes that exist only on the indexer peers come from this search (D-089).
+PEER_INDEX_SEARCH = ("| rest /services/data/indexes count=0 splunk_server=* "
+                     "| fields splunk_server title datatype disabled isInternal isReady "
+                     "totalEventCount minTime maxTime")
+PEER_INDEX_ROW_LIMIT = 20000
+PEER_INDEX_TIMEOUT = 60.0
 
 
 def _entries(data: Any) -> List[Dict[str, Any]]:
@@ -28,6 +39,7 @@ def _content(entry: Dict[str, Any]) -> Dict[str, Any]:
 class SplunkInventory:
     def __init__(self, transport: SplunkdTransport):
         self.t = transport
+        self.peer_listing: Optional[Dict[str, Any]] = None
 
     def _get(self, path: str, capability: str) -> List[Dict[str, Any]]:
         try:
@@ -40,23 +52,24 @@ class SplunkInventory:
         return _entries(data)
 
     def list_indexes(self) -> List[Dict[str, Any]]:
+        """The search head's indexes merged with those its search peers report (see ``merge_peer_indexes``)."""
         out = []
         for entry in self._get("/services/data/indexes", "index listing"):
             content = _content(entry)
             name = str(entry.get("name") or content.get("name") or "")
             if not name:
                 continue
-            out.append({
-                "name": name,
-                "disabled": bool(content.get("disabled")),
-                "is_internal": bool(content.get("isInternal")),
-                "is_ready": content.get("isReady") in (True, "1", 1, "True"),
-                "datatype": str(content.get("datatype") or "event"),
-                "total_event_count": _int(content.get("totalEventCount")),
-                "min_time": str(content.get("minTime") or ""),
-                "max_time": str(content.get("maxTime") or ""),
-            })
-        return out
+            out.append(_index_entry(name, content))
+        merged, self.peer_listing = merge_peer_indexes(out, self._peer_index_rows())
+        return merged
+
+    def _peer_index_rows(self) -> Optional[Dict[str, Any]]:
+        try:
+            result = SearchClient(self.t).oneshot(PEER_INDEX_SEARCH, timeout=PEER_INDEX_TIMEOUT,
+                                                  max_count=PEER_INDEX_ROW_LIMIT)
+        except UcmError as exc:
+            return {"rows": [], "truncated": False, "error": exc.message[:200]}
+        return {"rows": [r for r in result.rows if isinstance(r, dict)], "truncated": result.truncated, "error": ""}
 
     def list_apps(self) -> List[Dict[str, Any]]:
         out = []
@@ -157,6 +170,88 @@ class SplunkInventory:
 
 def _truthy(value: Any) -> bool:
     return value in (True, 1, "1", "true", "True", "TRUE")
+
+
+def _index_entry(name: str, content: Dict[str, Any]) -> Dict[str, Any]:
+    """One index from a data/indexes entry (booleans) or a ``| rest`` row (strings)."""
+    return {
+        "name": name,
+        "disabled": _truthy(content.get("disabled")),
+        "is_internal": _truthy(content.get("isInternal")),
+        "is_ready": _truthy(content.get("isReady")),
+        "datatype": str(content.get("datatype") or "event"),
+        "total_event_count": _int(content.get("totalEventCount")),
+        "min_time": str(content.get("minTime") or ""),
+        "max_time": str(content.get("maxTime") or ""),
+    }
+
+
+def iso_to_epoch(value: str) -> Optional[int]:
+    if not value:
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+0000"
+    text = text.replace("+00:00", "+0000")
+    try:
+        return int(datetime.strptime(text, "%Y-%m-%dT%H:%M:%S%z").timestamp())
+    except ValueError:
+        return None
+
+
+def _edge_time(values: List[str], latest: bool) -> str:
+    dated = [(iso_to_epoch(v), v) for v in values if v]
+    dated = [d for d in dated if d[0] is not None]
+    if not dated:
+        return ""
+    return (max(dated) if latest else min(dated))[1]
+
+
+def _combine(name: str, entries: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """One index across servers. Event counts add up: on a three-peer RF3/SF2 cluster the sum of
+    ``totalEventCount`` matched ``tstats count`` exactly, so replicated copies are not counted twice."""
+    enabled = [e for e in entries if not e["disabled"]]
+    return {
+        "name": name,
+        "disabled": not enabled,
+        "is_internal": any(e["is_internal"] for e in entries),
+        "is_ready": any(e["is_ready"] for e in enabled),
+        "datatype": "metric" if any(e["datatype"] == "metric" for e in entries) else entries[0]["datatype"],
+        "total_event_count": sum(e["total_event_count"] for e in entries),
+        "min_time": _edge_time([e["min_time"] for e in entries], latest=False),
+        "max_time": _edge_time([e["max_time"] for e in entries], latest=True),
+        "servers": len(entries),
+    }
+
+
+def merge_peer_indexes(local: List[Dict[str, Any]], peer: Optional[Dict[str, Any]]):
+    """Return ``(indexes, status)``. ``peer["rows"]`` are ``| rest /services/data/indexes splunk_server=*``
+    rows, which include the search head itself. An index any server reports is listed once; a name
+    no row reports keeps its local entry. Without rows the local listing is returned unchanged."""
+    if peer is None:
+        return local, None
+    grouped: Dict[str, List[Dict[str, Any]]] = {}
+    servers = set()
+    skipped = 0
+    for row in peer.get("rows") or []:
+        name = str(row.get("title") or "")
+        if not name:
+            continue
+        if not INDEX_NAME.match(name):
+            skipped += 1
+            continue
+        servers.add(str(row.get("splunk_server") or ""))
+        grouped.setdefault(name, []).append(_index_entry(name, row))
+    status = {"servers": len(servers), "added": 0, "skipped": skipped,
+              "truncated": bool(peer.get("truncated")), "error": peer.get("error") or ""}
+    if not grouped:
+        return local, status
+    known = {i["name"] for i in local}
+    merged = [_combine(i["name"], grouped[i["name"]]) if i["name"] in grouped else i for i in local]
+    extra = sorted(n for n in grouped if n not in known)
+    merged.extend(_combine(n, grouped[n]) for n in extra)
+    status["added"] = len(extra)
+    return merged, status
 
 
 def _int(value: Any) -> int:

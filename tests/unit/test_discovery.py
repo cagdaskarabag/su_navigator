@@ -377,6 +377,85 @@ class InventoryRestParseTest(unittest.TestCase):
         self.assertEqual(models[0]["display_name"], "Network Traffic")
         self.assertTrue(models[0]["accelerated"])
 
+    PEER_ROWS = [
+        {"splunk_server": "sh1", "title": "main", "datatype": "event", "disabled": "0", "isInternal": "0",
+         "isReady": "1", "totalEventCount": "5", "minTime": "2026-11-29T18:00:00+0000",
+         "maxTime": "2026-11-29T18:30:00+0000"},
+        {"splunk_server": "idx1", "title": "main", "datatype": "event", "disabled": "0", "isInternal": "0",
+         "isReady": "1", "totalEventCount": "7", "minTime": "2026-11-29T17:00:00+0000",
+         "maxTime": "2026-11-29T21:00:00+0000"},
+        {"splunk_server": "idx1", "title": "wineventlog", "datatype": "event", "disabled": "0", "isInternal": "0",
+         "isReady": "1", "totalEventCount": "1006294", "minTime": "2026-11-29T00:00:00+0000",
+         "maxTime": "2026-11-29T23:59:59+0000"},
+        {"splunk_server": "idx2", "title": "wineventlog", "datatype": "event", "disabled": "0", "isInternal": "0",
+         "isReady": "1", "totalEventCount": "150419", "minTime": "2026-11-29T00:00:26+0000",
+         "maxTime": "2026-11-29T23:59:58+0000"},
+        {"splunk_server": "idx2", "title": "ex_metrics", "datatype": "metric", "disabled": "0", "isInternal": "0",
+         "isReady": "1", "totalEventCount": "0", "minTime": "", "maxTime": ""},
+        {"splunk_server": "idx2", "title": "bad name", "datatype": "event", "disabled": "0", "isInternal": "0",
+         "isReady": "1", "totalEventCount": "1", "minTime": "", "maxTime": ""},
+    ]
+
+    def peer_transport(self, rows=None, search_status=200):
+        class T(SplunkdTransport):
+            searches = []
+
+            def request(self, method, path, query=None, json_body=None, form=None, timeout=60.0):
+                if path.endswith("/search/jobs"):
+                    T.searches.append((form or {}).get("search", ""))
+                    if search_status != 200:
+                        return search_status, b'{"messages": []}'
+                    return 200, json.dumps({"results": rows or [], "messages": []}).encode("utf-8")
+                body = {"entry": [{"name": "main", "content": {
+                    "disabled": False, "isInternal": False, "isReady": True, "datatype": "event",
+                    "totalEventCount": 5, "minTime": "2026-11-29T18:00:00+0000",
+                    "maxTime": "2026-11-29T18:30:00+0000"}}]}
+                return 200, json.dumps(body).encode("utf-8")
+        return T()
+
+    def test_indexes_only_on_search_peers_are_listed(self):
+        """D-089: the search head's data/indexes misses indexes defined only on the indexer peers."""
+        t = self.peer_transport(self.PEER_ROWS)
+        inv = SplunkInventory(t)
+        indexes = {i["name"]: i for i in inv.list_indexes()}
+        self.assertEqual(sorted(indexes), ["ex_metrics", "main", "wineventlog"])
+        self.assertIn("splunk_server=*", t.searches[0])
+        win = indexes["wineventlog"]
+        self.assertEqual((win["total_event_count"], win["servers"], win["disabled"], win["is_ready"]),
+                         (1156713, 2, False, True))
+        self.assertEqual((win["min_time"], win["max_time"]), ("2026-11-29T00:00:00+0000", "2026-11-29T23:59:59+0000"))
+        self.assertEqual((indexes["main"]["total_event_count"], indexes["main"]["max_time"]),
+                         (12, "2026-11-29T21:00:00+0000"))
+        self.assertEqual(indexes["ex_metrics"]["datatype"], "metric")
+        self.assertEqual(inv.peer_listing, {"servers": 3, "added": 2, "skipped": 1, "truncated": False, "error": ""})
+
+    def test_failed_peer_listing_keeps_the_local_listing(self):
+        inv = SplunkInventory(self.peer_transport(search_status=403))
+        indexes = inv.list_indexes()
+        self.assertEqual([(i["name"], i["total_event_count"]) for i in indexes], [("main", 5)])
+        self.assertNotIn("servers", indexes[0])
+        self.assertTrue(inv.peer_listing["error"])
+        self.assertEqual(inv.peer_listing["added"], 0)
+
+    def test_discovery_searches_indexes_that_exist_only_on_peers(self):
+        store = InMemoryStore()
+        search = FakeSearch(ROWS)
+        inv = SplunkInventory(self.peer_transport(self.PEER_ROWS))
+        inv.list_apps = lambda: []
+        inv.list_datamodels = lambda: []
+        inv.list_knowledge_objects = lambda: []
+        inv.list_saved_searches = lambda: []
+        inv.server_version = lambda: "10.6.2.5"
+        svc = DiscoveryService(store, AuditService(store), inv, search, DiscoverySettings(),
+                               now_epoch=lambda: 1795163600)
+        job = svc.run(new_djob("alice"))
+        self.assertEqual(job["status"], "succeeded", job)
+        self.assertIn("index=wineventlog", search.calls[0])
+        self.assertNotIn("index=ex_metrics", search.calls[0])
+        self.assertEqual(job["totals"]["peer_indexes"]["added"], 2)
+        doc = store.get(C.ENVIRONMENT_SOURCES, source_key("index", "wineventlog"))
+        self.assertEqual((doc["total_event_count"], doc["servers"]), (1156713, 2))
+
     def test_acceleration_from_the_10_2_9_listing(self):
         """D-068: 10.2.9 reports ``acceleration`` as a top-level boolean, not inside ``eai:data``."""
         import os

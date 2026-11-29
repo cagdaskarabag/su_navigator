@@ -1,7 +1,6 @@
 """Run a bounded environment-discovery job and persist the inventory."""
 
 import dataclasses
-from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from ..audit import AuditService
@@ -12,7 +11,7 @@ from ..storage import collections as C
 from ..storage.collections import DOC_SCHEMA
 from ..storage.kvstore import DocumentStore
 from ..util import epoch_now, new_id, utc_now_iso
-from .inventory import SplunkInventory
+from .inventory import SplunkInventory, iso_to_epoch as _iso_to_epoch
 from .keys import source_key
 from .mapping import MappingService
 from .populated import WINDOW, PopulatedSettings, check_models, summarize
@@ -170,6 +169,9 @@ class DiscoveryService:
             "freshness": freshness,
             "field_profile": profile, "event_checks": event_checks, "external": external,
         }
+        peer_listing = getattr(self.inventory, "peer_listing", None)
+        if peer_listing is not None:
+            totals["peer_indexes"] = peer_listing
         job["totals"] = totals
         job["results"] = {"eligible_indexes": event_indexes[:200]}
         if search_errors:
@@ -373,7 +375,8 @@ def _index_docs(indexes, pairs, now, imported, job_id) -> List[Dict[str, Any]]:
                    "disabled": idx.get("disabled"), "is_ready": idx.get("is_ready"),
                    "total_event_count": idx.get("total_event_count"),
                    "min_time": idx.get("min_time"), "max_time": idx.get("max_time"),
-                   "volume_30d": volume.get(name, 0), "future_count": future.get(name, 0)},
+                   "volume_30d": volume.get(name, 0), "future_count": future.get(name, 0),
+                   "servers": idx.get("servers")},
             window_count=window.get(name, 0), last_time=last_time, now=now,
             imported=imported, job_id=job_id, identity=(name,)))
     return docs
@@ -458,16 +461,3 @@ def _doc(kind, name, index, sourcetype, extra, window_count, last_time, now, imp
     }
     doc.update(extra)
     return doc
-
-
-def _iso_to_epoch(value: str) -> Optional[int]:
-    if not value:
-        return None
-    text = value.strip()
-    if text.endswith("Z"):
-        text = text[:-1] + "+0000"
-    text = text.replace("+00:00", "+0000")
-    try:
-        return int(datetime.strptime(text, "%Y-%m-%dT%H:%M:%S%z").timestamp())
-    except ValueError:
-        return None
