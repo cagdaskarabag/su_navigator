@@ -226,6 +226,15 @@ class OperationsTest(unittest.TestCase):
         self.assertIn("perc90(run_time)", HEALTH_SPL)
         self.assertTrue(HEALTH_SPL.rstrip().endswith("rename sun_name as savedsearch_name"))
 
+    def test_health_spl_ignores_the_captains_delegation_lines(self):
+        """D-089: on a search head cluster the captain logs delegated_remote and delegated_remote_completion for
+        each run; only the member's own line (or a status-less dispatch error) may count."""
+        from splunk_ucm.frameworks.operations import HEALTH_SPL
+        where = '| where isnull(status) OR NOT like(status, "delegated_remote%") '
+        self.assertIn(where, HEALTH_SPL)
+        self.assertLess(HEALTH_SPL.index(where), HEALTH_SPL.index("| stats "))
+        self.assertLess(HEALTH_SPL.index(where), HEALTH_SPL.index("sun_error=if(isnull(status)"))
+
     def test_health_joins_scheduler_rows(self):
         svc, store, _ = service()
         approved(svc)

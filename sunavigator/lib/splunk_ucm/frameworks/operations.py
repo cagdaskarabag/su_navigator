@@ -24,9 +24,15 @@ from ..storage.kvstore import DocumentStore
 
 _HOURS = (1, 4, 24, 72, 168)
 
+# On a search head cluster the captain logs delegated_remote and delegated_remote_completion for every run it hands
+# to a member; the member logs the run's own status (or the dispatch error). Counting the captain's lines made a
+# healthy search "unhealthy" and multiplied its runs (D-089). Lines without a status are dispatch errors and stay.
+DELEGATION_STATUS_PREFIX = "delegated_remote"
+
 HEALTH_SPL = (
     '| search index=_internal sourcetype=scheduler '
     '((app="{app}" savedsearch_name="SUN - *") OR savedsearch_id="*;{app};SUN - *") '
+    '| where isnull(status) OR NOT like(status, "{delegated}%") '
     '| eval sun_name=coalesce(savedsearch_name, mvindex(split(savedsearch_id, ";"), 2)) '
     '| eval sun_error=if(isnull(status), 1, 0), sun_error_message=if(isnull(status), message, null()) '
     '| eval sun_error_time=if(isnull(status), _time, null()), sun_run_time=if(isnotnull(status), _time, null()) '
@@ -40,7 +46,7 @@ HEALTH_SPL = (
     'latest(sun_skip_reason) as last_skip_reason '
     'max(sun_run_time) as last_run latest(status) as last_status latest(result_count) as last_result_count '
     'perc90(run_time) as p90_run_time max(run_time) as max_run_time '
-    'by sun_name | rename sun_name as savedsearch_name'.format(app=APP_NAME))
+    'by sun_name | rename sun_name as savedsearch_name'.format(app=APP_NAME, delegated=DELEGATION_STATUS_PREFIX))
 
 # splunkd writes to _internal continuously, so zero events means the caller cannot read it.
 VISIBILITY_SPL = "| tstats count where index=_internal"
