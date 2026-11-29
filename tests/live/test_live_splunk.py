@@ -52,6 +52,9 @@ def api(t, method, path, query=None, body=None, raw=None):
 
 
 SCHEDULED_OWNER = os.environ.get("UCM_LIVE_SCHEDULED_OWNER", "ucm_scheduler")
+# Discovery's populated check alone may use a 300 s budget (D-067); with ES's 43 data models and
+# thousands of saved searches a full run takes about five minutes on a search head cluster member.
+DISCOVERY_POLLS = max(60, int(os.environ.get("UCM_LIVE_DISCOVERY_TIMEOUT", "900")) // 5)
 
 
 @unittest.skipUnless(LIVE, "set UCM_LIVE_SPLUNK=1 to run against a real Splunk instance")
@@ -87,11 +90,21 @@ class LiveKVStoreParityTest(unittest.TestCase):
         self.assertEqual(self.keys({}, sort=[("n", 1)], skip=1, limit=1), ["b"])
 
     def test_kvstore_rejects_dollar_and_dot_keys(self):
+        """Splunk 10.2.9 refuses ``$`` in a nested key with 400; Splunk 10.6.2.5 (MongoDB 7 or later) stores it
+        (D-089). The app never relies on either: raw provider records are stored as JSON text, and the
+        InMemoryStore keeps the stricter refusal so unit tests catch code that would fail on the older stacks."""
         from splunk_ucm.errors import StorageError
-        with self.assertRaises(StorageError) as ctx:
-            self.kv.batch_save(C.SYNC_STATE, [{"_key": self.prefix + "bad", "doc_type": "test",
-                                               "raw": {"$schema": "x"}}])
-        self.assertEqual(ctx.exception.status, 400)
+        doc = {"_key": self.prefix + "bad", "doc_type": "test_dollar", "raw": {"$schema": "x"}}
+        try:
+            self.kv.batch_save(C.SYNC_STATE, [doc])
+        except StorageError as exc:
+            self.assertEqual(exc.status, 400)
+            return
+        try:
+            stored = self.kv.get(C.SYNC_STATE, doc["_key"])
+            self.assertEqual((stored or {}).get("raw"), {"$schema": "x"}, "a stored document came back changed")
+        finally:
+            self.kv.delete(C.SYNC_STATE, doc["_key"])
 
 
 @unittest.skipUnless(LIVE, "set UCM_LIVE_SPLUNK=1 to run against a real Splunk instance")
@@ -151,8 +164,19 @@ class LiveOneshotContractTest(unittest.TestCase):
             self.assertTrue(command_exists(client, "stats", "sunavigator"))
         finally:
             t.request("DELETE", base + "/" + name)
-            t.request("DELETE", "/servicesNS/nobody/sunavigator/data/lookup-table-files/" + lookup)
-            status, _ = t.request("GET", "/servicesNS/nobody/sunavigator/data/lookup-table-files/" + lookup, None, None)
+            # The parser's subsearch writes the lookup (D-083, still open); on a search head cluster member the
+            # file can appear seconds after the parse returned (D-089), so wait for it before deleting.
+            path = "/servicesNS/nobody/sunavigator/data/lookup-table-files/" + lookup
+            for _ in range(12):
+                if t.request("GET", path, None, None)[0] == 200:
+                    break
+                time.sleep(5)
+            for _ in range(3):
+                t.request("DELETE", path)
+                time.sleep(5)
+                status, _ = t.request("GET", path, None, None)
+                if status == 404:
+                    break
             self.assertEqual(status, 404, "the probe lookup must not be left behind")
 
     def test_backtick_in_a_comment_does_not_hide_a_subsearch_outputlookup(self):
@@ -457,7 +481,7 @@ class LiveApiTest(unittest.TestCase):
         self.assertEqual(caps.get("run_discovery"), "available")
 
     def wait_discovery_idle(self):
-        for _ in range(60):
+        for _ in range(DISCOVERY_POLLS):
             _, body = api(self.admin, "GET", "discovery")
             if not any(j["status"] in ("queued", "running") for j in body["jobs"]):
                 return
@@ -469,7 +493,7 @@ class LiveApiTest(unittest.TestCase):
         status, body = api(self.admin, "POST", "discovery", body={"include_internal": True, "earliest": "-15m"})
         self.assertEqual(status, 202, body)
         job_id = body["job"]["job_id"]
-        for _ in range(60):
+        for _ in range(DISCOVERY_POLLS):
             _, state = api(self.admin, "GET", "discovery")
             job = next((j for j in state["jobs"] if j["job_id"] == job_id), None)
             if job and job["status"] not in ("queued", "running"):
@@ -541,6 +565,17 @@ class LiveApiTest(unittest.TestCase):
         self.wait_idle()
         job = self.run_discovery()
         self.assertGreater(job["totals"]["pairs"], 0)
+        self.assertEqual(job["totals"]["peer_indexes"]["error"], "", job["totals"]["peer_indexes"])
+        row = oneshot(self.admin, "| rest /services/data/indexes count=0 splunk_server=* "
+                                  "| stats dc(splunk_server) as servers values(title) as titles")[0]
+        titles = row["titles"] if isinstance(row["titles"], list) else [row["titles"]]
+        listed, offset = set(), 0
+        while offset is not None:
+            _, page = api(self.admin, "GET", "inventory", {"kind": "index", "count": "100", "offset": str(offset)})
+            listed.update(i["name"] for i in page["items"])
+            offset = page.get("next_offset")
+        self.assertEqual(sorted(set(titles) - listed), [], "indexes the search peers report are missing")
+        self.assertEqual(job["totals"]["peer_indexes"]["servers"], int(row["servers"]))
         status, inv = api(self.admin, "GET", "inventory", {"kind": "pair", "count": "50"})
         self.assertEqual(status, 200)
         self.assertGreater(inv["total"], 0)
@@ -600,6 +635,10 @@ class LiveApiTest(unittest.TestCase):
 
     def test_bookmark_filter_is_per_user(self):
         mine, theirs = "fenre:UC-9.1.1", "fenre:UC-9.1.2"
+        self.wait_idle()
+        bundle = helpers.fixture_bundle(record_ids=["9.1.1", "9.1.2"])
+        status, body = api(self.admin, "POST", "import", raw=json.dumps(bundle).encode("utf-8"))
+        self.assertEqual(status, 200, body)
         try:
             self.assertEqual(api(self.viewer, "POST", "selections", body={"id": mine, "intent": "bookmark"})[0], 200)
             self.assertEqual(api(self.admin, "POST", "selections", body={"id": theirs, "intent": "bookmark"})[0], 200)
@@ -1484,11 +1523,14 @@ class LiveScheduledRunTest(unittest.TestCase):
         try:
             rows = []
             deadline = enabled_at + 240
-            spl = ('search index=_internal sourcetype=scheduler savedsearch_name="%s" | '
-                   'table _time user app status result_count savedsearch_name' % name)
+            # On a search head cluster the captain also logs delegated_remote lines; the run is the member's line.
+            spl = ('search index=_internal sourcetype=scheduler savedsearch_name="%s" '
+                   'NOT status="delegated_remote*" | '
+                   'table _time host user app status result_count savedsearch_name' % name)
             while time.time() < deadline and not rows:
                 time.sleep(15)
-                rows = oneshot(self.admin, spl, earliest="-10m")
+                # Only lines written after this enable: an earlier run of the same use case leaves lines too.
+                rows = oneshot(self.admin, spl, earliest=str(int(enabled_at) - 5))
             self.assertTrue(rows, "no scheduler.log entry for %s within 4 minutes" % name)
             first = rows[-1]
             if os.environ.get("UCM_LIVE_VERBOSE") == "1":
@@ -1570,7 +1612,7 @@ def _app_state(t, app):
 
 
 def _wait_discovery(admin, **body):
-    for _ in range(60):
+    for _ in range(DISCOVERY_POLLS):
         _, state = api(admin, "GET", "discovery")
         if not any(j["status"] in ("queued", "running") for j in state["jobs"]):
             break
@@ -1578,7 +1620,7 @@ def _wait_discovery(admin, **body):
     status, posted = api(admin, "POST", "discovery", body=body)
     assert status == 202, posted
     job_id = posted["job"]["job_id"]
-    for _ in range(90):
+    for _ in range(DISCOVERY_POLLS):
         _, state = api(admin, "GET", "discovery")
         job = next((j for j in state["jobs"] if j["job_id"] == job_id), None)
         if job and job["status"] not in ("queued", "running"):
@@ -1589,7 +1631,7 @@ def _wait_discovery(admin, **body):
 
 @unittest.skipUnless(LIVE, "set UCM_LIVE_SPLUNK=1 to run against a real Splunk instance")
 class LiveSecurityContentTest(unittest.TestCase):
-    """D-067: ES/ESCU read-only hand-off on a lab with ESCU and without ES. The ES-present branch is not covered here."""
+    """D-067 / D-089: ES/ESCU read-only hand-off, with and without ES (the ES branch was run on ES 8.8.0)."""
 
     VIEWER = "ucm_test_sc_viewer_" + uuid.uuid4().hex[:6]
     VIEWER_PW = "T3st!" + uuid.uuid4().hex
@@ -1684,6 +1726,16 @@ class LiveSecurityContentTest(unittest.TestCase):
             self.assertIsNone(card["es_link"])
             self.assertEqual(card["code"], "escu_without_es")
             self.assertEqual(card["parallel_copy"]["warn"], stanza["state"] == "enabled")
+        else:
+            self.assertEqual((card["es"]["state"], card["es"]["version"]), ("installed", self.es["version"]))
+            self.assertEqual(card["code"], "enable_in_es", card["text"])
+            self.assertTrue(card["parallel_copy"]["warn"])
+            self.assertTrue(card["parallel_copy"]["es_installed"])
+            link = card["es_link"]
+            self.assertEqual(link["verified"], self.es["version"].startswith("8.8."), link)
+            view = "/servicesNS/nobody/%s/data/ui/views/%s" % (link["app_id"], link["content_management_view"])
+            status, _ = self.admin.request("GET", view, {"output_mode": "json"})
+            self.assertEqual(status, 200, "the ES Content Management link points at a view that does not exist: " + view)
         self.assertIn("does not count as enabled in SUN coverage", card["coverage_note"])
 
     def test_missing_stanza_and_other_providers(self):
