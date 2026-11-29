@@ -25,12 +25,12 @@ function handoff(opts) {
         text: opts.text || (installed ? "Enterprise Security is installed. Enable this detection in ES Content Management so ES manages it."
             : "ESCU is installed without Enterprise Security: the shipped search is disabled and nothing manages it. SUN can deploy an independent copy."),
         es: es, escu: opts.escu || app("installed", "6.11.1"), stanza: stanza,
-        es_link: installed ? { app_id: "SplunkEnterpriseSecuritySuite", content_management_view: "ess_content_management", verified: false,
-            note: "The exact path of Content Management varies by ES version and was not verified." } : null,
+        es_link: installed ? { app_id: "SplunkEnterpriseSecuritySuite", content_management_view: "ess_content_management", verified: true,
+            note: "Verified on ES 8.8.0: Content Management is the ess_content_management view of the ES app." } : null,
         parallel_copy: { warn: installed || enabled, es_installed: installed, escu_enabled: enabled,
             text: installed || enabled ? "A SUN deployment creates a separate plain scheduled search next to ESCU's." : "" },
         coverage_note: "Enabled in ES or in ESCU is shown here only. It does not count as enabled in SUN coverage.",
-        validated: "ESCU-only behaviour was verified on a lab; behaviour with ES installed is unvalidated (no ES lab)."
+        validated: "Verified with ES 8.8.0 and ESCU 6.11.1 on a search head cluster lab (D-089), and with ESCU without ES on an earlier lab."
     };
 }
 
@@ -66,8 +66,8 @@ var tests = {
         assert.strictEqual(a[1].getAttribute("href"), "https://splunk.test:8000/en-US/app/SplunkEnterpriseSecuritySuite");
         assert.strictEqual(a[0].getAttribute("rel"), "noopener noreferrer");
         var t = text(v);
-        assert.ok(/varies by ES version and was not verified/.test(t));
-        assert.ok(/unvalidated \(no ES lab\)/.test(t));
+        assert.ok(/Verified on ES 8\.8\.0: Content Management/.test(t));
+        assert.ok(/Verified with ES 8\.8\.0 and ESCU 6\.11\.1/.test(t));
         assert.ok(/would be a parallel copy \(Enterprise Security is installed\)/.test(t));
         assert.ok(/does not block the workflow/.test(t));
     },

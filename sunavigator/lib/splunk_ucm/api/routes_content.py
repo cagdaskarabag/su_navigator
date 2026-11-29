@@ -15,7 +15,7 @@ from ..discovery.external import ExternalMatchService
 from ..discovery.overlay import attach_environment
 from ..errors import PermissionDenied, UnsupportedOperation, ValidationError
 from ..platform.capabilities import PlatformProbe
-from ..platform.security_content import handoff_for
+from ..platform.security_content import handoff_for, validated_text
 from ..secrets import get_secret
 from ..storage.repositories import CategoryRepository, ContentRepository, SyncStateRepository
 from .base import CAP_MANAGE_CONTENT, CAP_ADMIN, CAP_RUN_DISCOVERY, Request, Response, _int, _bool
@@ -225,8 +225,8 @@ def get_platform(ctx: "Context", req: Request) -> Response:
     out = report.to_dict()
     overview = ctx.security_content().overview()
     out["security_content"] = {"es": overview["es"], "escu": overview["escu"], "read_at": overview["read_at"],
-                               "note": "Read-only presence check with the app's system session. Behaviour with ES "
-                                       "installed is unvalidated (no ES lab)."}
+                               "note": "Read-only presence check with the app's system session. "
+                                       + validated_text(overview["es"])}
     return Response(200, out)
 
 

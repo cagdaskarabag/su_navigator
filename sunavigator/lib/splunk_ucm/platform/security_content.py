@@ -10,10 +10,10 @@ Everything here ends in a value, never an exception: a missing system session, a
 transport failure yields ``unverified`` with a reason. Reads are cached for a short time in the
 persistent REST handler process.
 
-Everything that depends on ES being present is unvalidated: the product has no ES lab. What was
-checked: the ES app id on the Splunkbase API (app 263, ``SplunkEnterpriseSecuritySuite``, releases
-8.x) and the ESCU stanza layout on a real ESCU 6.11.1 install. The ES Content Management URL path is
-built from the app id and is not verified for any ES version.
+What was checked: the ES app id on the Splunkbase API (app 263, ``SplunkEnterpriseSecuritySuite``),
+the ESCU stanza layout on a real ESCU 6.11.1 install without ES, and the whole hand-off on a search
+head cluster with ES 8.8.0 and ESCU 6.11.1 (D-089), including the Content Management view
+``ess_content_management``. Other ES releases are reported as unverified.
 """
 
 import re
@@ -39,8 +39,16 @@ ST_ENABLED, ST_DISABLED, ST_NOT_FOUND, ST_UNVERIFIED = "enabled", "disabled", "n
 
 COVERAGE_NOTE = ("Enabled in ES or in ESCU is shown here only. It does not count as enabled in SUN coverage, "
                  "which counts searches SUN deployed.")
-LINK_NOTE = ("The link is built from the ES app id. The exact path of Content Management varies by ES version "
-             "and was not verified; in ES 8 the menu route is Security content, then Content management.")
+VERIFIED_ES_RELEASES = ("8.8",)
+LINK_NOTE_VERIFIED = ("Verified on ES %s: Content Management is the ess_content_management view of the ES app, in the "
+                      "menu under Security content, then Content management.")
+LINK_NOTE = ("The link is built from the ES app id. Its path was verified on ES 8.8 only and may differ in ES %s; "
+             "in ES 8.8 the menu route is Security content, then Content management.")
+VALIDATED_ES = ("Verified with ES %s and ESCU 6.11.1 on a search head cluster lab (D-089), and with ESCU without ES on "
+                "an earlier lab.")
+VALIDATED_OTHER_ES = ("ES %s has not been checked. The hand-off was verified with ES 8.8 and ESCU 6.11.1 (D-089) and with "
+                      "ESCU without ES.")
+VALIDATED_NO_ES = "Verified with ESCU without ES, and with ES 8.8 and ESCU 6.11.1 on a search head cluster lab (D-089)."
 PARALLEL_TEXT = ("A SUN deployment creates a separate plain scheduled search next to ESCU's. It has no ES notable or "
                  "risk actions and ES Content Management does not manage it. If ESCU's copy is enabled, both run and "
                  "can produce duplicate results.")
@@ -166,11 +174,26 @@ def stanza_name_for(uc_provider: str, record_id: str, title: str, extras: Dict[s
     return "ESCU - %s - Rule" % title if title else ""
 
 
+def es_release_verified(version: Any) -> bool:
+    parts = str(version or "").strip().split(".")
+    return len(parts) >= 2 and ".".join(parts[:2]) in VERIFIED_ES_RELEASES
+
+
 def es_link(es: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     if es.get("state") != APP_INSTALLED or not _APP_ID.match(es.get("app_id") or ""):
         return None
     app_id = es["app_id"]
-    return {"app_id": app_id, "content_management_view": CONTENT_MANAGEMENT_VIEW, "verified": False, "note": LINK_NOTE}
+    version = str(es.get("version") or "unknown")
+    verified = es_release_verified(version)
+    return {"app_id": app_id, "content_management_view": CONTENT_MANAGEMENT_VIEW, "verified": verified,
+            "note": (LINK_NOTE_VERIFIED if verified else LINK_NOTE) % version}
+
+
+def validated_text(es: Dict[str, Any]) -> str:
+    if es.get("state") != APP_INSTALLED:
+        return VALIDATED_NO_ES
+    version = str(es.get("version") or "unknown")
+    return (VALIDATED_ES if es_release_verified(version) else VALIDATED_OTHER_ES) % version
 
 
 def build_handoff(overview: Dict[str, Any], stanza: Optional[Dict[str, Any]]) -> Dict[str, Any]:
@@ -216,8 +239,7 @@ def build_handoff(overview: Dict[str, Any], stanza: Optional[Dict[str, Any]]) ->
         "parallel_copy": {"warn": bool(warning), "text": PARALLEL_TEXT if warning else "",
                           "es_installed": es_installed, "escu_enabled": st == ST_ENABLED},
         "coverage_note": COVERAGE_NOTE,
-        "validated": "ESCU-only behaviour was verified on a lab with ESCU and no ES. Behaviour with ES installed is "
-                     "mocked in tests and unvalidated (no ES lab).",
+        "validated": validated_text(es),
         "read_at": overview.get("read_at"),
     }
 

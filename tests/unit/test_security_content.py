@@ -229,9 +229,22 @@ class CardTest(unittest.TestCase):
         self.assertTrue(c["parallel_copy"]["warn"])
         self.assertEqual((c["es_link"]["app_id"], c["es_link"]["content_management_view"]),
                          ("SplunkEnterpriseSecuritySuite", "ess_content_management"))
-        self.assertIs(c["es_link"]["verified"], False)
-        self.assertIn("varies by ES version", c["es_link"]["note"])
-        self.assertIn("unvalidated", c["validated"])
+        self.assertIs(c["es_link"]["verified"], True)
+        self.assertIn("Verified on ES 8.8.0", c["es_link"]["note"])
+        self.assertIn("Verified with ES 8.8.0 and ESCU 6.11.1", c["validated"])
+
+    def test_an_unchecked_es_release_is_not_reported_as_verified(self):
+        for version in ("8.9.0", "7.3.2", "", "8"):
+            c = card({"DA-ESS-ContentUpdate": app_entry(), ES: app_entry(version)}, {STANZA: stanza_entry(disabled=True)})
+            self.assertEqual(c["code"], "enable_in_es")
+            self.assertIs(c["es_link"]["verified"], False, version)
+            self.assertIn("verified on ES 8.8 only", c["es_link"]["note"])
+            self.assertIn("has not been checked", c["validated"])
+
+    def test_escu_without_es_names_both_labs(self):
+        c = card({"DA-ESS-ContentUpdate": app_entry()}, {STANZA: stanza_entry(disabled=True)})
+        self.assertIsNone(c["es_link"])
+        self.assertIn("ESCU without ES", c["validated"])
 
     def test_es_enabled_in_es_never_counts_as_sun_coverage(self):
         c = card(self.APPS_BOTH, {STANZA: stanza_entry(disabled=False)})
