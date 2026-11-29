@@ -12,10 +12,14 @@ from .fenre.normalizer import FenreNormalizer, fenre_validation_policy
 from .fenre.provider import (FenreConfig, FenreJsonProvider, check_ref_name, load_bundled_schema,
                              parse_allowed_refs)
 from .http import HttpConfig
+from .sigma.normalizer import SigmaNormalizer, sigma_validator
+from .sigma.release import (DEFAULT_HOSTS as SIGMA_HOSTS, PACKS as SIGMA_PACKS, SigmaReleaseConfig,
+                            SigmaReleaseProvider, check_tag as check_sigma_tag, pack_asset)
 from .provider import ContentProvider, Normalizer, ProviderManifest
 from .validation import RecordValidator
 
-_NORMALIZERS: Dict[str, Callable[[], Normalizer]] = {"fenre": FenreNormalizer, "escu": EscuNormalizer}
+_NORMALIZERS: Dict[str, Callable[[], Normalizer]] = {"fenre": FenreNormalizer, "escu": EscuNormalizer,
+                                                      "sigma": SigmaNormalizer}
 
 
 def _fenre_validator(manifest: ProviderManifest) -> RecordValidator:
@@ -23,7 +27,8 @@ def _fenre_validator(manifest: ProviderManifest) -> RecordValidator:
 
 
 _VALIDATORS: Dict[str, Callable[[ProviderManifest], RecordValidator]] = {"fenre": _fenre_validator,
-                                                                         "escu": escu_validator}
+                                                                         "escu": escu_validator,
+                                                                         "sigma": sigma_validator}
 
 # What the Administration page shows about each source that can be synchronized remotely. The page builds its
 # drop-down from this list (GET providers), so a further provider needs no page change.
@@ -38,6 +43,13 @@ PROVIDER_INFO: Dict[str, Dict[str, str]] = {
         "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
         "copyright": "Copyright Splunk Inc.", "source_url": "https://github.com/splunk/security_content",
         "ref_kind": "release tag", "ref_hint": "Release tag such as v6.11.1 (default: the latest release)",
+        "unit": "release"},
+    "sigma": {
+        "label": "Sigma rules (SigmaHQ)", "license": "Detection Rule License 1.1",
+        "license_url": "https://github.com/SigmaHQ/Detection-Rule-License/blob/main/LICENSE.Detection.Rules.md",
+        "copyright": "Copyright the Sigma rule authors, named in each rule",
+        "source_url": "https://github.com/SigmaHQ/sigma",
+        "ref_kind": "release tag", "ref_hint": "Release tag such as r2026-07-01 (default: the latest release)",
         "unit": "release"},
 }
 
@@ -57,6 +69,8 @@ def check_provider_ref(provider_id: str, ref: str, settings: Dict[str, Any]) -> 
         check_ref_name(ref, parse_allowed_refs(settings.get("allowed_refs", "main"), settings.get("ref", "main")))
     elif provider_id == "escu":
         check_tag(ref)
+    elif provider_id == "sigma":
+        check_sigma_tag(ref)
     else:
         raise ValidationError("unsupported provider", {"provider": provider_id})
 
@@ -79,6 +93,8 @@ def remote_provider(provider_id: str, settings: Dict[str, Any], token: str = "",
                     ref_override: str = "") -> ContentProvider:
     if provider_id == "escu":
         return _escu_release_provider(settings, token, ref_override)
+    if provider_id == "sigma":
+        return _sigma_release_provider(settings, token, ref_override)
     if provider_id != "fenre":
         raise ValidationError("unsupported remote provider", {"provider": provider_id})
     cfg = FenreConfig(
@@ -120,3 +136,24 @@ def _escu_release_provider(settings: Dict[str, Any], token: str, ref_override: s
                       max_attempts=int(settings.get("max_attempts", 4)), max_bytes=max_bytes,
                       proxy_url=settings.get("proxy_url", ""), ca_bundle=settings.get("ca_bundle", ""))
     return EscuReleaseProvider(cfg, http_config=http)
+
+
+def _sigma_release_provider(settings: Dict[str, Any], token: str, ref_override: str) -> ContentProvider:
+    max_bytes = int(float(settings.get("max_package_mb", 32)) * 1024 * 1024)
+    pack = str(settings.get("pack", "core")).strip().lower()
+    cfg = SigmaReleaseConfig(
+        owner=settings.get("owner", "SigmaHQ"), repo=settings.get("repo", "sigma"),
+        ref=ref_override or settings.get("ref", ""),
+        api_base=settings.get("api_base", "https://api.github.com"),
+        download_base=settings.get("download_base", "https://github.com"),
+        asset_name=pack_asset(pack), pack=pack, max_package_bytes=max_bytes, token=token)
+    cfg.validate()
+    hosts = [urlparse(cfg.api_base).hostname or "", urlparse(cfg.download_base).hostname or ""]
+    extra = [h.strip() for h in str(settings.get("allowed_hosts", "")).split(",") if h.strip()]
+    allowed = set(extra or SIGMA_HOSTS)
+    if not set(hosts) <= allowed:
+        raise ValidationError("provider hosts are not in allowed_hosts", {"hosts": hosts})
+    http = HttpConfig(allowed_hosts=sorted(allowed), timeout=float(settings.get("timeout", 60)),
+                      max_attempts=int(settings.get("max_attempts", 4)), max_bytes=max_bytes,
+                      proxy_url=settings.get("proxy_url", ""), ca_bundle=settings.get("ca_bundle", ""))
+    return SigmaReleaseProvider(cfg, http_config=http)

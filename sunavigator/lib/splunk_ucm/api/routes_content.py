@@ -114,7 +114,7 @@ def _allowed_refs(ctx: "Context", provider: str):
     if provider == "fenre":
         return parse_allowed_refs(ctx.config.get("provider:fenre", "allowed_refs", "main"),
                                   ctx.config.get("provider:fenre", "ref", "main"))
-    return ("v*.*.*",)
+    return ("r*-*-*",) if provider == "sigma" else ("v*.*.*",)
 
 
 def _configured_ref(ctx: "Context", provider: str) -> str:

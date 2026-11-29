@@ -31,7 +31,8 @@ def current_normalizers() -> Dict[str, str]:
     """The normalizer version each provider writes today; a record with another version came from an older release."""
     from ..content.escu.normalizer import NORMALIZER_VERSION as ESCU
     from ..content.fenre.normalizer import NORMALIZER_VERSION as FENRE
-    return {"fenre": FENRE, "escu": ESCU}
+    from ..content.sigma.normalizer import NORMALIZER_VERSION as SIGMA
+    return {"fenre": FENRE, "escu": ESCU, "sigma": SIGMA}
 
 
 def scan_catalog(store: DocumentStore) -> List[Dict[str, Any]]:

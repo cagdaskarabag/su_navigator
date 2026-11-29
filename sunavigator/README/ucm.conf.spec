@@ -49,6 +49,20 @@ max_package_mb = <integer 1-256>
 * checked against the SHA-256 digest GitHub publishes before it is read; a release without a digest
 * is refused.
 
+[provider:sigma]
+* The Sigma source: a rule pack attached to a release of SigmaHQ/sigma (Detection Rule License 1.1).
+* enabled, remote_sync_enabled, owner, repo, timeout, max_attempts, proxy_url, ca_bundle, api_base,
+* download_base and allowed_hosts are as for [provider:escu]. Releases are tagged r<year>-<month>-<day>.
+ref = <release tag>
+* A release tag such as r2026-07-01 to synchronize. Empty (the default) means the latest release.
+pack = core | core+ | core++ | all | emerging_threats
+* Which of Sigma's published packs to read. Default core (status testing or stable, level high or
+* critical). core+ adds level medium, core++ adds experimental rules, all is every rule of the release,
+* emerging_threats is the emerging-threats add-on. Rules outside the chosen pack are withdrawn at the next
+* synchronization. The pack is checked against the SHA-256 digest GitHub publishes before it is read.
+max_package_mb = <integer 1-256>
+* Largest package the app downloads or reads. Default 32 (the largest pack is about 3 MB).
+
 [sync]
 schedule_interval_hours = <integer>
 * 0 disables scheduled synchronization. When above 0, every enabled provider that has categories

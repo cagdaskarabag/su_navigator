@@ -479,7 +479,7 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
     }
 
     /* Display names of the providers the app knows; any other provider id is shown as it is. */
-    var PROVIDER_LABELS = { fenre: "Fenre", escu: "ESCU" };
+    var PROVIDER_LABELS = { fenre: "Fenre", escu: "ESCU", sigma: "Sigma" };
 
     function providerLabel(provider) {
         return PROVIDER_LABELS[provider] || provider || "";
@@ -502,7 +502,9 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
         es_required: ["needs ES", "Requires Splunk Enterprise Security"],
         duplicate_spl: ["duplicate SPL", "Primary SPL is identical to another use case"],
         provider_twin: ["twin in other provider", "Primary SPL is identical to a use case from another provider", "info"],
-        deprecated_upstream: ["deprecated upstream", "The provider has marked this detection deprecated", "warn"]
+        deprecated_upstream: ["deprecated upstream", "The provider has marked this detection deprecated", "warn"],
+        untranslated: ["no search", "No search: the rule has no data profile yet or uses a construct that is not translated", "info"],
+        experimental_upstream: ["experimental", "The provider marks this rule experimental", "info"]
     };
 
     function qualityBadges(flags) {

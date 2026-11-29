@@ -307,16 +307,17 @@ class ProviderRoutesTest(unittest.TestCase):
     def test_providers_list_is_built_by_the_server(self):
         status, body = call(make_ctx(self.store, caps=()), "GET", "providers")
         self.assertEqual(status, 200)
-        self.assertEqual([p["id"] for p in body["providers"]], ["fenre", "escu"])
+        self.assertEqual([p["id"] for p in body["providers"]], ["fenre", "escu", "sigma"])
         self.assertEqual(body["default"], "fenre")
-        fenre, escu = body["providers"]
+        fenre, escu, sigma = body["providers"]
+        self.assertEqual(sigma["license"], "Detection Rule License 1.1")
         self.assertEqual((fenre["license"], escu["license"]), ("MIT", "Apache-2.0"))
         self.assertEqual(escu["copyright"], "Copyright Splunk Inc.")
         self.assertTrue(escu["license_url"].startswith("https://www.apache.org/"))
         self.assertEqual(escu["configured_ref"], "latest")
         off = AppConfig({"provider:escu": {"enabled": "false"}})
         self.assertEqual([p["id"] for p in call(make_ctx(self.store, config=off), "GET", "providers")[1]["providers"]],
-                         ["fenre"])
+                         ["fenre", "sigma"])
 
     def test_sync_state_is_per_provider_and_defaults_to_fenre(self):
         ctx = make_ctx(self.store)

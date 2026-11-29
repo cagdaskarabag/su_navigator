@@ -25,6 +25,12 @@ DEFAULTS: Dict[str, Dict[str, str]] = {
         "asset_name": "DA-ESS-ContentUpdate-latest.tar.gz", "allowed_hosts": "", "timeout": "60",
         "max_attempts": "4", "max_package_mb": "64", "proxy_url": "", "ca_bundle": "",
     },
+    "provider:sigma": {
+        "enabled": "true", "remote_sync_enabled": "true", "owner": "SigmaHQ", "repo": "sigma", "ref": "",
+        "pack": "core", "api_base": "https://api.github.com", "download_base": "https://github.com",
+        "allowed_hosts": "", "timeout": "60", "max_attempts": "4", "max_package_mb": "32", "proxy_url": "",
+        "ca_bundle": "",
+    },
     "sync": {"schedule_interval_hours": "0", "job_timeout_seconds": "3600", "max_invalid_ratio": "0.2"},
     "import": {"max_bundle_mb": "50"},
     "controltest": {"index": "ucm_controltest"},

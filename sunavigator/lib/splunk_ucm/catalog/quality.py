@@ -18,6 +18,8 @@ QUALITY_FLAGS = {
     "duplicate_spl": "Primary SPL is identical to another use case",
     "provider_twin": "Primary SPL is identical to a use case from another provider",
     "deprecated_upstream": "The provider has marked this detection deprecated",
+    "untranslated": "No search: the rule has no data profile yet or uses a construct that is not translated",
+    "experimental_upstream": "The provider marks this rule experimental",
 }
 FLAG_ORDER = tuple(QUALITY_FLAGS)
 # Flags that need the whole catalogue; the post-pass sets and clears exactly these.

@@ -1956,9 +1956,16 @@ class LiveExternalMatchTest(unittest.TestCase):
         self.assertTrue(doc["enabled"], doc)
         self.assertIn(("spl_hash", self.row["_key"]), [(c["basis"], c["content_key"]) for c in doc["candidates"]])
         self.assertNotIn("search", doc)
-        status, body = api(self.admin, "GET", "external", {"state": "proposed", "count": "200"})
-        self.assertEqual(status, 200, body)
-        self.assertIn(key, [i["_key"] for i in body["items"]])
+        listed, offset = [], 0
+        while True:
+            status, body = api(self.admin, "GET", "external", {"state": "proposed", "count": "200",
+                                                                "offset": str(offset)})
+            self.assertEqual(status, 200, body)
+            listed += [i["_key"] for i in body["items"]]
+            if key in listed or not body.get("has_more"):
+                break
+            offset += len(body["items"])
+        self.assertIn(key, listed)
         status, body = api(self.admin, "POST", "external", body={"id": key, "decision": "accept",
                                                                   "content_key": self.row["_key"]})
         self.assertEqual((status, body["match"]["state"]), (200, "accepted"), body)
@@ -2377,3 +2384,72 @@ class LiveRemoteEscuTest(unittest.TestCase):
         # keeps that import's provenance, so either origin is correct on a lab that has seen both.
         self.assertTrue(detail["provenance"]["source_url"].startswith(
             ("https://github.com/splunk/security_content/releases/tag/v", "bundle:")), detail["provenance"])
+
+
+@unittest.skipUnless(LIVE, "set UCM_LIVE_SPLUNK=1 to run against a real Splunk instance")
+class LiveRemoteSigmaTest(unittest.TestCase):
+    """0.16.0 (D-088): the Sigma source through splunkd (release pack, translation, attribution)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.admin = transport()
+
+    def test_provider_list_names_sigma_with_its_licence(self):
+        status, body = api(self.admin, "GET", "providers")
+        self.assertEqual(status, 200, body)
+        by_id = {p["id"]: p for p in body["providers"]}
+        self.assertEqual(list(by_id)[:3], ["fenre", "escu", "sigma"])
+        self.assertEqual(by_id["sigma"]["license"], "Detection Rule License 1.1")
+        status, body = api(self.admin, "GET", "sync", {"provider": "sigma"})
+        self.assertEqual((status, body["provider"]), (200, "sigma"))
+
+    def test_sigma_refuses_branches_and_semver_tags_as_a_version_pin(self):
+        for ref in ("master", "main", "v6.11.1", "2026-07-01", "0" * 40):
+            status, err = api(self.admin, "GET", "provider/manifest", {"provider": "sigma", "ref": ref})
+            self.assertEqual(status, 400, err)
+
+    @unittest.skipUnless(os.environ.get("UCM_LIVE_REMOTE") == "1", "set UCM_LIVE_REMOTE=1 for GitHub access")
+    def test_sigma_release_manifest_through_splunkd(self):
+        status, body = api(self.admin, "GET", "provider/manifest", {"provider": "sigma"})
+        if status != 200 and "rate_limited" in json.dumps(body):
+            self.skipTest("GitHub rate-limited the unauthenticated requests from this machine; rerun later")
+        self.assertEqual(status, 200, body)
+        self.assertRegex(body["source_ref"], r"^sigma-release:r\d{4}-\d{2}-\d{2}:sha256:[0-9a-f]{64}:core$")
+        self.assertRegex(body["pin_ref"], r"^r\d{4}-\d{2}-\d{2}$")
+        self.assertIn("windows", [c["slug"] for c in body["categories"]])
+
+    @unittest.skipUnless(os.environ.get("UCM_LIVE_REMOTE_SYNC") == "1",
+                         "set UCM_LIVE_REMOTE_SYNC=1 (with UCM_LIVE_REMOTE=1) to import Sigma category 1 from GitHub")
+    def test_sigma_core_windows_sync_translates_and_attributes(self):
+        status, manifest = api(self.admin, "GET", "provider/manifest", {"provider": "sigma"})
+        if status != 200 and "rate_limited" in json.dumps(manifest):
+            self.skipTest("GitHub rate-limited this machine; rerun later")
+        self.assertEqual(status, 200, manifest)
+        status, body = api(self.admin, "POST", "sync", body={
+            "provider": "sigma", "categories": ["1"], "ref": manifest["pin_ref"]})
+        self.assertEqual(status, 202, body)
+        job_id, job = body["job"]["job_id"], None
+        for _ in range(60):
+            _, listing = api(self.admin, "GET", "sync", {"provider": "sigma"})
+            job = next(j for j in listing["jobs"] if j["job_id"] == job_id)
+            if job["status"] not in ("queued", "running"):
+                break
+            time.sleep(5)
+        self.assertEqual(job["status"], "succeeded", job)
+        self.assertEqual(job["provider"], "sigma")
+        self.assertEqual(job["totals"]["invalid"], 0)
+        self.assertGreater(job["totals"]["added"] + job["totals"]["unchanged"], 100)
+        status, items = api(self.admin, "GET", "catalog", {"provider": "sigma", "count": "200"})
+        self.assertEqual(status, 200, items)
+        self.assertGreater(items["total"], 0)
+        with_search = [i for i in items["items"] if i.get("has_spl")]
+        self.assertTrue(with_search, "no translated Sigma rule among the first 200")
+        status, detail = api(self.admin, "GET", "usecase", {"id": with_search[0]["content_id"]})
+        self.assertEqual(status, 200, detail)
+        self.assertEqual(detail["provenance"]["provider"], "sigma")
+        self.assertIn(" | eval sigma_rule=", detail["spl"])
+        self.assertIn("sigma_author=", detail["spl"])
+        extras = detail["provider_extras"]["sigma"]
+        self.assertEqual(extras["translation"]["status"], "translated")
+        self.assertIn("Detection Rule License", extras["license"])
+        self.assertTrue(extras["rule_link"].startswith("https://github.com/SigmaHQ/sigma/blob/r"))

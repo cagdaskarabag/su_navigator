@@ -251,7 +251,7 @@ class OlderNormalizerTest(unittest.TestCase):
         from splunk_ucm.catalog.derived import current_normalizers
         store = two_provider_store()
         current = current_normalizers()
-        self.assertEqual(set(current), {"fenre", "escu"})
+        self.assertEqual(set(current), {"fenre", "escu", "sigma"})
         self.assertEqual(compute_facets(scan_catalog(store))["summary"]["normalizer_outdated"], 0)
         escu = [d for d in store.query(C.CATALOG, {"provider": "escu"})]
         for doc in escu[:2]:
@@ -348,7 +348,7 @@ class TwinLineageTest(unittest.TestCase):
         self.assertEqual(find_twins(store, "", "other", "o:1"), [])
 
     def test_authority_is_data_for_known_providers_only(self):
-        self.assertEqual(set(AUTHORITY), {"escu", "fenre"})
+        self.assertEqual(set(AUTHORITY), {"escu", "fenre", "sigma"})
         self.assertEqual(detail(two_provider_store(twin=False), DEFENDER)["authority"]["role"], "detection")
 
     def test_twin_flag_is_idempotent(self):

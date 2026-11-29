@@ -16,6 +16,9 @@ from ..storage.kvstore import DocumentStore
 AUTHORITY: Dict[str, Dict[str, str]] = {
     "escu": {"role": "detection", "label": "Detection content source",
              "note": "ESCU is the source for detection content (search, schedule, severity)."},
+    "sigma": {"role": "detection", "label": "Vendor-neutral detection rule",
+              "note": "Sigma is a community rule set translated to SPL by this app; compare it with ESCU's own "
+                      "version of the same detection before relying on either."},
     "fenre": {"role": "compliance", "label": "Compliance and mapping context",
               "note": "Fenre is used for compliance, regulation and implementation context."},
 }
