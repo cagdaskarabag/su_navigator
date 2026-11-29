@@ -12,6 +12,9 @@ settle the legal position on ESCU and SSE content before anything is distributed
 [STRATEGY_ROADMAP.md](STRATEGY_ROADMAP.md) (phases and decisions S1 to S5) and
 [LEGAL_COMPLIANCE_ANALYSIS.md](LEGAL_COMPLIANCE_ANALYSIS.md) (verified licence facts, open questions, work plan).
 
+Proposal of 29 Nov 2026, not decided: a content-source drop-down (Fenre or Splunk ESCU) with remote ESCU synchronization from
+Splunk's GitHub release package: [ESCU_REMOTE_ROADMAP.md](ESCU_REMOTE_ROADMAP.md).
+
 ## Before the beta is announced (maintainer)
 
 These are repository settings and documentation. Tracked in [#47](https://github.com/cagdaskarabag/su_navigator/issues/47).
