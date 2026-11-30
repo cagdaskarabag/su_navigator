@@ -10,6 +10,16 @@ no decision record, its entry names its commit. Nothing here is a summary of unr
 value in `app.conf` at the release commit. Git tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only (created before
 this changelog); no tag exists for 0.12.0 and later, and none was created for 0.17.0. Tagging is the maintainer's decision.
 
+## Known issues (not a release)
+
+These apply to the current code and are not release entries. The release entries below say what changed.
+
+- **The background-job leader gate fails open on a degraded search head cluster (N-16, accepted, not fixed).** When the
+  cluster membership endpoint answers 503 or cannot be reached, or the captain cannot be identified, a member runs its
+  jobs, so two members can run the same job. Normal captain election and a planned captain transfer were checked on
+  0.16.1 (D-089); degraded states were not. Details, the proposed fail-closed policy and the acceptance tests:
+  [ISSUES_PENDING.md](docs/ISSUES_PENDING.md), N-16.
+
 ## 0.17.2 (build 33), 30 Nov 2026
 
 Decision D-097, which supersedes the scoring statement of D-093. Release commit: see the git log for "Version 0.17.2 (build 33)".

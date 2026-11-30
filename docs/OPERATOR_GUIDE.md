@@ -1190,6 +1190,12 @@ How the app behaves on the cluster:
 - **Jobs run on the captain only** (sync, discovery, readiness, coverage, control tests). A job queued on any member
   runs once, on the captain. After `splunk transfer shcluster-captain` the new captain takes over the queue; no job
   ran twice on the lab.
+- **Known limit: a degraded cluster can run a job on more than one member (N-16, accepted, not fixed).** A member
+  runs its jobs when the cluster membership endpoint answers 503 or 400, when it cannot be reached, or when the captain
+  cannot be identified; it skips only when it is positively not the captain. Normal captain election and a planned
+  captain transfer were checked on 0.16.1; degraded states were not. While the cluster is degraded, check for
+  duplicate results (two readiness results or verification records written at the same time) and fix the cluster
+  before relying on single runs.
 - **Discovery lists the captain's apps.** Install add-ons through the deployer so every member has the same apps. An
   app installed on one member only (through Splunk Web or REST) is not replicated, and discovery does not see it
   unless that member is the captain.
@@ -2721,6 +2727,10 @@ by design.
   6.11.1 (D-089, N-11); other ES releases are shown as unverified, and a detection enabled in ES was not checked live.
   SUN deploys ESCU detections as plain scheduled searches, never as ES correlation searches, and a SUN copy
   can run next to an enabled ESCU or ES copy (the Deployment panel warns).
+- **Degraded search head cluster (N-16, accepted, not fixed).** The leader gate fails open: the jobs run on a member whose
+  membership endpoint answers 503 or cannot be reached, or whose captain cannot be identified. Normal captain election
+  and a planned captain transfer are validated (0.16.1, D-089). Unplanned captain loss and every other degraded state are
+  not validated. Tracking: [ISSUES_PENDING.md](ISSUES_PENDING.md) N-16; the cluster notes in §3.7.
 
 **Sigma (0.16.0, D-088; profiles corrected in 0.16.1, D-089)**
 

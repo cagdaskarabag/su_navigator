@@ -1,5 +1,6 @@
 # Issues: what to close, what stays open, what to file
 
+*Update at 0.17.2 (2026-11-30): new draft N-16 (the leader gate fails open on a degraded search head cluster; accepted for the beta, not fixed). Documentation sweep: GitHub states are now used for every issue (see the table in section 2).*
 *Update at 0.17.1 (2026-11-30, D-095): N-15 is fixed for the standalone 10.6.2.5 instance; its five live tests pass on the
 0.17.1 code. The cluster and other Splunk versions are not measured. Nothing was posted to GitHub.*
 
@@ -771,6 +772,64 @@ live runs on 0.17.1 made earlier on the same Splunk version. Not reproduced in 1
 The test reads the readiness summary and the catalogue in two calls and does not call `wait_idle()`; a background
 readiness pass between the two calls is one possible cause. That is not checked. Reopen if it fails again, and record the
 assertion text and the run.
+
+### N-16 The leader gate fails open: background jobs can run on more than one member when the cluster state cannot be read
+
+*Labels: platform, reliability, security (suggested).*
+
+**Status: open. Accepted as a known limit for 0.17.2; not fixed.** Found in a review of the 0.17.x code on 30 Nov 2026 and
+confirmed by reading the code and its unit tests. Not reproduced on a cluster. Validated only for normal captain election
+and a planned captain transfer (0.16.1, D-089).
+
+*Context.* The background worker (`sunavigator/bin/ucm_sync_worker.py`) passes each worker a leader callback. `_leader()`
+(line 67) returns `None` when `PlatformProbe.is_shc_member()` returns `None`, `True` when it returns `False`, and
+otherwise the result of `is_shc_captain()`. `is_shc_member()` (`sunavigator/lib/splunk_ucm/platform/capabilities.py`,
+line 65) returns `True` on HTTP 200, `False` on 404, 503 or 400, and `None` on a transport error. `is_shc_captain()` (line
+76) returns `None` when the member or captain information is missing or cannot be read. Every worker skips only when the
+callback is exactly `False`: `maintenance/worker.py:44`, `content/worker.py:93`, `discovery/worker.py:116`,
+`readiness/worker.py:84`, `deployment/worker.py:76`. So `None` (unknown) runs. The KV Store has no conditional update, so a
+job has no atomic claim (`docs/ARCHITECTURE.md`, Concurrency).
+
+*Effect.* When the membership endpoint answers 503, 400 or 404, or splunkd cannot be reached, a member acts as standalone and
+runs its jobs (sync, discovery, readiness, coverage, control tests, deployment verification). When the captain cannot be
+identified, the member runs them too. If more than one member is in such a state at the same time, the same job can run on
+each of them. The enqueue refusal and the job timeout stop duplicate queued jobs of one provider on one store; they do not
+stop two members that start the same job at the same moment. Effects of a duplicate run, not measured: duplicate discovery
+and readiness work and duplicate writes to the same records.
+
+*Tests that pin the current behaviour.* `tests/unit/test_hardening.py`, `LeaderElectionTest.test_standalone_is_leader`
+(line 105) asserts `True` for HTTP 503 and 404. `test_unknown_when_splunkd_fails` (line 119) asserts `None`, which runs.
+The source of the 503 and 404 answers is not recorded in this repository: check them on a standalone instance and on a
+degraded cluster before changing the mapping.
+
+*What was validated and what was not.* Validated on Splunk Enterprise 10.6.2.5, search head cluster with a deployer, three
+members and three peers, 0.16.1 (D-089): normal captain election, captain-only jobs (one run), a job moved to the new captain
+after `splunk transfer shcluster-captain`, and KV data the same on every member. Not validated: an unplanned captain loss, a
+member whose splunkd cannot answer, a 503 from the membership endpoint, a captain-information outage, and two members in the
+unknown state at the same time. No unplanned failover was run.
+
+*Proposed policy (fail closed).*
+
+| Observed state | Action |
+|---|---|
+| Membership endpoint 200, captain label equals this member's label | Run (captain) |
+| Membership endpoint 200, captain label names another member | Skip, reason `not_shc_captain` (as now) |
+| Positively standalone: the endpoint says this instance is not a cluster member. Verify the answer on a standalone 10.6.2.5 instance first; a 404 alone is not enough | Run (standalone) |
+| 503, 400, timeout, transport error, captain information unreadable, empty label | Skip, reason `shc_state_unknown`; retry at the next interval; log a warning |
+
+*Acceptance criteria.*
+
+1. Unit: HTTP 503 and 400 from the membership endpoint make every worker skip with `shc_state_unknown`.
+2. Unit: a timeout or transport error from the membership or captain endpoint makes every worker skip.
+3. Unit: captain information with no label or an empty captain label makes every worker skip.
+4. Unit: a positively standalone instance and a positively captain member still run (no behaviour change).
+5. Unit: a positively non-captain member still skips (no behaviour change).
+6. Live, on the cluster lab when one is available: a degraded run in which one member cannot answer its membership endpoint runs no job there and no job twice on the other members.
+7. Live, standalone: the live suite passes unchanged.
+8. The operator guide (§3.7, §12), `FEATURE_STATUS.md` and `SECURITY.md` describe the new behaviour, and this entry is closed.
+
+*Decision for the owner.* Accept the risk for the beta, or make the fix a condition of 1.0. The fix changes behaviour only on
+a degraded cluster or when the captain cannot be read; standalone and healthy-captain runs do not change.
 
 ## 4. Issues filed after the 10.4.3 walkthrough
 

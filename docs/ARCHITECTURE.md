@@ -181,7 +181,7 @@ a job while another job for the same provider is queued or running; the worker
 runs jobs sequentially, and on a search head cluster only the captain runs
 them. A stale `running` job older than `job_timeout_seconds` is marked failed.
 KV Store has no conditional update, so two workers racing on one job are
-prevented by these guards, not by an atomic claim. The captain gate was validated on a local three-member SHC (D-055).
+prevented by these guards, not by an atomic claim. The captain gate was validated on a local three-member SHC (D-055) and on the 0.16.1 cluster (D-089). It fails open when the cluster state cannot be read: a job runs when the membership endpoint answers 503 or cannot be reached, or when the captain is unknown (N-16 in `docs/ISSUES_PENDING.md`, accepted, not fixed).
 
 Upgrades: every document carries `schema_version`; the normalizer version is
 stored per content document so a newer app can re-derive catalogue summaries

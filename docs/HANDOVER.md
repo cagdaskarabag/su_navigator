@@ -138,7 +138,7 @@ Worker. `bin/ucm_sync_worker.py` runs five workers in this order. Each invocatio
 4. **readiness**;
 5. **deployment** verification and deployment jobs.
 
-Every worker checks the leader gate first: on a search head cluster only the captain runs jobs (D-035). Jobs are KV Store documents with statuses. `enqueue` refuses a second job for the same provider while one is queued or running; a stale `running` job is marked failed after `job_timeout_seconds`. The KV Store has no conditional update, so races are prevented by these guards, not by an atomic claim.
+Every worker checks the leader gate first: on a search head cluster only the captain runs jobs (D-035). The gate fails open: when the membership endpoint answers 503 or cannot be reached, or the captain cannot be identified, the job runs, because the workers skip only on an explicit `False`. This is an accepted, open risk (N-16 in `docs/ISSUES_PENDING.md`; section 20). Jobs are KV Store documents with statuses. `enqueue` refuses a second job for the same provider while one is queued or running; a stale `running` job is marked failed after `job_timeout_seconds`. The KV Store has no conditional update, so races are prevented by these guards, not by an atomic claim.
 
 Data. All state is in KV Store collections defined in `default/collections.conf` and described in `docs/ARCHITECTURE.md` section 5. Content collections (`uc_content`, `uc_catalog`, `uc_categories`) are written by the sync worker and by the summary and Reindex code (`catalog/summary.py`, `content/reindex.py`). Customer-owned state (selections, readiness, deployments, mappings, audit) is in separate collections that sync never writes.
 
@@ -460,6 +460,7 @@ Authoritative lists: `docs/ISSUES_PENDING.md`, `docs/ROADMAP.md`, `docs/FEATURE_
 8. **Scale and usability items**: counts above the KV row bound (#24 in GitHub, N-08 in `ISSUES_PENDING.md`); hide controls a role cannot use (#36), confirmation before deleting a local mapping (#39), the fixture import control (#40); in-app help (`docs/IN_APP_HELP_PLAN.md`).
 9. **A human security review** (#32) of the paths listed in `docs/SECURITY.md`. Do not describe the app as reviewed.
 10. **Browser smoke test in CI** for the Splunk Web pages (#15).
+11. **Leader gate fails open on a degraded search head cluster (N-16, accepted, not fixed).** Fail-closed policy, acceptance tests and the cluster checks needed are in N-16. Validated: normal captain election and a planned captain transfer (0.16.1, D-089). Not validated: any degraded state.
 
 Explicitly not planned unless there is demand: Splunk Cloud (#3, D-078), an ES 8 findings or risk output mode (#4), more compliance frameworks, AI-generated SPL, CMMC conditional status. Do not start these without a decision record.
 

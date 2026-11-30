@@ -71,6 +71,7 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Browser tests | Node logic tests exist; Splunk Web is checked by hand | issue #15 |
 | Sigma translation | Rules with a `timeframe`, aggregation or correlation, the `expand` modifier and log sources without a profile are listed without a search; profiles assume the stock add-on sourcetypes and fields; releases lag Sigma `master`; the author is carried by the search's last `eval` only (counsel question) | §5.2a2, §12, D-088 |
 | Install | Splunk Web upload can time out; use the CLI install | §3.2 |
+| Background jobs on a degraded search head cluster | The leader gate runs a job when the cluster state cannot be read (membership endpoint 503, 400, a timeout, or an unknown captain), so two members can run the same job. Normal captain election and a planned captain transfer were checked on 0.16.1; degraded states were not | N-16 (accepted, not fixed), [SECURITY.md](SECURITY.md) current status, §3.7 |
 
 ## Known small defects
 
