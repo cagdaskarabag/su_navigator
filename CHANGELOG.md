@@ -7,8 +7,9 @@ How this file was written: every entry is taken from the headings and version li
 [docs/DECISIONS.md](docs/DECISIONS.md), from the release commits in the git history (the commit that set the
 version in `sunavigator/default/app.conf`), and from the operator guide's "What changed" sections. Where a release has
 no decision record, its entry names its commit. Nothing here is a summary of unrecorded work. Builds are the `build`
-value in `app.conf` at the release commit. Git tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only (created before
-this changelog); no tag exists for 0.12.0 and later, and none was created for 0.17.0. Tagging is the maintainer's decision.
+value in `app.conf` at the release commit. Build 29 is shared: `app.conf` has build 29 at the 0.14.0, 0.15.0 and 0.16.0 release
+commits (`c125bb3`, `f6e657d`, `f1914c3`), so the headings are correct. Git tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only
+(created before this changelog); no tag exists for 0.12.0 and later, including 0.17.2. Tagging is the maintainer's decision.
 
 ## Known issues (not a release)
 

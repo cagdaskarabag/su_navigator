@@ -382,7 +382,8 @@ Document map:
 | `docs/OPERATOR_GUIDE.md` | Installation, configuration, roles, clusters, upgrade, troubleshooting, "what changed" per release, known limitations (section 12). | Every release. |
 | `docs/ARCHITECTURE.md` | Components, flows, canonical model, KV schema, REST table. | Any collection, route or flow change. |
 | `docs/SECURITY.md` | Trust boundaries, roles, per-release hardening notes. | Anything touching trust, roles, guards. |
-| `docs/DECISIONS.md` | Architecture decision records, D-001 to D-095. The authority. | Any decision, including reversals. |
+| `docs/DECISIONS.md` | Architecture decision records, D-001 to D-097. The authority. | Any decision, including reversals. |
+| `docs/DOCUMENTATION_STATUS.md` | Every Markdown file: current, historical or generated, when it was last checked, and who updates it. | A document is added, removed or changes status. |
 | `docs/FEATURE_STATUS.md` | What works, what does not, per feature, with the validation platform. | Every release. |
 | `docs/ISSUES_PENDING.md` | Issue-by-issue status, draft issues N-xx, closing comments. | Issues change. |
 | `docs/AUTH_VERIFICATION.md` | LDAP and SAML verification scope, runbooks and checklist (D-094). | Sign-in verification changes. |
@@ -420,7 +421,7 @@ Timeline (CHANGELOG.md has the full entries):
 | 0.17.1 | 30 Nov 2026 | N-15: KV Store element-match fix (D-095). |
 | 0.17.2 | 30 Nov 2026 | An installed data model with no events caps the use case below ready (D-097, supersedes the D-093 scoring statement). Current release. |
 
-Build numbers: `app.conf` is authoritative. The changelog lists build 29 for both 0.14.0 and 0.15.0; treat that as a changelog error to fix (section 18).
+Build numbers: `app.conf` is authoritative. Build 29 is correct for 0.14.0, 0.15.0 and 0.16.0: `app.conf` has build 29 at the release commits `c125bb3`, `f6e657d` and `f1914c3`, so the build number was not raised for those three releases. The 0.7.1 to 0.7.3 releases also carry build 1 in `app.conf`. The changelog follows `app.conf`.
 
 Recent changes that a developer will meet:
 
@@ -498,7 +499,23 @@ Other behaviour:
 - The ESCU `DA-ESS-ContentUpdate` package and the `splunk/security_content` release differ in what they carry. The offline bundle builder reads one pinned checkout.
 - Generated documents quote versions, test counts and screenshots. `test_release_consistency.py` catches some, not all. After a release, search the docs for the previous version string.
 
-## 20. People, licences, upstream projects
+## 20. Review findings and their status
+
+Status at 0.17.2 (30 Nov 2026) of the findings from the independent review of the code and of the documentation. A documentation-only change does not bump the version, the build number or the tag: the release is still 0.17.2 (build 33), and no tag exists for it.
+
+| Finding | Status | Where |
+|---|---|---|
+| The background-job leader gate fails open on a degraded search head cluster | **Open, accepted for the beta, not fixed.** Normal captain election and a planned captain transfer were validated on 0.16.1 (D-089). Degraded states (503, timeout, unknown captain) were not validated, and the fix is not built. | N-16 in `docs/ISSUES_PENDING.md`; `docs/SECURITY.md` (current status); `docs/OPERATOR_GUIDE.md` section 12; `CHANGELOG.md` (known issues) |
+| Human security review of the security paths | **Open.** Not done. Do not describe the application as reviewed. | [#32](https://github.com/cagdaskarabag/su_navigator/issues/32); [#46](https://github.com/cagdaskarabag/su_navigator/issues/46) for the refusal-audit items |
+| Legal and commercial questions: Splunk General Terms, ownership and employment of the code, the Sigma attribution reading, the SSE question | **Open.** No legal conclusion is drawn in the repository. The ESCU notice gap (L2a) was closed in 0.12.2. | `docs/LEGAL_COMPLIANCE_ANALYSIS.md` sections 5 and 6 |
+| The validation claims did not agree across documents (which Splunk version and which topology each feature was checked on) | **Done.** One matrix in `docs/FEATURE_STATUS.md`; the other documents use the same statements. Not validated: Splunk Cloud, the cluster on 0.17.x, ES output mode. | `docs/FEATURE_STATUS.md` (validation matrix) |
+| Stale documentation: old versions and counts, issue states that differed from GitHub, broken links, historical records without a status note | **Done in this change.** Historical records keep their text and get a dated status note; the state of each issue follows GitHub. | `docs/DOCUMENTATION_STATUS.md` |
+| The Add macro sharing default is global | **Documented, not changed.** Global exports the macro to every app; an administrator should choose app-level unless global reuse is intended. A change of default is a code change and needs a decision record. | `docs/OPERATOR_GUIDE.md`, `docs/USER_GUIDE.md` (Add macro) |
+| Element-match behaviour (N-15) on other Splunk versions and on a cluster | **Open.** Measured on the 10.6.2.5 standalone instance only (D-095). | section 18, item 1 |
+
+Proposals that need a code change or a lab, not made in this change: the fail-closed leader policy and its tests (N-16); the macro default (a decision for the owner); a test of unplanned captain loss on a cluster; recording the Splunk version in the Sigma regression run.
+
+## 21. People, licences, upstream projects
 
 - Maintainer and repository owner: GitHub user `cagdaskarabag`, repository `su_navigator`. Issues are on GitHub (issue templates in `.github/ISSUE_TEMPLATE`). Security reports go through GitHub's private report, not a public issue (`.github/SECURITY.md`).
 - Licence: Apache License 2.0 (`LICENSE`, `NOTICE`; D-071). Keep notices in sync with what ships (`THIRD_PARTY_NOTICES.md`; `tests/unit/test_notices_inventory.py`).
@@ -506,7 +523,7 @@ Other behaviour:
 - Trademark: SUNavigator is an independent project, not made, sponsored or endorsed by Splunk. Keep the trademark notice in the README.
 - Findings about the Fenre content are documented in this repository (`docs/upstream/`, issue #20 and N-04 in `ISSUES_PENDING.md`). They are not sent to the content owner; whether to share them is the maintainer's decision.
 
-## 21. First-week checklist
+## 22. First-week checklist
 
 Day 1: read sections 1 to 5 here, the README, and `docs/ARCHITECTURE.md`. Clone, run the unit tests on both Python versions.
 
@@ -518,7 +535,7 @@ Day 4: run the live suite; read `docs/LOCAL_TEST_PROMPT.md`; read the decision r
 
 Day 5: pick a small open item from section 18, write the failing test first, fix it, and commit with the test in the same commit.
 
-## 22. Glossary
+## 23. Glossary
 
 - **UCM**: the old name of the app; still the prefix of code, REST and collections.
 - **Use case**: one detection or monitoring item in a catalogue, stored in the canonical model.

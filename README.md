@@ -40,7 +40,7 @@ Content is ingested from pluggable detection providers, with out-of-the-box supp
 - [Development & Testing](#development--testing)
 - [Upgrades & Migrations](#upgrades--migrations)
 - [Security & Trust Model](#security--trust-model)
-- [Third-Party Attributions](#third-party-attributions)
+- [Licence and Third-Party Attributions](#licence-and-third-party-attributions)
 
 ---
 
@@ -224,7 +224,7 @@ SUNavigator implements a safe, four-eyes deployment state machine:
 
 - **Separation of Duties (in the app)**: The operator who drafts/submits a detection cannot approve it unless `allow_self_approval = true` is explicitly configured. Splunk permissions still let the owner of a deployed saved search, or an admin, edit it outside the app; the drift check (`[deployment] verify_interval_minutes`) reports such changes.
 - **Disabled-First**: Newly deployed searches are always created in a `disabled = 1` state under the naming convention `SUN - <record_id> - <title>`.
-- **Gated Activation**: Enabling a search requires an assessment score above threshold. Enabling a blocked search, or one whose scheduler account cannot search the indexes it reads, requires an audited override reason.
+- **Gated Activation**: Enabling a search whose readiness state is blocked (`[deployment] block_enable_states`), or whose scheduler account cannot search the indexes it reads, requires an audited override reason and, by default, a second person (`override_second_person`).
 - **Continuous Drift Verification**: Periodic background jobs verify live saved search definitions against frozen KV Store deployment revisions to detect manual tampering.
 
 ---
@@ -242,7 +242,7 @@ Validation for SUNavigator 0.17.2 unless a row says otherwise. The full matrix, 
   sign-in (0.17.0), the empty-model cap (0.17.2), and degraded cluster states, where the background-job leader gate fails
   open (accepted, not fixed; N-16 in [ISSUES_PENDING.md](docs/ISSUES_PENDING.md)).
 - **Splunk Enterprise 10.2.9, standalone:** the full live suite was last run at 0.11.0.
-- **Splunk Enterprise 10.4.3:** a walkthrough of every page by role. The full live suite was not run there (issue #42).
+- **Splunk Enterprise 10.4.3:** a walkthrough of every page by role (0.11.0). Part of the live suite ran there on 27 Nov 2026 (D-083); the full live suite was not run there (issue #42).
 - **External sign-in (LDAP, SAML):** checked on a standalone 10.6.2.5 instance (0.17.0, D-094). Not on a cluster, not over
   HTTPS, not a production configuration. The runbook is in [AUTH_VERIFICATION.md](docs/AUTH_VERIFICATION.md).
 - **AppInspect.** The package passes AppInspect precert, plain and with the `cloud` tag (0.17.2: 0 errors, 0 failures).
@@ -265,13 +265,14 @@ If you run SUNavigator on Splunk Cloud, treat it as untested and check the resul
 | ✅ **[Feature status](docs/FEATURE_STATUS.md)** | What works, what does not, what is planned. Feedback goes through the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml). |
 | 🏗️ **[Architecture Specification](docs/ARCHITECTURE.md)** | Technical reference for software components, KV Store collection schemas, and REST endpoints. |
 | 🔒 **[Security & RBAC Model](docs/SECURITY.md)** | Detailed trust boundaries, Splunk capability definitions, and credential handling. |
-| 🧾 **[Final report](docs/FINAL_REPORT.md)** | What was delivered in 0.9.2 to 0.11.0, what was not done and why, what the lab validated, and what is open. |
-| 🗂️ **[Pending issues](docs/ISSUES_PENDING.md)** | Which GitHub issues the code resolves (with ready closing comments), which stay open, and drafts of new issues. |
+| 🧾 **[Final report](docs/FINAL_REPORT.md)** | Dated snapshots: the 0.11.0 sprint report and the 0.17.x release sections. Sections marked superseded describe 0.11.0. |
+| 🗂️ **[Pending issues](docs/ISSUES_PENDING.md)** | The state of each issue on GitHub, the closing comments of 25 Nov 2026, drafts of new issues (N-01 to N-16) and the accepted risks. |
+| 🗃️ **[Documentation status](docs/DOCUMENTATION_STATUS.md)** | Every Markdown file: current, historical or generated, and when it was last checked. |
 | 📜 **[Architecture Decision Records (ADRs)](docs/DECISIONS.md)** | Recorded technical decisions and trade-offs (D-001 through D-097). |
 | **[Developer handover](docs/HANDOVER.md)** | For a developer taking over the project: what exists, how to build, test and release it, open work and gotchas. |
 | 🔐 **[External sign-in verification](docs/AUTH_VERIFICATION.md)** | LDAP and SAML checks on a throwaway instance (D-094): what was verified, the runbook, the checklist and the limits. |
 | 🗒️ **[Changelog](CHANGELOG.md)** | Release history, reconstructed from the decision records and the git history. |
-| 📋 **[Implementation Plan](docs/IMPLEMENTATION_PLAN.md)** | Work package breakdown (WP0–WP9), what is deferred or dropped and why, and validation test matrices. |
+| 📋 **[Implementation Plan](docs/IMPLEMENTATION_PLAN.md)** | Historical work plan: work packages WP0 to WP10 through 0.11.0, what was deferred or dropped and why. Its validation table is superseded. |
 
 ---
 

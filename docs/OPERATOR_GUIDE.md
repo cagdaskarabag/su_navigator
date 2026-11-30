@@ -2860,8 +2860,8 @@ by design.
   the KV Store REST API (D-061, D-062). Since 0.8.6 only `admin` and `sc_admin` can
   write them directly; the app's API writes the caller's own rows. Do not put anything
   sensitive in selection notes. The decision to document the read access instead of
-  restricting it is recorded (D-061, D-062); issue #12 can be closed or re-opened as an
-  option 2 task if you want read isolation.
+  restricting it is recorded (D-061, D-062). Issue #12 is closed on GitHub as completed (25 Nov 2026) with this
+  documented choice; a per-user storage boundary is a larger change that D-061 describes and does not make.
 
 **Tests**
 
