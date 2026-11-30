@@ -298,6 +298,13 @@ class EvaluatorTest(unittest.TestCase):
         self.assertEqual((un["populated"], un["populated_reason"]), ("unverified", "model_cap"))
         self.assertIn("populated: unverified (the cap on checked models", un["detail"])
 
+    def test_check_switched_off_keeps_met_and_says_so(self):
+        """D-093: with populated_check = false an empty model cannot lower the score, and the result says why."""
+        r = self.evaluate(populated="unverified", populated_reason="check_disabled")
+        self.assertEqual((r["status"], r["code"], r["populated"]), (MET, "model_present", "unverified"))
+        self.assertIn("switched off ([discovery] populated_check = false)", r["detail"])
+        self.assertIn("not verified", r["detail"])
+
     def test_old_discovery_data_without_the_field_is_unverified(self):
         r = self.evaluate()
         self.assertEqual((r["populated"], r["populated_reason"]), ("unverified", "predates_check"))

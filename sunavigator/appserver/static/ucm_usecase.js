@@ -75,7 +75,8 @@ function ucmViewMain($, ucm) {
     var POPULATED_KIND = { yes: "ok", no: "warn", unverified: "neutral" };
     var POPULATED_HELP = "Discovery ran one bounded search over the last 24 hours to see whether this data model holds " +
         "events. A model with no events makes the requirement partial and lowers the score: check data ingestion " +
-        "(are the sources sending data, do their add-ons tag events to this model, can the account read the indexes).";
+        "(are the sources sending data, do their add-ons tag events to this model, can the account read the indexes). " +
+        "Unverified means the check did not run or did not finish (the reason is shown); it does not change the score.";
 
     function populatedChip(res) {
         if (!res || !res.populated) { return null; }
@@ -90,7 +91,7 @@ function ucmViewMain($, ucm) {
         ((rd && rd.results) || []).forEach(function (r) {
             if (r.type === "cim_model" && r.populated && !seen[r.value]) { seen[r.value] = true; parts.push(r.value + ": " + r.populated); }
         });
-        return parts.length ? el("div", { "class": "ucm-sub", text: "Data model populated flags (a model with no events lowers the score; check data ingestion): " + parts.join("; ") + "." }) : null;
+        return parts.length ? el("div", { "class": "ucm-sub", text: "Data model populated flags (a model with no events lowers the score; check data ingestion. Unverified does not change the score): " + parts.join("; ") + "." }) : null;
     }
 
     var MACRO_STATUS_HELP = "Create a missing macro with Add macro under Missing macros (needs ucm_admin), or in Splunk; open How to create " +

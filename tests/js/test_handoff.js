@@ -133,7 +133,7 @@ var tests = {
         var chips = v.root.find(function (n) { return /populated: no/.test(n.getAttribute("class") ? n.textContent : "") && /ucm-badge/.test(n.getAttribute("class")); });
         assert.strictEqual(chips.length, 1);
         assert.ok(/check data ingestion/i.test(chips[0].getAttribute("title")));
-        assert.ok(/Data model populated flags \(a model with no events lowers the score; check data ingestion\): Authentication: no\./.test(text(v)));
+        assert.ok(/Data model populated flags \(a model with no events lowers the score; check data ingestion\. Unverified does not change the score\): Authentication: no\./.test(text(v)));
         var status = v.root.find(function (n) { return /ucm-badge/.test(n.getAttribute("class") || "") && n.textContent === "partial"; });
         assert.ok(status.length >= 1, "the status is partial");
     },
@@ -146,6 +146,8 @@ var tests = {
                 confidence: "high", status: "met", code: "model_present", populated: value, detail: "x", observed: [], via_mapping: null });
             var v = open(uc);
             assert.ok(text(v).indexOf("populated: " + value) >= 0, value);
+            var chip = v.root.find(function (n) { return /ucm-badge/.test(n.getAttribute("class") || "") && n.textContent === "populated: " + value; })[0];
+            assert.ok(/Unverified means the check did not run or did not finish .*it does not change the score/.test(chip.getAttribute("title")), "D-093: unverified is neutral and says so");
         });
         var plain = open(fixture("escu_macros"));
         assert.ok(text(plain).indexOf("populated:") < 0);

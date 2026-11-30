@@ -1,19 +1,22 @@
 """Bounded "does this data model hold events" check run by discovery (docs/DECISIONS.md D-067, issue #13).
 
 For each selected data model discovery runs one ``| tstats count from datamodel=<model> where
-earliest=-24h`` through the same system-token search path as the pair scan. The outcome is an
-informational ``populated`` value stored next to the data model in the discovery data:
+earliest=-24h`` through the same system-token search path as the pair scan. The outcome is a
+``populated`` value stored next to the data model in the discovery data, which readiness reads (D-072, D-093):
 
 * ``yes``: the search returned a non-zero count;
-* ``no``: it ran to completion and returned zero;
-* ``unverified``: it did not run or did not finish, with a reason code (never a guess).
+* ``no``: it ran to completion and returned zero; readiness then counts the CIM requirement as ``partial``
+  (code ``model_empty``) and the score drops;
+* ``unverified``: it did not run or did not finish, with a reason code (never a guess); readiness keeps the
+  requirement ``met`` and states that population was not verified. With ``[discovery] populated_check = false``
+  every model is ``unverified`` (``check_disabled``), so an empty model no longer lowers any score.
 
 For an accelerated model that holds events a second search, ``summariesonly=t``, counts what
 the acceleration summary holds over the same window (``summary_count``, D-070); zero means the
 summary is not built and ``summariesonly=t`` searches find nothing. It is skipped for models that
 are not accelerated or hold no events, and its failure leaves ``summary_count`` unset.
 
-The check never raises, never changes a readiness status or score, and is bounded four ways: a
+The check itself never raises and never fails or downgrades the discovery job; it is bounded four ways: a
 cap on models, a time limit per search, a total time budget, and a stop after repeated failures.
 """
 
