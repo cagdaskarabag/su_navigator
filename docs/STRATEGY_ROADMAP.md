@@ -1,5 +1,7 @@
 # Strategy roadmap: focus on the detection-readiness and governance wedge
 
+> **Status note (30 Nov 2026).** Historical proposal of 28 Nov 2026, kept as written. Its sentence "Nothing here is built" describes that day only. Since then Phases 1 and 2 were built (0.12.2 and 0.13.0), the compliance module was retired in 0.14.0 (D-086, so Phase 2b was not needed), and the ESCU remote synchronization (0.15.0, D-087) and Sigma (0.16.0, D-088) were built. The phases and decisions that are still open are listed in [ROADMAP.md](ROADMAP.md), the current status document.
+
 Status: proposal of 28 Nov 2026 for the maintainer's decision. Nothing here is built. It does not replace
 [ROADMAP.md](ROADMAP.md), which holds the issue-level backlog; this document decides what the backlog is *for*.
 Phases are ordered by dependency and decision gates, not by dates.

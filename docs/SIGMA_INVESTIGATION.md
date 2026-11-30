@@ -1,5 +1,7 @@
 # Importing Sigma detections: investigation
 
+> **Status note (30 Nov 2026).** Investigation of 29 Nov 2026, kept as written. Its sentence "Nothing is built and no app code changed" describes that day only. Sigma was built in 0.16.0 (D-088: in-app translator, release packs, attribution in the search; see CHANGELOG 0.16.0). The measurements below were taken on 29 Nov 2026 on release r2026-07-01 and on the `SigmaHQ/sigma` master branch; they were not measured again.
+
 Status: investigation of 29 Nov 2026. **Nothing is built and no app code changed.** Every number below was measured that
 day on Sigma release `r2026-07-01` and on the `SigmaHQ/sigma` `master` branch, unless it says otherwise. Scratch work
 (downloads, a pySigma install) was done outside the repository.

@@ -2,7 +2,7 @@
 
 Status: plan only, not built. The roadmap builds it only if beta feedback shows people get lost ([ROADMAP.md](ROADMAP.md)).
 
-Source: the walkthrough in [USER_GUIDE.md](USER_GUIDE.md) (Splunk 10.4.3, 94 screenshots in `images/user-guide/`, described in `images/user-guide/manifest.json`).
+Source: the walkthrough in [USER_GUIDE.md](USER_GUIDE.md) (0.11.0 on Splunk Enterprise 10.4.3, taken 25 Nov 2026; 89 screenshots in `docs/images/user-guide/`, described in `docs/images/user-guide/manifest.json`). The screenshots show the 0.11.0 layout where the USER_GUIDE says so; the pages changed in later releases (for example the retired compliance pages, D-086) are not in them.
 
 ## Where help should sit
 

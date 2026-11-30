@@ -1,5 +1,7 @@
 # Remote ESCU synchronization: roadmap
 
+> **Status note (30 Nov 2026).** Proposal of 29 Nov 2026, kept as written. The sentence "Nothing is built" describes that day only. The content-source drop-down and remote synchronization from Splunk's GitHub release package were built in 0.15.0 (D-087; see CHANGELOG 0.15.0 and D-087 for what shipped and what did not). Decisions D1 to D6 are recorded in section 9.
+
 Status: proposal of 29 Nov 2026. Nothing is built. Decisions D1 to D6 were taken on 29 Nov 2026 (section 9). The same day the
 maintainer put the build on hold to investigate Sigma first: [SIGMA_INVESTIGATION.md](SIGMA_INVESTIGATION.md).
 
