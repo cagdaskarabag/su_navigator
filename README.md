@@ -258,13 +258,14 @@ If you run SUNavigator on Splunk Cloud, treat it as untested and check the resul
 | Guide | Description |
 | --- | --- |
 | 📖 **[Operator Guide](docs/OPERATOR_GUIDE.md)** | Comprehensive manual covering installation, configuration, role assignment, first-run sync, view-by-view usage, upgrading, and troubleshooting. |
-| 🧭 **[User Guide](docs/USER_GUIDE.md)** | Step-by-step use of every page, by role, with 94 screenshots from a real Splunk 10.4.3 install. |
+| 🧭 **[User Guide](docs/USER_GUIDE.md)** | Step-by-step use of every page, by role. Most screenshots are from 0.11.0 on Splunk Enterprise 10.4.3; five are new for 0.17.1 on a standalone Splunk Enterprise 10.6.2.5. The guide says which is which. |
 | ✅ **[Feature status](docs/FEATURE_STATUS.md)** | What works, what does not, what is planned. Feedback goes through the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml). |
 | 🏗️ **[Architecture Specification](docs/ARCHITECTURE.md)** | Technical reference for software components, KV Store collection schemas, and REST endpoints. |
 | 🔒 **[Security & RBAC Model](docs/SECURITY.md)** | Detailed trust boundaries, Splunk capability definitions, and credential handling. |
 | 🧾 **[Final report](docs/FINAL_REPORT.md)** | What was delivered in 0.9.2 to 0.11.0, what was not done and why, what the lab validated, and what is open. |
 | 🗂️ **[Pending issues](docs/ISSUES_PENDING.md)** | Which GitHub issues the code resolves (with ready closing comments), which stay open, and drafts of new issues. |
-| 📜 **[Architecture Decision Records (ADRs)](docs/DECISIONS.md)** | Recorded technical decisions and trade-offs (D-001 through D-094). |
+| 📜 **[Architecture Decision Records (ADRs)](docs/DECISIONS.md)** | Recorded technical decisions and trade-offs (D-001 through D-095). |
+| **[Developer handover](docs/HANDOVER.md)** | For a developer taking over the project: what exists, how to build, test and release it, open work and gotchas. |
 | 🔐 **[External sign-in verification](docs/AUTH_VERIFICATION.md)** | LDAP and SAML checks on a throwaway instance (D-094): what was verified, the runbook, the checklist and the limits. |
 | 🗒️ **[Changelog](CHANGELOG.md)** | Release history, reconstructed from the decision records and the git history. |
 | 📋 **[Implementation Plan](docs/IMPLEMENTATION_PLAN.md)** | Work package breakdown (WP0–WP9), what is deferred or dropped and why, and validation test matrices. |

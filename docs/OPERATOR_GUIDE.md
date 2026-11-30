@@ -23,6 +23,7 @@ Related documents (design, not how-to):
 | [DECISIONS.md](DECISIONS.md) | Recorded product decisions |
 | [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Work packages and validation status |
 | [ISSUES_PENDING.md](ISSUES_PENDING.md) | Issues the code resolves, issues that stay open, drafts of new issues |
+| [HANDOVER.md](HANDOVER.md) | Developer handover: code layout, build, test and release, open work, gotchas |
 
 ---
 
