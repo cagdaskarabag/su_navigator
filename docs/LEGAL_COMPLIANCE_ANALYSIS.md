@@ -1,8 +1,17 @@
 # Legal and compliance analysis: using ESCU, SSE and other third-party content
 
-Status: first pass of 28 Nov 2026. **This is a work plan and a record of facts checked against primary sources. It
-is not legal advice and it reaches no legal conclusion.** Where a question needs a lawyer or the licensor, it is
+Status: first pass of 28 Nov 2026; status note of 30 Nov 2026 (0.17.2) below. **This is a work plan and a record of facts
+checked against primary sources. It is not legal advice and it reaches no legal conclusion.** Where a question needs a lawyer or the licensor, it is
 listed in section 6 and marked as open. Nothing in the app changes because of this document.
+
+> **Status note (30 Nov 2026, SUNavigator 0.17.2).** The facts in sections 1 to 3 were checked on 28 Nov 2026 and are
+> kept as recorded. Since then: (a) finding L2a, that the ESCU bundle builder wrote no licence, notice or change
+> statement, is **closed**. The builder writes a `notices` block from 0.12.2 (build 27, 28 Nov 2026, commit `234e9e5`),
+> and the Sigma builder writes one from 0.16.0. (b) Sigma (SigmaHQ rules under the Detection Rule License 1.1) is a
+> provider since 0.16.0 (mode F only). The 28 Nov tables pre-date it; section 3.5 and the questions in section 6 cover it.
+> The provider set is Fenre, ESCU and Sigma, plus the SSE question, which is open and unused in the code. Nothing in this
+> note is a legal conclusion. Every open question in sections 3 and 6 remains open and needs a position from the
+> maintainer, counsel or the Splunk team.
 
 Purpose: before SUNavigator is listed publicly, ships a prebuilt content bundle, or is handed to the Splunk team, the
 maintainer needs to know what it may do with Splunk's detection content (ES Content Update, Splunk Security
@@ -57,7 +66,7 @@ Where this touches SUN:
 
 | Question | Why it matters | Status |
 |---|---|---|
-| Does a `ucm-content-bundle` built from ESCU carry the licence, Splunk's notices and a statement that the content was normalised? | Section 4 conditions apply to any redistribution of the bundle. **Checked: it does not.** `build_bundle` (`content/escu/package.py`) writes `format`, `provider`, `provider_version`, `source_ref`, `schema`, `categories` and `records`, with no licence text, no notice and no change statement. The only notice is in `THIRD_PARTY_NOTICES.md`, which a recipient of a bundle file does not receive. | **Gap, needs a code change** (L2a) |
+| Does a `ucm-content-bundle` built from ESCU carry the licence, Splunk's notices and a statement that the content was normalised? | Section 4 conditions apply to any redistribution of the bundle. **Checked on 28 Nov 2026: it did not.** `build_bundle` (`content/escu/package.py`) wrote `format`, `provider`, `provider_version`, `source_ref`, `schema`, `categories` and `records`, with no licence text, no notice and no change statement. The only notice was in `THIRD_PARTY_NOTICES.md`, which a recipient of a bundle file does not receive. | **Gap found on 28 Nov 2026; closed in 0.12.2** (L2a). `bundle_notices` in `content/escu/package.py` now writes a `notices` block: the Apache-2.0 component with copyright holder, licence name and URL (and `splunk/security_content` when the enrichment is used), a statement that SUNavigator changed the records and that they are not the files Splunk published, the statement that SUNavigator is not endorsed by Splunk, and the text of the project's `LICENSE`. The shape is `notices.components[]`, not a single `license` key. The importer does not read `notices`; the tests `test_escu.py` pin it. Whether a bundle may be shared at all is still open (section 6, question 2). |
 | Is the ESCU package, as distributed by Splunkbase, covered by the Apache-2.0 grant including its lookups (`lookups/*.csv`)? | The listing says Apache-2.0 for the whole app; the lookups may contain data derived from other sources. | Open, ask the licensor if a lookup is ever bundled; today none is |
 | Do ESCU descriptions quote third-party text (vendor advisories, CVE descriptions, blog posts) that Splunk does not own? | Apache-2.0 grants only what Splunk can grant. | Open, spot check |
 | Test data (`attack_data`) | Separate repository and licence; SUN downloads none of it (`THIRD_PARTY_NOTICES.md`). | Closed as long as that stays true |
@@ -147,7 +156,7 @@ into the repository.
 | Step | Task | Output | Needs |
 |---|---|---|---|
 | L1 | Complete the inbound licence inventory: every file under `sunavigator/` and every dependency, with licence and origin | `THIRD_PARTY_NOTICES.md` reconciled, plus a machine-checked list in CI that fails on a new unlisted data file | Code |
-| L2a | Make the ESCU bundle builder write the Apache-2.0 notice: a `license` block (name, URL, copyright holder), the source package and version, and a statement that the records were normalised by SUNavigator; the importer ignores it | The change and a unit test on the bundle header. The gap itself is verified (3.1) | Code |
+| L2a | **Done in 0.12.2** (build 27, 28 Nov 2026, commit `234e9e5`). Was: make the ESCU bundle builder write the Apache-2.0 notice: licence name and URL, copyright holder, the source package and version, and a statement that the records were normalised by SUNavigator; the importer ignores it | The change and a unit test on the bundle header (`test_escu.py`). The gap was verified on 28 Nov (3.1) | Code (done) |
 | L2b | Decide the allowed modes for ESCU (A to F; F is new in 0.15.0) in writing | A short table in this document, signed off by counsel | Counsel |
 | L2c | Spot check ESCU descriptions and lookups for third-party text | A list of fields the app copies, and whether any is third-party | Code and reading |
 | L3 | The General Terms question in 3.3 | A written answer | The maintainer, counsel, the Splunk team |
@@ -156,7 +165,7 @@ into the repository.
 | L6 | Data map | One page in `docs/SECURITY.md` | Code |
 | L7 | SSE decision | A yes, no or ask-Splunk per mode in 3.2 | The Splunk team |
 
-What I can do without anyone else: L1, L2a, L2c, L6. What needs a person: L2b, L3, L4, L5, L7.
+What I can do without anyone else: L1, L2c, L6 (L2a was done in 0.12.2). What needs a person: L2b, L3, L4, L5, L7.
 
 ## 6. Questions for counsel and for the Splunk team
 
@@ -185,7 +194,7 @@ What I can do without anyone else: L1, L2a, L2c, L6. What needs a person: L2b, L
 
 | If the answer is | Then |
 |---|---|
-| ESCU modes A to C allowed, E needs notices | Keep as is; add the change notice and test (L2a) |
+| ESCU modes A to C allowed, E needs notices | Keep as is; the change notice and its test are in place since 0.12.2 (L2a) |
 | ESCU bundles may not be shared | Keep building them locally only; document it |
 | The DRL needs more than the `eval` | Add the author to the description of a deployed Sigma search and, if asked, to the alert action; the translator and the eval already carry the data |
 | Mode F is not acceptable for Sigma | Turn the source off (`[provider:sigma] enabled = false`) and offer no Sigma route |

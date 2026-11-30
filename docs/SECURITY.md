@@ -1,6 +1,38 @@
 # Security model
 
-Status: 0.9.1 (catalogue, discovery, readiness, selection, SPL validation, deployment, control tests, ES/ESCU hand-off).
+Status: 0.17.2 (30 Nov 2026). The trust boundaries and capability tables below describe the current code. The
+"Patch" and "Hardening" sections are the history of each release and are kept as written.
+
+## Current status (30 Nov 2026, 0.17.2)
+
+- **Reviewed or checked:**
+  - Automated tests: 1286 unit tests, OK, and 87 live tests on the standalone 10.6.2.5 lab (0.17.2, 3 skipped because
+    ESCU is not installed there). The live suite creates test users, macros and KV Store records; do not run it against
+    production.
+  - Packaging: AppInspect precert, plain and `cloud` tags, 0 errors and 0 failures (0.17.2).
+  - An external code review of the code (27 Nov 2026, issue #51, eleven low-severity items; fixed in 0.12.0 except one
+    optional capability check).
+  - LDAP and SAML sign-in on a standalone 10.6.2.5 lab (D-094). Not checked on a cluster, not checked over HTTPS, and
+    not a production configuration (see the 0.17.0 patch section below).
+  - Normal captain election and a planned captain transfer (`splunk transfer shcluster-captain`) on a 10.6.2.5 search
+    head cluster with a deployer and three peers (0.16.1, 29 Nov 2026, D-089). An unplanned captain failure and degraded
+    cluster states were not tested (see the next item).
+- **Not done: a human security review.** Issue #32 ("Human review of the security paths before 1.0") is open. Nobody has
+  reviewed the security paths as a person would for a release, and the app must not be described as reviewed. Its
+  checklist items, for example refusal audit limits (#46), are open with it.
+- **Accepted risk, not fixed: the background-job leader gate fails open.** When the SHC membership endpoint returns
+  503, 404 or 400, or cannot be reached, `_leader()` treats the member as standalone and runs the jobs. When captain
+  information cannot be read, the result is "unknown", and unknown runs too. Every worker skips only on an explicit
+  "not captain". The KV Store has no atomic job claim, so on a degraded cluster the same job can run on more than one
+  member. Draft N-16 in [ISSUES_PENDING.md](ISSUES_PENDING.md) holds the evidence, the proposed fail-closed policy and the
+  acceptance tests. This is a known limit of the current release; it is not a fix. The leader gate is in
+  `sunavigator/bin/ucm_sync_worker.py` and `PlatformProbe` in `platform/capabilities.py`.
+- **System token.** D-096 (0.17.1) lists every use of the splunkd system token. It is wider than D-011 once said. The
+  list is in "The system token: every use (D-096)" below. Narrowing it is a separate decision, open in
+  [HANDOVER.md](HANDOVER.md) section 18.
+- **Legal and licence questions** (ESCU, Splunk Security Essentials, Sigma attribution, ownership) are open and are
+  listed in [LEGAL_COMPLIANCE_ANALYSIS.md](LEGAL_COMPLIANCE_ANALYSIS.md) section 6. This document makes no legal
+  statement.
 
 ## Trust boundaries
 
