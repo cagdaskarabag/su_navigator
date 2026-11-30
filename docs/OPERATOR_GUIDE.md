@@ -1823,6 +1823,14 @@ disabled.
 5. **Remove** on the same box deletes a macro SUNavigator created. It refuses when the definition or the arguments
    changed after creation, and says so. Nothing else is removed.
 
+**Sharing: global is the default.** The Sharing box in the preview starts at *global (all apps)*, in the page and in the
+server (`macros/service.py`, default `global`; the default was global from 0.17.0). A global macro is exported to every app
+(`export = system` in `macros.conf`), so a search in any app can expand it, and readiness reads a global macro as met. *App
+(SUNavigator only)* keeps the macro in SUNavigator's own app (`export = none`): only searches in that app can expand it, and
+readiness reads it as partial, because a search in another app cannot see it. The preview shows the choice before anything is
+written. An administrator should choose app-level unless other apps must use the same definition: global sharing puts one
+definition in every app. The default is not changed here; changing it is a code change that needs a decision record.
+
 Nothing is overwritten: a same-name macro in any app or sharing level is a conflict. Every create and removal is
 audited (`macro.created`, `macro.removed`); a refused request is audited as `refused.macros.create`. The setting
 `[macros] create_enabled = false` (§7) disables the Add macro buttons; removal of an existing macro is not switched off by
