@@ -279,6 +279,25 @@ class RoleReadingTest(unittest.TestCase):
         self.assertEqual(p.filters, ["host=a"])
         self.assertTrue(p.internal_access)
 
+    def test_auth_type_comes_from_the_user_record(self):
+        local = read_principal(FakeRoles({"u": {"roles": ["a"], "type": "Splunk"}}, {"a": role()}), "u")
+        self.assertFalse(local.external)
+        ldap = read_principal(FakeRoles({"u": {"roles": ["a"], "type": "LDAP"}}, {"a": role()}), "u")
+        self.assertTrue(ldap.external)
+        self.assertEqual(PrincipalAccess.from_dict(ldap.to_dict()).auth_type, "LDAP")
+        self.assertFalse(principal().external)
+
+    def test_external_roles_say_the_mapping_is_the_fix(self):
+        """D-094: for an LDAP or SAML owner the uncovered-index sentence points at the group mapping."""
+        ldap = principal(auth_type="LDAP", allowed=["main"], default=["main"])
+        out = check_access(ldap, scan_spl("index=winsec"), KNOWN)
+        self.assertEqual(out["code"], "index_not_accessible")
+        self.assertIn("roles come from LDAP group mapping", out["detail"])
+        self.assertNotIn("Grant the index to the role or", out["detail"])
+        local = check_access(principal(allowed=["main"], default=["main"]), scan_spl("index=winsec"), KNOWN)
+        self.assertIn("Grant the index to the role or the search will run blind.", local["detail"])
+        self.assertNotIn("group mapping", local["detail"])
+
     def test_disallowed_in_one_role_applies_to_the_allowed_of_another(self):
         t = FakeRoles({"u": {"roles": ["a", "b"]}},
                       {"a": role(own={"allowed": ["*", "_*"]}), "b": role(own={"disallowed": ["_internal"]})})

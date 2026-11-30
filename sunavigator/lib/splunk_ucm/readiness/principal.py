@@ -108,8 +108,10 @@ class PrincipalAccess:
     def __init__(self, owner: str = "", status: str = PRINCIPAL_OK, reason: str = "",
                  roles: Optional[List[str]] = None, allowed: Optional[List[str]] = None,
                  disallowed: Optional[List[str]] = None, default: Optional[List[str]] = None,
-                 filters: Optional[List[str]] = None, unreadable_roles: Optional[List[str]] = None):
+                 filters: Optional[List[str]] = None, unreadable_roles: Optional[List[str]] = None,
+                 auth_type: str = ""):
         self.owner = owner
+        self.auth_type = auth_type
         self.status = status
         self.reason = reason
         self.roles = roles or []
@@ -123,16 +125,21 @@ class PrincipalAccess:
     def readable(self) -> bool:
         return self.status == PRINCIPAL_OK
 
+    @property
+    def external(self) -> bool:
+        """Roles come from an external provider (LDAP, SAML, ...) through group mapping (D-094)."""
+        return self.auth_type.strip().lower() not in ("", "splunk")
+
     def to_dict(self) -> Dict[str, Any]:
         return {"owner": self.owner, "status": self.status, "reason": self.reason, "roles": self.roles,
                 "allowed": self.allowed, "disallowed": self.disallowed, "default": self.default,
-                "filters": self.filters, "unreadable_roles": self.unreadable_roles}
+                "filters": self.filters, "unreadable_roles": self.unreadable_roles, "auth_type": self.auth_type}
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "PrincipalAccess":
         return cls(**{k: data.get(k) for k in (
             "owner", "status", "reason", "roles", "allowed", "disallowed", "default", "filters",
-            "unreadable_roles") if data.get(k) is not None})
+            "unreadable_roles", "auth_type") if data.get(k) is not None})
 
     def covers(self, name: str) -> Tuple[bool, str]:
         """Whether the account can search index ``name``, and why not."""
@@ -170,7 +177,8 @@ class PrincipalAccess:
                 "internal_access": self.internal_access if self.readable else None,
                 "all_indexes_access": ("*" in self.allowed) if self.readable else None,
                 "has_filter": bool(self.filters), "has_disallowed": bool(self.disallowed),
-                "default_indexes": len(self.default), "unreadable_roles": list(self.unreadable_roles)}
+                "default_indexes": len(self.default), "unreadable_roles": list(self.unreadable_roles),
+                "auth_type": self.auth_type}
 
 
 def _get(transport: SplunkdTransport, path: str) -> Tuple[int, Dict[str, Any]]:
@@ -205,6 +213,7 @@ def read_principal(transport: Optional[SplunkdTransport], owner: str) -> Princip
             return PrincipalAccess(owner, PRINCIPAL_UNREADABLE,
                                    "splunkd refused to read the user (HTTP %d)" % status)
         roles = _split_names(user.get("roles"))
+        auth_type = _text(user.get("type"))
         merged: Dict[str, List[str]] = {"allowed": [], "disallowed": [], "default": []}
         filters: List[str] = []
         unreadable: List[str] = []
@@ -228,9 +237,9 @@ def read_principal(transport: Optional[SplunkdTransport], owner: str) -> Princip
     if unreadable:
         return PrincipalAccess(owner, PRINCIPAL_UNREADABLE,
                                "splunkd refused to read role(s): %s" % ", ".join(unreadable), roles,
-                               unreadable_roles=unreadable)
+                               unreadable_roles=unreadable, auth_type=auth_type)
     return PrincipalAccess(owner, PRINCIPAL_OK, "", roles, merged["allowed"], merged["disallowed"],
-                           merged["default"], filters)
+                           merged["default"], filters, auth_type=auth_type)
 
 
 # -- SPL side ------------------------------------------------------------------
@@ -382,10 +391,12 @@ def check_access(principal: Optional[PrincipalAccess], scan: Optional[Dict[str, 
         status = PARTIAL if covered else NOT_MET
         head = ("%s can search some of the indexes this search reads, but not %s" if covered
                 else "%s cannot search %s") % (_who(principal), names)
+        fix = (" The roles come from %s group mapping, so grant the index to the role in Splunk's role mapping "
+               "or the directory group, not in the role itself." % principal.auth_type) if principal.external \
+            else " Grant the index to the role or the search will run blind."
         return _result(status, "index_not_accessible",
                        "%s (%s; roles: %s). A scheduled run would return no events from them and still report "
-                       "success. Grant the index to the role or the search will run blind.%s"
-                       % (head, why, roles, warning), rows)
+                       "success.%s%s" % (head, why, roles, fix, warning), rows)
     if reasons:
         return _result(UNVERIFIED, reasons[0], "Index access could not be fully verified: %s.%s"
                        % (_reasons_text(reasons), warning), rows)

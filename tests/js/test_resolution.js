@@ -82,7 +82,7 @@ var tests = {
         assert.ok(/What to check/.test(v.root.textContent), "the hint stays");
     },
     "hints are specific to the type and fall back to a general one": function () {
-        assert.ok(/ucm_scheduler role access/.test(open(withRequirement("index", "x", "not_met", "index_unavailable")).root.textContent));
+        assert.ok(/Give its role access to it; for a role from LDAP or SAML, change the group mapping/.test(open(withRequirement("index", "x", "not_met", "index_unavailable")).root.textContent));
         assert.ok(/Splunk Common Information Model add-on/.test(open(withRequirement("cim_model", "Web", "not_met", "model_missing")).root.textContent));
         assert.ok(/Not found by discovery/.test(open(withRequirement("lookup", "x", "not_met", "not_found")).root.textContent));
     }

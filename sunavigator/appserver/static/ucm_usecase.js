@@ -278,7 +278,7 @@ function ucmViewMain($, ucm) {
         },
         index: {
             not_found: "The index is not defined on this instance. Create it, or map this requirement to the index your data uses.",
-            index_unavailable: "The scheduled account cannot read this index. Give the ucm_scheduler role access to it.",
+            index_unavailable: "The scheduled account cannot read this index. Give its role access to it; for a role from LDAP or SAML, change the group mapping instead.",
             index_empty: "The index exists but holds no events in the discovery window. Check ingestion into it."
         },
         cim_model: {
