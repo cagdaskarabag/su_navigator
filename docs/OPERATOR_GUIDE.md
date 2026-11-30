@@ -1,13 +1,13 @@
-# SUNavigator 0.16.0 — operator guide
+# SUNavigator 0.16.1 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.16.0**. It is written for a single Splunk Enterprise instance
-(search head + indexer on one host), including a local macOS install. Search
-head clusters with a deployer, Splunk Cloud and Splunk Enterprise Security are **not** validated and not planned
-(no lab; D-078).
+0.16.1**. It is written for a single Splunk Enterprise instance
+(search head + indexer on one host), including a local macOS install, and says where a search head cluster with a
+deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0, D-089).
+Splunk Cloud is **not** validated and not planned (no lab; D-078).
 
 Related documents (design, not how-to):
 
@@ -28,6 +28,27 @@ Related documents (design, not how-to):
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.16.1
+
+0.16.1 is the release validated on a search head cluster (D-089): Splunk 10.6.2.5, three members with a deployer, three
+indexer peers (replication factor 3, search factor 2), Enterprise Security 8.8.0 and ESCU 6.11.1. No migration and no
+new setting. It fixes five defects the lab showed:
+
+- **Discovery lists indexes that exist only on the indexer peers.** A search head's own index list does not include
+  them; discovery now also reads `| rest /services/data/indexes splunk_server=*` (§3.7). Run discovery once after the
+  upgrade.
+- **Deployment health on a search head cluster.** The captain's `delegated_remote` scheduler lines no longer count as
+  runs; before, a healthy search could show as unhealthy. The generated "Scheduler runs" panel is fixed the same way;
+  regenerate generated dashboards to pick it up.
+- **Sigma Windows searches match the stock add-ons.** They select `sourcetype="XmlWinEventLog"
+  source="XmlWinEventLog:<channel>"` instead of the per-channel sourcetype, which the Windows and Sysmon add-ons rename
+  at search time. Run a Sigma sync once after the upgrade: the normalizer version changed, so imported Sigma records
+  are rewritten.
+- **Content source panel.** Sigma shows its own description and pin hint, not ESCU's.
+- **Control tests** name the cause when the test index is missing on the search head (§3.7).
+
+The ES hand-off reports its Content Management link as verified on ES 8.8.x (§5.2b).
 
 ### 0.16.0
 
@@ -543,7 +564,7 @@ populated value; until then they read "populated: unverified (predates the check
 - **Not validated:** everything that depends on ES being installed (the ES wording, the link,
   the warning with ES) was tested only with mocked app lists; the lab has ESCU and no ES.
   The Content Management link is built from the app id and its path varies by ES version
-  (not planned; D-078).
+  (not planned; D-078). Validated later on ES 8.8.0, in 0.16.1 (D-089).
 - **Housekeeping.** The live macro-probe test removes its lookup. Reindex is still
   synchronous (issue draft in `docs/ISSUES_PENDING.md`). The build number is 13.
 
@@ -912,7 +933,8 @@ them (0.9.5, D-072); the default alert mode only writes to Splunk's Triggered Al
 **Not in 0.13.0:** PDF export of coverage, a bundled regulation-control
 catalogue, SHC validation with a deployer and indexer peers, Splunk Cloud
 vetting submission, and any Enterprise Security output mode (all three dropped for lack of a lab, D-078;
-0.9.1 only reads ES and ESCU state and hands off, §5.2b).
+0.9.1 only reads ES and ESCU state and hands off, §5.2b). The search head cluster and the ES 8.8 hand-off were
+validated later, in 0.16.1 (D-089, §3.7).
 
 ---
 
@@ -940,7 +962,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.16.0.tar.gz
+# writes dist/sunavigator-0.16.1.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -958,11 +980,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.16.0.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.16.1.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.16.0.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.16.1.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -1049,6 +1071,53 @@ curl -k -u "$SPLUNK_USER:$SPLUNK_PASSWORD" \
 
 Paste the token on stdin (or put it in a file and use `password@/path`). Do
 not put the token on the process argument list.
+
+### 3.7 Search head cluster with a deployer (D-089)
+
+Validated in 0.16.1 on Splunk Enterprise 10.6.2.5: three search head cluster members with a deployer, a three-peer
+indexer cluster (replication factor 3, search factor 2), Enterprise Security 8.8.0 and ESCU 6.11.1. Install the app
+on the search head cluster only; the indexer peers do not need it.
+
+1. On the deployer, unpack the package into `$SPLUNK_HOME/etc/shcluster/apps/` so that the app is
+   `etc/shcluster/apps/sunavigator`. Do not copy a `local/` folder or any file with secrets.
+2. Push the bundle to one member: `splunk apply shcluster-bundle -target https://<member>:8089` (let the command
+   ask for the password). On the lab an update push restarted only the member named in `-target`, and a push that
+   removed an app restarted every member in turn. Wait until `splunk show shcluster-status` lists every member
+   as `Up` with the new version.
+3. **After the first install, run a rolling restart** from the captain (`splunk rolling-restart shcluster-members`).
+   The app's `server.conf` adds `conf_replication_include.ucm = true` so that `ucm.conf` (the settings saved on
+   Administration) replicates. A deployer push does not activate that setting on members that are already running
+   (Splunk 10.6.2.5), so until the restart a setting saved on one member stays on that member. Instead of the
+   restart you can `POST /servicesNS/nobody/sunavigator/replication/configuration/whitelist-reload` on every member.
+4. Check the KV Store on every member (§3.5). After a restart the lab's members reported `ready` only after about
+   eight minutes; Administration shows `kvstore/status: unavailable` until then and recovers without action.
+5. Create the scheduler account and set `[deployment] scheduled_owner` (§3.5a) on any member; users, roles and
+   `ucm.conf` replicate (after step 3).
+6. Splunk Web caches the app's JavaScript under a path that contains the app's build number
+   (`/static/@<splunk build>-<app build>/app/sunavigator/...`). Released packages always carry a new build number.
+   If you reinstall a package with the same build number (a rebuilt test package, for example), open
+   `http://<member>:8000/en-US/_bump` on every member and press the button, or the pages keep running the old
+   scripts. On the lab a reinstalled build kept showing ESCU's description for Sigma until the bump.
+
+How the app behaves on the cluster:
+
+- **Jobs run on the captain only** (sync, discovery, readiness, coverage, control tests). A job queued on any member
+  runs once, on the captain. After `splunk transfer shcluster-captain` the new captain takes over the queue; no job
+  ran twice on the lab.
+- **Discovery lists the captain's apps.** Install add-ons through the deployer so every member has the same apps. An
+  app installed on one member only (through Splunk Web or REST) is not replicated, and discovery does not see it
+  unless that member is the captain.
+- **Discovery lists the indexer peers' indexes** (0.16.1). The search head's `/services/data/indexes` lists only
+  its own indexes; discovery also reads `| rest /services/data/indexes splunk_server=*` and merges the answers by
+  name. Event counts are summed over the servers that answer; on the lab (replication factor 3) the sum matched
+  `| tstats count` for the index exactly (1,156,713 events in `ex_windows`). `totals.peer_indexes` on the discovery job
+  says how many servers answered and how many indexes were found only on peers.
+- **Control tests** write to a test index through the search head's event receiver, which checks the search
+  head's own index definitions even when it forwards everything to the indexers. Define the test index on the
+  search heads as well as on the indexer peers (cluster manager bundle), or the receiver answers
+  `supplied index ... missing`.
+- **Discovery takes longer with ES.** With ES's 43 data models and about 3,200 saved searches, a discovery run
+  took four to five minutes on the lab; the populated check stays within its bounds (D-067).
 
 ---
 
@@ -1364,8 +1433,8 @@ scheduled saved searches (§6.6). What 0.9.1 adds is a **read**:
   range and whether it has notable and risk actions. It never shows the search text from the
   ESCU app. If the installed ESCU version has no such search (renamed or removed), the box says so.
 - **What to do.** With ES installed: enable the detection in ES Content Management (link in
-  the box; the path is built from the app id and varies by ES version, so it is not
-  verified; in ES 8 the menu is Security content, then Content management). Without ES: the
+  the box: the `ess_content_management` view of the ES app, in the menu under Security content, then Content
+  management; verified on ES 8.8, other ES releases are shown as unverified). Without ES: the
   shipped search is a disabled stanza that nothing manages, and SUN can deploy an independent
   copy. The box never says that a SUN copy is an ES detection.
 - **Parallel copies.** If ESCU's search is enabled, or ES is installed, deploying from SUN
@@ -1375,9 +1444,10 @@ scheduled saved searches (§6.6). What 0.9.1 adds is a **read**:
 
 **Validation status.** Checked on a lab with ESCU 6.11.1 and no ES: ESCU detection and version,
 the real shipped state, schedule and actions, the stanza-not-found case, and the viewer's
-view. **Everything with ES installed was tested only with mocked responses and is
-unvalidated** (no ES lab): the ES version strings, the ES wording, the link, the warning with
-ES. No ES validation is planned (D-078).
+view. Checked on a search head cluster with **ES 8.8.0** and ESCU 6.11.1 (D-089): ES detection and version, the
+`enable_in_es` wording, the link to an existing Content Management view, the parallel-copy warning and the draft
+record. ESCU 6.11.1 ships all 2,271 of its saved searches disabled. Not checked live: a detection enabled in ES (the
+validation did not change ES configuration); that branch is covered by unit tests.
 
 ### 5.3 Scheduled sync
 
@@ -2127,7 +2197,7 @@ app. Do the steps in this order:
    $SPLUNK_HOME/bin/splunk restart
    ```
 
-4. **Install SUNavigator 0.16.0** as in §3.2. The first install omits
+4. **Install SUNavigator 0.16.1** as in §3.2. The first install omits
    `-update`, because `sunavigator` is a new app ID.
 5. **Re-create the GitHub token** if you use one (§3.6). It must be stored in
    realm `sunavigator`. The 0.7.0 token in realm `splunk_use_case_manager` is
@@ -2282,7 +2352,7 @@ tail -50 "$SPLUNK_HOME/var/log/splunk/sunavigator.log"
 ```
 
 On a search head cluster only the captain runs jobs (validated on a local
-three-member cluster, D-055; deployer and indexer peers are not validated and not planned, D-078). On a single
+three-member cluster, D-055, and on a three-member cluster with a deployer and indexer peers, D-089, §3.7). On a single
 instance `standalone = 1` is expected.
 
 ### 9.4 Provider could not be reached
@@ -2508,7 +2578,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.16.0)
+## 12. Known limitations (0.16.1)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -2516,22 +2586,23 @@ by design.
 
 **Platform validation**
 
-- Search head clustering was validated on a local three-member cluster without a
-  deployer and without indexer peers (D-055). Deployer, peers and rolling restarts
-  are untested, and no further validation is planned: there is no lab (D-078, issue #2 dropped). Earlier builds ran
-  captain-only jobs on every member (fixed, D-055); upgrade if you run an SHC.
+- Search head clustering is validated on Splunk 10.6.2.5 with three members, a deployer and a three-peer indexer
+  cluster (D-089, issue #2): deployer install, captain-only jobs and captain transfer, KV data across members,
+  rolling restarts, peer indexes. After the first deployer install a rolling restart is needed before `ucm.conf`
+  replicates (§3.7). Other Splunk versions with a cluster, and roles mapped from LDAP or SAML, were not tested.
+  Earlier builds ran captain-only jobs on every member (fixed, D-055), and before 0.16.1 discovery missed indexes
+  defined only on the peers and deployment health counted the captain's delegation lines (D-089).
 - Splunk Cloud is unvalidated (managed `limits.conf`, no file access, vetting) and not planned: no lab
   (D-078, issue #3 dropped).
 - Splunk Enterprise Security 8 output (findings or risk instead of Triggered Alerts)
   is not implemented and not planned (D-078, issues #4 and #27 dropped). ESCU is supported as a content source
   (§5.2a). Since 0.9.1 the app reads whether ES and ESCU are installed and the state of ESCU's
-  shipped search, and hands off to ES Content Management (§5.2b). **Everything with ES
-  installed is unvalidated**: it was tested with mocked responses only. SUN deploys ESCU
-  detections as plain scheduled searches, never as ES correlation searches, and a SUN copy
-  can run next to an enabled ESCU or ES copy (the Deployment panel warns). Validating the
-  ES-present behaviour is not planned (D-078).
+  shipped search, and hands off to ES Content Management (§5.2b). That hand-off was validated on ES 8.8.0 with ESCU
+  6.11.1 (D-089, N-11); other ES releases are shown as unverified, and a detection enabled in ES was not checked live.
+  SUN deploys ESCU detections as plain scheduled searches, never as ES correlation searches, and a SUN copy
+  can run next to an enabled ESCU or ES copy (the Deployment panel warns).
 
-**Sigma (0.16.0, D-088)**
+**Sigma (0.16.0, D-088; profiles corrected in 0.16.1, D-089)**
 
 - A Sigma translation is checked on the lab against Sigma's own regression events for the log sources that have a
   profile (`tools/sigma_regression.py`); that covers part of the Core pack, not every rule. Rules with a `timeframe`,
@@ -2578,8 +2649,8 @@ by design.
   not evaluate search filters (`srchFilter`), time-window limits or quotas, and it
   cannot see inside macros, data models, tags, event types, `index=*`, `map`,
   `savedsearch` or `loadjob`; those are reported as not verified, never as met. A role
-  change does not mark stored assessments stale: press **Assess**. Reading roles on an
-  SHC or on Splunk Cloud has not been validated and is not planned (D-078; #17 is open, #18 dropped).
+  change does not mark stored assessments stale: press **Assess**. Role reads were validated on a search head cluster
+  with local roles (D-089, N-02); roles mapped from LDAP or SAML and Splunk Cloud were not tested (#17 is open).
 - Discovery scans internal indexes only with `[discovery] include_internal = true`
   (§6.4); until then requirements on internal indexes stay `unverified` (#19).
 - Recommended next (D-060) is an ordering heuristic with starting weights that are
@@ -2660,7 +2731,7 @@ by design.
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.16.0.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.16.1.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**

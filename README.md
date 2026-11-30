@@ -1,16 +1,16 @@
 # SUNavigator
 
-> **Beta.** SUNavigator 0.16.0 is prepared for public testing. It is validated on Splunk Enterprise 10.2.9 and was walked through on 10.4.3 (see the [User Guide](docs/USER_GUIDE.md)). Expect rough edges: the known issues are listed in [FEATURE_STATUS.md](docs/FEATURE_STATUS.md), the open work in [ROADMAP.md](docs/ROADMAP.md). Send feedback with the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).
+> **Beta.** SUNavigator 0.16.1 is prepared for public testing. It is validated on Splunk Enterprise 10.2.9 (single instance) and on Splunk Enterprise 10.6.2.5 (search head cluster with a deployer, indexer cluster, Enterprise Security 8.8.0), and was walked through on 10.4.3 (see the [User Guide](docs/USER_GUIDE.md)). Expect rough edges: the known issues are listed in [FEATURE_STATUS.md](docs/FEATURE_STATUS.md), the open work in [ROADMAP.md](docs/ROADMAP.md). Send feedback with the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).
 >
 > SUNavigator is an aid for your own review. Its readiness and coverage results are not an audit and not a CMMC status determination. See the [Trademark notice](#trademark-notice) and [Licence](#licence-and-third-party-attributions).
 
 [![Version](https://img.shields.io/badge/version-0.16.x-blue.svg)](docs/OPERATOR_GUIDE.md#what-changed-in-09x-to-016)
-[![Splunk Compatibility](https://img.shields.io/badge/splunk-Enterprise%2010.x%20%7C%20Cloud%2C%20SHC%2C%20ES%3A%20not%20validated-orange.svg)](docs/OPERATOR_GUIDE.md#2-requirements)
+[![Splunk Compatibility](https://img.shields.io/badge/splunk-Enterprise%2010.x%2C%20SHC%2C%20ES%208.8%20%7C%20Cloud%3A%20not%20validated-orange.svg)](docs/OPERATOR_GUIDE.md#2-requirements)
 [![Python Support](https://img.shields.io/badge/python-3.9%20%7C%203.13-brightgreen.svg)](docs/DECISIONS.md#d-005-stdlib-only-python-compatible-with-39313)
-[![Tests](https://img.shields.io/badge/unit%20tests-1181%20passed-success.svg)](tests/)
+[![Tests](https://img.shields.io/badge/unit%20tests-1194%20passed-success.svg)](tests/)
 [![AppInspect](https://img.shields.io/badge/Splunk%20AppInspect-Clean-brightgreen.svg)](docs/DECISIONS.md#d-019-packaging-constraints-from-appinspect)
 
-**SUNavigator** is a native Splunk application for Splunk Enterprise (the package passes AppInspect, but nothing runs on Splunk Cloud, on a search head cluster with a deployer, or with Splunk Enterprise Security installed; see [Support statement](#support-statement)) that bridges the gap between external security detection catalogues and live production environments. It empowers SOC and detection engineering teams to **discover**, **assess**, **backlog**, **validate**, and **safely deploy** monitoring use cases with built-in four-eyes governance.
+**SUNavigator** is a native Splunk application for Splunk Enterprise (the package passes AppInspect; it is validated on a single instance and on a search head cluster with a deployer and Enterprise Security 8.8, not on Splunk Cloud; see [Support statement](#support-statement)) that bridges the gap between external security detection catalogues and live production environments. It empowers SOC and detection engineering teams to **discover**, **assess**, **backlog**, **validate**, and **safely deploy** monitoring use cases with built-in four-eyes governance.
 
 Content is ingested from pluggable detection providers, with out-of-the-box support for the [Fenre monitoring use-case catalogue](https://github.com/fenre/splunk-monitoring-use-cases) since 0.15.0 for Splunk's ESCU detections ([splunk/security_content](https://github.com/splunk/security_content) release packages) and, since 0.16.0, for [Sigma](https://github.com/SigmaHQ/sigma) rules (release packs, translated to SPL by the app; Detection Rule License 1.1). Administration has a **Content source** drop-down to choose between them.
 
@@ -120,7 +120,7 @@ SUNavigator follows strict enterprise architectural constraints documented in [d
 
 ### Prerequisites
 
-- **Splunk Enterprise 10.2+** or **10.4+**, single instance. Other topologies are not validated; see the [Support statement](#support-statement).
+- **Splunk Enterprise 10.2+**, single instance, or a search head cluster with a deployer (validated on 10.6.2.5, [Operator Guide §3.7](docs/OPERATOR_GUIDE.md#37-search-head-cluster-with-a-deployer-d-089)). Splunk Cloud is not validated; see the [Support statement](#support-statement).
 - **KV Store status**: `ready` (`$SPLUNK_HOME/bin/splunk show kvstore-status`).
   - *macOS Note*: If KV Store is stuck on `starting` with `CSSMERR_TP_CERT_SUSPENDED`, add `[kvstore] ocspValidation = false` to `server.conf` (see [Operator Guide §9.2](docs/OPERATOR_GUIDE.md#92-administration-kvstorestatus-unavailable--kv-get-failed)).
 
@@ -132,7 +132,7 @@ Package the production `.tar.gz` bundle from this repository:
 git clone https://github.com/cagdaskarabag/su_navigator.git
 cd su_navigator
 ./tools/package.sh
-# Output: dist/sunavigator-0.16.0.tar.gz
+# Output: dist/sunavigator-0.16.1.tar.gz
 ```
 
 ### CLI Installation (Recommended)
@@ -140,7 +140,7 @@ cd su_navigator
 Splunk Web's UI upload times out on packages over standard browser HTTP limits. Install via the Splunk CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app dist/sunavigator-0.16.0.tar.gz \
+$SPLUNK_HOME/bin/splunk install app dist/sunavigator-0.16.1.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -231,18 +231,23 @@ SUNavigator implements a safe, four-eyes deployment state machine:
 
 ## Support statement
 
-SUNavigator is built and validated on **Splunk Enterprise 10.2.9, single instance** (lab results in
-[Implementation Plan](docs/IMPLEMENTATION_PLAN.md#validation-status-keep-current)). Three platforms are **not
-validated and not planned**, because there is no lab environment for them (D-078):
+SUNavigator is validated on two labs (lab results in
+[Implementation Plan](docs/IMPLEMENTATION_PLAN.md#validation-status-keep-current) and `docs/DECISIONS.md` D-089):
+
+- **Splunk Enterprise 10.2.9, single instance.**
+- **Splunk Enterprise 10.6.2.5, search head cluster** (three members and a deployer) with a three-peer indexer
+  cluster (replication factor 3, search factor 2), Enterprise Security 8.8.0 and ESCU 6.11.1 (0.16.1, D-089). Install
+  steps that differ from a single instance are in [Operator Guide §3.7](docs/OPERATOR_GUIDE.md#37-search-head-cluster-with-a-deployer-d-089).
+
+Not validated:
 
 - **Splunk Cloud.** The package passes AppInspect with the `cloud` tag, but nothing has been run on a Cloud stack
-  and the vetting submission has not been made.
-- **A search head cluster with a deployer and indexer peers.** A local three-member cluster without a deployer
-  was tested earlier (D-055); the deployer, indexer peers and rolling restarts were not.
-- **Splunk Enterprise Security 8.** SUNavigator has no ES output mode (findings, notable events, risk), and
-  its hand-off to ES and ESCU was tested against mocked responses only. ESCU as a content source is supported.
+  and the vetting submission has not been made (no lab, D-078).
+- **Enterprise Security output.** SUNavigator has no ES output mode (findings, notable events, risk); with ES
+  installed it reads ES and ESCU state and hands off to ES Content Management. That hand-off was checked on ES 8.8.0;
+  other ES releases are reported as unverified. ESCU as a content source is supported.
 
-If you run SUNavigator on one of these, treat it as untested and check the results yourself.
+If you run SUNavigator on Splunk Cloud, treat it as untested and check the results yourself.
 
 ---
 
@@ -280,7 +285,7 @@ su_navigator/
 │   └── appserver/static/         # Simple XML JS modules and styles
 ├── tools/                        # Development, packaging, and bundle CLI tools
 ├── tests/                        # Automated test suites
-│   ├── unit/                     # 1181 mocked unit tests (runs without Splunk)
+│   ├── unit/                     # 1194 mocked unit tests (runs without Splunk)
 │   ├── js/                       # Node tests of the browser modules (run by the unit suite when Node is present)
 │   ├── fixtures/readiness/       # Readiness regression corpus and its baseline
 │   └── live/                     # Integration tests against live Splunk instances
@@ -307,7 +312,7 @@ in the same change.
 
 The Node tests of the browser modules (`tests/js/`, no dependencies; they use a small fake DOM that throws on `innerHTML`) run inside the unit suite when `node` is on the path, and a static test fails the build if any view script uses `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` or `eval`. Run one directly with `node tests/js/test_handoff.js`. They are not browser tests; Splunk Web itself is checked by hand on the lab (issue #15).
 
-To run live integration tests against a test Splunk Enterprise instance (the ESCU-only tests need the ES Content Update app on that instance and skip without it; nothing covers an instance with Enterprise Security):
+To run live integration tests against a test Splunk Enterprise instance (the ESCU tests need the ES Content Update app on that instance and skip without it; with Enterprise Security installed they also check the ES hand-off. On a search head cluster run them against the captain and against another member; discovery with ES can take five minutes, `UCM_LIVE_DISCOVERY_TIMEOUT` sets the wait):
 
 ```bash
 UCM_LIVE_SPLUNK=1 \

@@ -1,8 +1,9 @@
-# SUNavigator 0.12.1: feature status
+# SUNavigator 0.16.1: feature status
 
-**Beta.** Version 0.12.1, build 26. The last tagged release is [v0.11.0](https://github.com/cagdaskarabag/su_navigator/releases/tag/v0.11.0); 0.11.1, 0.12.0 and 0.12.1 are tagged after the live suite has run on Splunk 10.4.x (issue #42). The open work is in [ROADMAP.md](ROADMAP.md).
-Validated on Splunk Enterprise 10.2.9, single instance. Splunk Cloud, search head clusters with a deployer, and
-Splunk Enterprise Security 8 are **not validated and not planned** (D-078).
+**Beta.** Version 0.16.1, build 30. Tagging is the maintainer's. The open work is in [ROADMAP.md](ROADMAP.md).
+Validated on Splunk Enterprise 10.2.9, single instance, and on **Splunk Enterprise 10.6.2.5 with a three-member search
+head cluster and a deployer, a three-peer indexer cluster (replication factor 3, search factor 2) and Enterprise
+Security 8.8.0** with ESCU 6.11.1 (0.16.1, D-089). Splunk Cloud is **not validated and not planned** (D-078).
 
 A full walkthrough of every page, by role, was also run on Splunk Enterprise 10.4.3 (macOS, arm64) and is written up in
 [USER_GUIDE.md](USER_GUIDE.md). It worked, with the small defects below. The live test suite has not been run on 10.4.x (issue #42).
@@ -19,7 +20,7 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Area | What works | Reference |
 |---|---|---|
 | Content | Content-source drop-down; sync of the Fenre catalogue from GitHub (pinned ref); sync of Splunk ESCU from the GitHub release package (digest checked, pin = release tag, 0.15.0); offline bundle import, ESCU bundle import | §5 |
-| Content: Sigma | Sigma release packs from GitHub (digest checked, pin = release tag `r<date>`, packs Core, Core+, Core++, All, Emerging threats; 0.16.0); in-app translation of Sigma detections to SPL; about 20 log-source profiles (Sysmon, Windows Security 4688, PowerShell, Windows logs, AWS CloudTrail, Okta); author, licence and link kept in the record and in every translated search | §5.2a2, D-088 |
+| Content: Sigma | Sigma release packs from GitHub (digest checked, pin = release tag `r<date>`, packs Core, Core+, Core++, All, Emerging threats; 0.16.0); in-app translation of Sigma detections to SPL; about 20 log-source profiles (Sysmon, Windows Security 4688, PowerShell, Windows logs, AWS CloudTrail, Okta); author, licence and link kept in the record and in every translated search; Windows profiles select `sourcetype=XmlWinEventLog` with the channel in `source`, as the stock add-ons index it (0.16.1); Sigma's own regression events on the cluster lab: 442 of 450 cases pass, 8 without a profile | §5.2a2, D-088, D-089 |
 | Catalogue | Search, multi-select facets with counts, criticality, difficulty, MITRE, provider, wave, maturity, data source, quality flags, bookmarks, availability filter | D-059, D-066, D-074 |
 | Use-case page | Description, SPL, requirements, readiness card, MITRE and regulation mapping, provider and twin links | §6.2 |
 | SPL lint | Six rules, each shown wrong on Splunk 10.2.9; advice only, changes no gate | D-065, §6.2b |
@@ -38,6 +39,8 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Refused requests | Refused governance requests are recorded under rate limits; listed on Content administration | D-080 |
 | Dashboards | Domain dashboards and generated dashboards, create, regenerate, delete | §6.8 |
 | Roles | Viewer, analyst, content manager, deployment operator, scheduler, admin; denied actions return 403 | §4 |
+| Search head cluster | Splunk 10.6.2.5: three members and a deployer, three indexer peers (RF 3, SF 2), ES 8.8.0. Deployer install, jobs on the captain only (move after a captain transfer, no duplicates), KV data the same on every member, rolling restart without manual action, indexes on the peers listed by discovery, scheduler role reads, live suite on the captain and on another member | §3.7, D-089 |
+| ES 8.8 hand-off | ES 8.8.0 and ESCU 6.11.1 detected; the state of ESCU's shipped search is read; the Content Management link (`ess_content_management`) verified; parallel-copy warning shown | §5.2b, D-089 |
 | Packaging | AppInspect `cloud` tag: 0 errors, 0 failures (4 warnings) | D-019 |
 | Tests | 1074 unit tests and Node tests of the browser code; lab live suite 78 tests OK, 2 skipped | `docs/IMPLEMENTATION_PLAN.md` |
 
@@ -84,8 +87,7 @@ Found while writing the user guide. None changes data or exposes anything; all a
 | Item | Why | Reference |
 |---|---|---|
 | Splunk Cloud | No lab. Not validated and not planned | D-078, issue #3 (closed) |
-| Search head cluster with a deployer and indexer peers | No lab. Not validated and not planned | D-078, issue #2 (closed) |
-| Enterprise Security 8 output (findings, risk) | Not implemented; ES-installed behaviour is mocked only | D-078, issues #4, #27 (closed) |
+| Enterprise Security 8 output (findings, risk) | Not implemented. The read-only hand-off was validated on ES 8.8.0 (D-089); other ES releases are reported as unverified | D-078, D-089, issues #4, #27 (closed) |
 | CMMC conditional status | Not built: no status, no 180-day clock, no closeout record | D-079, D-080 |
 | CIM field reference and field-level checks | Needs `Splunk_SA_CIM` on a lab | issue #31 |
 | Add Macro button | Decided: a help section instead | D-072, issue #10 (closed) |

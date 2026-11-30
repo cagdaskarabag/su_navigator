@@ -2655,3 +2655,106 @@ as drift.
   environment; profiles are defaults. Tagging the release is the maintainer's.
 * **Tests.** `tests/unit/test_sigma_translate.py`, `test_sigma_package.py`, `test_sigma_release.py`;
   `tests/live/test_live_splunk.py::LiveRemoteSigmaTest`.
+
+## D-089 Search head cluster, indexer peers and ES 8.8 validated; five defects fixed
+*0.16.1.*
+
+* **Context.** Issues #2 (search head cluster with a deployer and indexer peers), #18 / N-02 (scheduler role reads)
+  and #4 / N-11 (ES hand-off) were dropped for lack of a lab (D-078). A lab now exists: Splunk Enterprise 10.6.2.5 on
+  EC2, a cluster manager (also the licence manager), three indexer peers (replication factor 3, search factor 2), a
+  deployer and three search head cluster members, Enterprise Security 8.8.0, ESCU 6.11.1, `Splunk_SA_CIM` and the
+  Windows, Sysmon, AWS and Okta add-ons. The search heads forward all data to the peers. Sample data came from the
+  `batch_data_eventgen` generator (`ex_*` indexes). Security Essentials is not installed and was not touched.
+* **Install.** The package goes on the deployer under `etc/shcluster/apps/sunavigator` (no `local/`) and is pushed
+  with `splunk apply shcluster-bundle`; the peers do not need it. Two platform findings: (1) a push that adds
+  `conf_replication_include.ucm` does not activate it on running members, so `ucm.conf` written on one member did not
+  reach the others until a rolling restart (or `replication/configuration/whitelist-reload` on every member); the
+  operator guide says to restart after the first install (§3.7). (2) An update push restarted only the member named
+  in `-target`; a push that removed an app restarted every member in turn. After a restart the KV Store reported
+  `ready` only after about eight minutes; the app showed it as unavailable and recovered without action.
+* **Defects found and fixed.**
+  1. *Discovery did not see the peers' indexes.* `/services/data/indexes` on a search head lists only its own
+     indexes. `SplunkInventory.list_indexes` now merges `| rest /services/data/indexes count=0 splunk_server=*` by
+     name (disabled only if disabled everywhere, counts summed, widest time range, `servers` counted) and reports
+     the merge in `totals.peer_indexes`; a failed peer listing keeps the local list and records the error. On the lab
+     discovery went from 45 to 60 indexes (15 found only on peers, 4 servers answered); for `ex_windows` the summed
+     count, 1,156,713, matched `| tstats count` exactly.
+  2. *Deployment health counted the captain's delegation lines.* On a cluster the captain logs `delegated_remote` and
+     `delegated_remote_completion` for every run it hands to a member; the member logs the run. The health search
+     counted all three, so a healthy search showed 3 runs and 2 "other", and was `unhealthy` whenever the captain's
+     line came last; a search that failed at dispatch showed 4 runs instead of 0. The health search and the
+     generated "Scheduler runs" panel now drop status values starting with `delegated_remote`; status-less dispatch
+     errors stay. Measured on the lab's scheduler log: 3/1/2 became 1/1/0 (runs/succeeded/other).
+  3. *Sigma's Windows searches could never match where the stock add-ons are installed.* `Splunk_TA_windows` and
+     `Splunk_TA_microsoft_sysmon` index every channel as sourcetype `XmlWinEventLog` with the channel in `source`, and
+     `rename` the old per-channel sourcetypes (`XmlWinEventLog:<channel>`) at search time. The 0.16.0 profiles selected
+     `sourcetype="XmlWinEventLog:<channel>"`, and readiness required that sourcetype. Profiles now select
+     `sourcetype="XmlWinEventLog" source="XmlWinEventLog:<channel>"`, as ESCU's own macros select by `source`. The
+     Sigma normalizer version moves to `sigma-1.1.0`, so the next sync rewrites imported records.
+  4. *Administration showed ESCU's description for Sigma.* With Sigma selected the source panel said the content was
+     the DA-ESS-ContentUpdate package, Splunk's, under Apache 2.0, and a refused Sigma pin was explained with an ESCU
+     tag. The text is now `PROVIDER_INFO.release_note` per provider and the refusal uses the provider's pin hint.
+  5. *Control tests: an unexplained HTTP 400.* The event receiver on a search head checks the search head's own
+     index definitions even when it forwards everything. The error now says to define the test index on the search
+     heads as well as on the peers.
+* **Search head cluster checks (issue #2).** KV data written through one member was read back identically on the
+  other two. A sync queued through sh3 ran once, on the captain sh1. After `splunk transfer shcluster-captain` the new
+  captain ran the worker and no job ran twice. A rolling restart from the captain CLI and a deployer-triggered
+  rolling restart both completed; the app came back on every member without manual action. The Content source
+  drop-down was checked in Splunk Web on a non-captain member with a headless browser (Playwright, Chromium): three
+  sources with their licences, a manifest from each, and after the fix for defect 4 each source's own description.
+  That last check first failed although the member served the fixed file: Splunk Web caches static files under a
+  path keyed by the app build, and the test package had been reinstalled with the same build number. After
+  `/en-US/_bump` on each member the page loaded the new script. Released packages always change the build; the
+  operator guide says what to do otherwise (§3.7).
+* **Scheduler role reads (N-02).** On every member a viewer gets 403 on `authentication/users/ucm_scheduler`
+  ("Insufficient permissions to list user") and 200 on `authorization/roles/<role>`; admin gets 200 on both, so the
+  owner read needs the system token, as on a single instance. A user created on one member could sign in on the
+  others within 20 seconds. `LiveSchedulerVisibilityTest` (system-token reads; `not_met`, then `met` after a role
+  change, then `not_met`) passed on the cluster. Roles were local to the cluster; LDAP or SAML mapping was not tested.
+* **ES 8.8 (N-11).** The app read ES as `SplunkEnterpriseSecuritySuite` 8.8.0 and ESCU as `DA-ESS-ContentUpdate`
+  6.11.1 with the system token. ESCU ships 2,271 saved searches, all disabled; 2,230 carry
+  `action.correlationsearch.enabled = 1`. ES Content Management is the view `ess_content_management`, in the menu
+  under Security content, then Content management. For ESCU use cases the card said `enable_in_es`, showed the shipped
+  stanza's state, schedule and actions, warned about a parallel copy, and linked to the view. `es_link.verified` is now
+  true for ES 8.8.x only. Not checked live: a detection enabled in ES, because enabling one changes ES configuration,
+  which this validation did not do; that branch stays covered by unit tests.
+* **Live suite.** `tests/live/test_live_splunk.py` (78 tests). Against the captain on the first 0.16.1 build: 68
+  passed, 5 failed, 7 skipped. The failures were defect 2 (`runs` `'2' != '0'`), the KV parity tests (MongoDB 7
+  stores a nested `$` key), the macro-policy probe left behind (D-083 timing) and the scheduled-run test reading the
+  captain's delegation line (`'delegated_remote' != 'success'`); each was reproduced alone before the fix. Against
+  the non-captain member sh2 on the final build: 70 passed, 1 failed, 7 skipped. The failure was the add-on probe
+  (`[] != ['Splunk_TA_nix']`; see Test changes); it now skips on a non-captain member. The rerun against the
+  captain of the six changed classes (`LiveApiTest`, `LiveKVStoreParityTest`, `LiveOneshotContractTest`,
+  `LiveScheduledRunTest`, `LiveSecurityContentTest`, `LiveDispatchHealthTest`): 31 tests, OK, 1 skipped (GitHub). The
+  scheduled run ran on sh3 as `ucm_scheduler` with status `success`. The 7 skips: five GitHub tests (run separately,
+  below), `LiveControlTestTest` (`Splunk_TA_windows` rewrites the fixture's sourcetype) and `LivePopulatedTest`
+  (`Splunk_SA_CIM` is installed).
+* **ESCU from GitHub.** `LiveRemoteEscuTest` against the captain: 4 tests, OK; GitHub did not rate-limit. Then a sync
+  of categories 1 to 7 through `POST /services/ucm/sync` (`provider` `escu`, latest release v6.11.1, SHA-256 checked)
+  ran in 7 seconds on the captain: 2,214 listed, 2,113 added, 0 updated, 101 unchanged (category 2, which the remote
+  test had just imported), 0 invalid, 3 withdrawn (fixture records left by the live tests in categories 1, 4 and 7),
+  0 categories failed. The repeat ran in 3 seconds: 2,214 unchanged, 0 added, updated, withdrawn or invalid. The
+  next discovery matched all 2,214 records to their shipped stanzas (3,211 saved searches listed). Four sampled
+  records (Kerberos, G Suite, WMI and AWS ECR detections) showed `enable_in_es`, the disabled shipped stanza with
+  its hourly schedule and its notable and risk actions, the parallel-copy warning and a verified link.
+* **Sigma regression.** `tools/sigma_regression.py` against sh3, Sigma `master` at `ddf1d4f`, throwaway index
+  `ucm_controltest`, `--props-app search --settle 120`. Before the profile fix: 0 pass, 442 fail (every Windows case
+  matched nothing: Sysmon 366, PowerShell 67, Defender 6, Security 2, Task Scheduler 1), 8 skipped. After it: 442
+  pass, 0 fail, 0 error, 8 skipped, the same as the single-instance baseline (D-087): the same 8 rules without a
+  profile, and 24 passes on cases without a `match_count`. No rule differs from the baseline. The tool reported
+  that `Splunk_TA_windows` defines the `XmlWinEventLog` stanza its temporary props shadow, and removed those props
+  on every member.
+* **Test changes.** Discovery polls up to `UCM_LIVE_DISCOVERY_TIMEOUT` (900 s); the bookmark test imports its own
+  records; the KV parity test accepts that Splunk 10.6.2.5 (MongoDB 7 or later) stores a nested `$` key that 10.2.9
+  refuses, as long as it round-trips (the app stores raw records as JSON text either way); the scheduled-run test
+  ignores the captain's delegation lines and reads only lines written after the enable; the macro-policy probe waits
+  for the parse-time write (D-083, still open) before deleting it, because on a member it landed after the parse
+  returned. The add-on probe test runs only against the captain: an app created through REST stays on the member
+  that created it (201 on sh2, 404 on sh1 and sh3), and discovery runs on the captain. `tools/sigma_regression.py` gains `--props-app` and `--settle` and sends Windows samples as the add-ons
+  index them.
+* **Kept.** No ES output mode (#4 stays a design question). Splunk Cloud stays unvalidated (D-078). Security
+  Essentials is not involved.
+* **Tests.** `tests/unit/test_discovery.py`, `test_frameworks.py`, `test_sigma_package.py`, `test_sigma_release.py`,
+  `test_sigma_regression_tool.py`, `test_security_content.py`, `test_controltest.py`; `tests/js/test_admin.js`,
+  `test_handoff.js`; `tests/live/test_live_splunk.py`.

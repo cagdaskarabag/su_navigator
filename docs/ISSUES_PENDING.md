@@ -1,5 +1,7 @@
 # Issues: what to close, what stays open, what to file
 
+*Update at 0.16.1 (2026-11-29, D-089): a lab exists after all (Splunk 10.6.2.5, three-member search head cluster with a deployer, three-peer indexer cluster RF 3 / SF 2, ES 8.8.0, ESCU 6.11.1). #2 is validated (deployer install, captain-only jobs and captain transfer, KV visibility, rolling restarts, peer indexes) and can be closed as completed once the owner has read D-089. N-02 / #18 is answered for the search head cluster (viewer 403 on the user read, system token succeeds); the Splunk Cloud half stays open with #3. N-11 / #27 is validated on ES 8.8.0 except for a detection enabled in ES, which was not enabled because the validation did not change ES configuration. #4 (ES output mode) stays a design question. Five defects were found and fixed in 0.16.1 (D-089). Nothing was posted to GitHub.*
+
 *Update at 0.9.5 (D-072): #10 is decided (macro help, no Add Macro button), #13 is decided (an empty model is partial), #20 stays documented in this repository and is not sent upstream, and #28 is built (email and webhook actions). Close #10, #13 and #28 after review; keep #20 as the record of the findings.*
 *Update at 0.9.6 (D-073): the optional security_content enrichment of the ESCU bundle, the event-level data check and the deprecated-upstream flag are built (Sprint 16). Also fixed: the field profile search was refused by the app's own search guard in 0.9.4 and 0.9.5 and never stored rates; run discovery once after upgrading.*
 *Update at 0.9.7 (D-074): graded coverage with gap lists, the data maturity facet, catalogue navigation and the matching of detections that already run in other apps (findings F-13 and F-14) are built (Sprint 17). Sprint 18 (0.9.8, D-075) is built: audit hash chain with verification, withdraw approval, optional second-person enable, expiring overrides, outcomes, pipeline counts and revision compare. Sprint 19 (0.9.9, D-076) is built: `ucm.framework/2` control catalogues for NIST 800-53, 800-171 and CSF 2.0 with unmapped controls visible. Sprint 20 (0.10.0, D-077) is built: assessed state with provenance, objective-level results, POA&M, evidence snapshots and the CMMC Level 2 score.*
@@ -245,9 +247,9 @@ Closing comment (if closing):
 
 | # | Title | Status at 0.9.1 | Next step |
 |---|---|---|---|
-| #2 | Validate SHC with a deployer and indexer peers | A local three-member cluster without deployer or peers was validated (D-055); captain-only jobs fixed. Deployer, peers and rolling restarts untested. | Needs an SHC lab with a deployer and indexers. Include scheduler-role reads (N-02). |
+| #2 | Validate SHC with a deployer and indexer peers | **Validated in 0.16.1 (D-089)** on Splunk 10.6.2.5: deployer install, captain-only jobs (one run, moved after a captain transfer), KV data the same on every member, rolling restarts recover without action, peer indexes listed by discovery (fixed), scheduler role reads (N-02), live suite on the captain and on another member. | Close as completed after review. The operator guide §3.7 has the install steps. |
 | #3 | Validate on Splunk Cloud | The package passes AppInspect with the cloud tags; runtime on a Cloud stack is unvalidated (managed `limits.conf`, no file access, vetting). | Needs a Cloud stack and the vetting submission. Include N-02. |
-| #4 | ES 8 findings/risk output mode | **Not built.** 0.9.1 adds a read-only hand-off instead (D-067): detect ES and ESCU, show the shipped stanza state, hand off to ES Content Management, warn about parallel copies. ES-installed behaviour is mocked-only. | Needs an ES 8 lab. First validate the hand-off (N-11), then design the output mode against a real ES. Post the decision note below. |
+| #4 | ES 8 findings/risk output mode | **Not built.** The read-only hand-off (D-067) was validated on ES 8.8.0 with ESCU 6.11.1 in 0.16.1 (D-089): detection, stanza state, Content Management link, parallel-copy warning. | Design the output mode against the ES 8.8 lab if the owner wants one; the hand-off stays the behaviour until then. |
 | #10 | Decide whether to offer macro assistance (Add Macro) | Unchanged: macros are listed by name; no write path. | Needs the owner's decision (option 0, 1 or 2 in the issue). |
 | #13 | Readiness treats an installed CIM data model as met without checking it is populated | **Partly done in 0.9.1 (D-067).** Discovery checks each selected model with `tstats count from datamodel=<m> where earliest=-24h` and stores `populated: yes/no/unverified`; it is shown as a separate chip, in the readiness explanation and in the recommendation reasons. Scores and `met` are unchanged. Setting `[discovery] populated_check`. The lab has no CIM add-on, so only temporary models were checked live. | Needs the owner's decision on scoring (should `no` ever lower a score?); then field presence and acceleration-freshness checks. The issue's first acceptance criterion (installed-only becomes partial) was deliberately not done. Post the status comment below. |
 | #14 | Catalogue and scans silently bounded (see §1) | Catalogue part done. | Close and file N-08, or keep open. |
@@ -377,6 +379,12 @@ repository has no labels today; the "Labels" line is a suggestion.
 > - [ ] The results on an SHC (with a deployer) and on a Cloud stack are recorded in `docs/DECISIONS.md`.
 > - [ ] The requirement text names the real reason when the read is restricted.
 > - [ ] Operator guide §12 states what was validated.
+
+**Result on a search head cluster (0.16.1, D-089).** Splunk 10.6.2.5, three members with a deployer, local roles. On
+every member a viewer gets 403 on `authentication/users/<owner>` and 200 on `authorization/roles/<role>`; the system
+token reads both, so the owner's roles are resolved and the requirement is `met` or `not_met`, not `unverified`.
+`LiveSchedulerVisibilityTest` passed on the cluster. Roles mapped from LDAP or SAML and Splunk Cloud were not tested;
+the Cloud half stays with #3.
 
 ### N-03 Requirements on internal indexes are `unverified` when `include_internal = false`
 
@@ -654,6 +662,14 @@ repository has no labels today; the "Labels" line is a suggestion.
 > - [ ] A live test for ES installed passes and is committed.
 > - [ ] The link opens Content Management on the tested ES versions, or the note says which versions it does not.
 > - [ ] The operator guide and `docs/DECISIONS.md` say what was validated.
+
+**Result on ES 8.8.0 (0.16.1, D-089).** `SplunkEnterpriseSecuritySuite` 8.8.0 and `DA-ESS-ContentUpdate` 6.11.1 are
+read with the system token. ESCU ships 2,271 saved searches, all disabled. For ESCU use cases the card says
+`enable_in_es`, shows the stanza state, schedule and actions, warns about the parallel copy and links to
+`ess_content_management` (Security content, then Content management), which exists on ES 8.8.0; `es_link.verified` is
+true for ES 8.8.x. A live test for the ES-installed branch is committed (`LiveSecurityContentTest`). Not checked: a
+detection enabled in ES (enabling one changes ES configuration, which the validation did not do). `ES_APP_IDS` and
+`CONTENT_MANAGEMENT_VIEW` were right and are unchanged.
 
 ### N-12 Alert action profiles (email, webhook) for deployed searches
 
