@@ -26,8 +26,8 @@ New issues are drafts `N-01` to `N-13`; the operator guide (§12) and the archit
 refer to them by that number until they are filed, and should then be changed to the real
 issue number.
 
-Contents: 1. [Close](#1-issues-the-code-resolves-ready-to-close), 2. [Keep open](#2-issues-that-stay-open),
-3. [New issues](#3-new-issue-drafts).
+Contents: 1. [Close](#1-issues-the-code-resolves-ready-to-close), 2. [Open issues and their state](#2-open-issues-and-their-state),
+3. [New issues](#3-new-issue-drafts-filed).
 
 ---
 
@@ -249,18 +249,20 @@ Closing comment (if closing):
 
 ---
 
-## 2. Issues that stay open
+## 2. Open issues and their state
 
-| # | Title | Status at 0.9.1 | Next step |
+The state column is the GitHub state checked on 30 Nov 2026 (`gh issue list --state all`). The closing comments in section 1 are the text that was posted or prepared on 25 Nov 2026; they are kept as they were written.
+
+| # | Title | Status at 0.17.2 (GitHub state) | Next step |
 |---|---|---|---|
-| #2 | Validate SHC with a deployer and indexer peers | **Validated in 0.16.1 (D-089)** on Splunk 10.6.2.5: deployer install, captain-only jobs (one run, moved after a captain transfer), KV data the same on every member, rolling restarts recover without action, peer indexes listed by discovery (fixed), scheduler role reads (N-02), live suite on the captain and on another member. | Close as completed after review. The operator guide §3.7 has the install steps. |
-| #3 | Validate on Splunk Cloud | **Not planned (D-078, D-090).** The package passes AppInspect with the cloud tags; runtime on a Cloud stack is unvalidated (managed `limits.conf`, no file access, vetting). | Close as not planned. The Cloud wording stays "not validated, not planned". N-02 is the remaining platform gap. |
-| #4 | ES 8 findings/risk output mode | **Not built.** The read-only hand-off (D-067) was validated on ES 8.8.0 with ESCU 6.11.1 in 0.16.1 (D-089): detection, stanza state, Content Management link, parallel-copy warning. | Design the output mode against the ES 8.8 lab if the owner wants one; the hand-off stays the behaviour until then. |
-| #10 | Decide whether to offer macro assistance (Add Macro) | **Built in 0.17.0 (D-092).** Preview, reviewed create, conflict check, audit, undo and the `[macros] create_enabled` switch. Live: `LiveMacroTest` ok on a 10.6.2.5 standalone instance (30 Nov 2026). Not run on a search head cluster. | Close after the owner reads D-092. |
-| #13 | Readiness treats an installed CIM data model as met without checking it is populated | **Done in 0.17.0 (D-093).** The populated check (D-067) stores `yes`, `no` or `unverified` per model. An empty model is partial (D-072); unverified changes nothing; `[discovery] populated_check = false` makes every model unverified. Scores are unchanged in 0.17.0. From 0.17.2 an installed model with no events keeps its use case below ready (D-097, the owner's decision). Live: `LivePopulatedTest` ok on a 10.6.2.5 standalone instance (30 Nov 2026). | Close when the owner closes #13 (D-097 records the owner's scoring decision). Field presence, tagging and acceleration checks are issue #31 (draft N-14). |
-| #14 | Catalogue and scans silently bounded (see §1) | Catalogue part done. | Close and file N-08, or keep open. |
-| #15 | Add automated tests for UI JavaScript | Mostly done: `tests/js/` has 11 Node suites with a fake DOM that throws on `innerHTML`, run inside the unit suite when Node exists; 0.9.1 adds a static test over every view script. Not done: a Playwright smoke script, an explicit Node step in CI. | Add the CI step and the optional smoke script, then close. README now documents how to run the tests. |
-| #16 | Tracking: open items after T-01..T-25 | Umbrella. | Update the checklist: tick #5, #6, #7, #8, #9, #11, #12 and #14 (catalogue part) once closed; add N-xx links as they are filed. |
+| #2 | Validate SHC with a deployer and indexer peers | **Validated in 0.16.1 (D-089)** on Splunk 10.6.2.5: deployer install, captain-only jobs (one run, moved after a captain transfer), KV data the same on every member, rolling restarts recover without action, peer indexes listed by discovery (fixed), scheduler role reads (N-02), live suite on the captain and on another member. The leader gate fails open on a degraded cluster (N-16). **GitHub: closed as not planned on 25 Nov 2026, before the validation.** | The owner decides whether to record the validation on the issue or to reopen it. Not re-run on 0.17.x. The operator guide §3.7 has the install steps. |
+| #3 | Validate on Splunk Cloud | **Not planned (D-078, D-090). GitHub: closed as not planned on 25 Nov 2026.** The package passes AppInspect with the cloud tags (a packaging check, not Splunkbase certification); runtime on a Cloud stack is not validated (managed `limits.conf`, no file access, vetting). | The Cloud wording stays "not validated, not planned". N-02 is the remaining platform gap. |
+| #4 | ES 8 findings/risk output mode | **Not built. GitHub: closed as not planned on 25 Nov 2026.** The read-only hand-off (D-067) was validated on ES 8.8.0 with ESCU 6.11.1 in 0.16.1 (D-089): detection, stanza state, Content Management link, parallel-copy warning. | The hand-off stays the behaviour. An output mode needs a decision by the owner and an ES 8.8 lab run (N-11). |
+| #10 | Decide whether to offer macro assistance (Add Macro) | **Built in 0.17.0 (D-092). GitHub: closed as completed on 25 Nov 2026, before the build.** Preview, reviewed create, conflict check, audit, undo and the `[macros] create_enabled` switch. Live: `LiveMacroTest` ok on a 10.6.2.5 standalone instance (30 Nov 2026). Not run on a search head cluster. Sharing defaults to global (see the operator guide). | The closure predates D-092; the owner decides whether to reopen or to record D-092 on the issue. |
+| #13 | Readiness treats an installed CIM data model as met without checking it is populated | **Done in 0.17.0 (D-093). GitHub: closed as completed on 25 Nov 2026, before the build.** The populated check (D-067) stores `yes`, `no` or `unverified` per model. An empty model is partial (D-072); unverified changes nothing; `[discovery] populated_check = false` makes every model unverified. Scores are unchanged in 0.17.0. From 0.17.2 an installed model with no events keeps its use case below ready (D-097, the owner's decision). Live: `LivePopulatedTest` ok on a 10.6.2.5 standalone instance (30 Nov 2026). | The closure predates D-093 and D-097; the owner decides whether to reopen or to record them. Field presence, tagging and acceleration checks are issue #31 (draft N-14). |
+| #14 | Catalogue and scans silently bounded (see §1) | Catalogue part done. **GitHub: closed as completed on 25 Nov 2026.** The remaining bound on counts is open as N-08 (#24). | None for #14. Follow N-08 (#24). |
+| #15 | Add automated tests for UI JavaScript | **GitHub: open.** Mostly done: `tests/js/` has 11 Node suites with a fake DOM that throws on `innerHTML`, run inside the unit suite when Node exists; 0.9.1 adds a static test over every view script. Not done: a Playwright smoke script, an explicit Node step in CI. | Add the CI step and the optional smoke script, then close. README now documents how to run the tests. |
+| #16 | Tracking: open items after T-01..T-25 | Umbrella. **GitHub: closed as not planned on 25 Nov 2026**; its tracking list moved to #33 (open). | Use #33 for the tracking checklist. |
 
 Comment to post on **#4** (decision note, D-067):
 
@@ -297,7 +299,7 @@ Comment to post on **#13** (status):
 
 ## 3. New issue drafts (filed)
 
-Drafts N-01 to N-13 were filed on 2026-11-24 (the bodies are the text of the issues):
+Drafts N-01 to N-13 were filed on 2026-11-24 (the bodies are the text of the issues). GitHub states at 30 Nov 2026: open are #17 (N-01), #19 (N-03), #20 (N-04), #21 (N-05), #22 (N-06), #24 (N-08), #25 (N-09), #26 (N-10) and #29 (N-13); closed as not planned on 25 Nov 2026 are #18 (N-02) and #27 (N-11); closed as completed are #28 (N-12) on 25 Nov 2026 and #23 (N-07) on 26 Nov 2026. N-15 and N-16 are drafts that are not filed on GitHub.
 
 | Draft | Issue |
 |---|---|
@@ -315,6 +317,8 @@ Drafts N-01 to N-13 were filed on 2026-11-24 (the bodies are the text of the iss
 | N-12 | [#28](https://github.com/cagdaskarabag/su_navigator/issues/28) |
 | N-13 | [#29](https://github.com/cagdaskarabag/su_navigator/issues/29) |
 | N-14 | [#31](https://github.com/cagdaskarabag/su_navigator/issues/31) (filed 2026-11-25; the body is the text of the issue) |
+| N-15 | not filed (draft; fixed in 0.17.1, D-095; section below) |
+| N-16 | not filed (draft; accepted risk, not fixed; section below) |
 
 
 Suggested labels use the repository's existing issue style (type and area in the table of each body). The
@@ -851,10 +855,10 @@ Filed from the user guide run, as backlog. None is scheduled (see `docs/FEATURE_
 
 | Issue | Title | Status |
 |---|---|---|
-| #43 | Run search stays disabled after a search returns zero rows | Fixed in 0.11.1; close after the live run |
-| #44 | Remove the Splunk trademark from the product name in app metadata and the export header | Fixed in 0.11.1 (metadata, export header, NOTICE); the repository description is a manual setting (#47) |
-| #45 | POA&M banner says the threshold is met while the system security plan is missing | Fixed in 0.11.1 |
-| #46 | Refusal audit limits as a checklist item for the human security review (#32) | Open; checklist |
+| #43 | Run search stays disabled after a search returns zero rows | Fixed in 0.11.1; still open on GitHub (30 Nov 2026) |
+| #44 | Remove the Splunk trademark from the product name in app metadata and the export header | Fixed in 0.11.1 (metadata, export header, NOTICE); the repository description is a manual setting (#47). Still open on GitHub. |
+| #45 | POA&M banner says the threshold is met while the system security plan is missing | Fixed in 0.11.1 (the POA&M module was retired in 0.14.0, D-086); still open on GitHub |
+| #46 | Refusal audit limits as a checklist item for the human security review (#32) | Open; checklist (open on GitHub) |
 | #47 | Maintainer checklist before the beta announcement | Manual repository settings |
 
 Closed by documentation in this beta: the README clone URL and prerequisites, the Splunk trademark notice (README), the beta label (README and FEATURE_STATUS), the user guide notes for #43 and #45.
@@ -863,7 +867,7 @@ Closed by documentation in this beta: the README clone URL and prerequisites, th
 
 | Issue | Title | Status |
 |---|---|---|
-| #48 | Drift check misses the alert trigger and email message settings | Fixed in 0.11.1; close after the live run |
-| #49 | Outbound HTTP follows redirects past the host allowlist and forwards the token | Fixed in 0.11.1; close after the live run |
-| #50 | Control-test scoping: a subsearch or append clause without an index runs on the default indexes | Fixed in 0.11.1; close after the live run |
-| #51 | Hardening candidates from the external code review (11 low-severity items) | Done in 0.12.0 (item 4's optional capability check is not built); close after the live run |
+| #48 | Drift check misses the alert trigger and email message settings | Fixed in 0.11.1; still open on GitHub |
+| #49 | Outbound HTTP follows redirects past the host allowlist and forwards the token | Fixed in 0.11.1; still open on GitHub |
+| #50 | Control-test scoping: a subsearch or append clause without an index runs on the default indexes | Fixed in 0.11.1; still open on GitHub |
+| #51 | Hardening candidates from the external code review (11 low-severity items) | Done in 0.12.0 (item 4's optional capability check is not built); still open on GitHub |

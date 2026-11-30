@@ -79,7 +79,7 @@ The defects of the external code review and the small fixes #43 to #45 are fixed
 - Run the full live suite on Splunk 10.4.x ([#42](https://github.com/cagdaskarabag/su_navigator/issues/42), open).
 - Splunk Cloud: not validated and not planned ([#3](https://github.com/cagdaskarabag/su_navigator/issues/3), closed on GitHub as not planned; D-078, D-090).
 - Search head cluster with a deployer ([#2](https://github.com/cagdaskarabag/su_navigator/issues/2), closed on GitHub as not planned on 25 Nov 2026): validated on 0.16.1 (D-089), after that closure. Not re-run on 0.17.x. Add macro, the element copies, external sign-in, the empty-model cap and degraded cluster states are not tested on a cluster (see the matrix in [FEATURE_STATUS.md](FEATURE_STATUS.md#validation-matrix)).
-- The control-test campaign re-run with the add-ons installed ([#23](https://github.com/cagdaskarabag/su_navigator/issues/23), closed on GitHub as completed on 25 Nov 2026). This repository does not record an add-on re-run; the owner confirms whether one was made (N-07 in [ISSUES_PENDING.md](ISSUES_PENDING.md)).
+- The control-test campaign re-run with the add-ons installed ([#23](https://github.com/cagdaskarabag/su_navigator/issues/23), closed on GitHub as completed on 26 Nov 2026). This repository does not record an add-on re-run; the owner confirms whether one was made (N-07 in [ISSUES_PENDING.md](ISSUES_PENDING.md)).
 - Read the CIM field reference ([#31](https://github.com/cagdaskarabag/su_navigator/issues/31), open).
 - Degraded search head cluster: the leader gate fails open (N-16 in [ISSUES_PENDING.md](ISSUES_PENDING.md), accepted, not fixed; see [SECURITY.md](SECURITY.md) current status).
 
