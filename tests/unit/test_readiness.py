@@ -14,7 +14,7 @@ from splunk_ucm.readiness.evaluators import (MET, NOT_MET, PARTIAL, STATUSES, UN
                                              EvaluationSettings, evaluate)
 from splunk_ucm.readiness.query import ReadinessFilter, ReadinessQueryService
 from splunk_ucm.readiness.scoring import STATES, ScoringSettings, score
-from splunk_ucm.readiness.service import ReadinessService, new_job
+from splunk_ucm.readiness.service import ReadinessService, ReadinessSettings, new_job
 from splunk_ucm.readiness.snapshot import EnvironmentSnapshot
 from splunk_ucm.readiness.worker import ReadinessWorker
 from splunk_ucm.storage import collections as C
@@ -318,8 +318,12 @@ class ReadinessServiceTest(unittest.TestCase):
             ReadinessQueryService(store).search(ReadinessFilter(states=["bogus"]))
 
     def test_uc_9_1_1_with_an_empty_model_is_partially_ready(self):
+        # The lab case (0.17.1 run): UC-9.1.1 with an empty model scored above the ready threshold and was ready.
+        # This fixture scores 80 with the model empty, below the default 90, so the threshold is lowered to 75 to
+        # reproduce that case. Without the cap the state would be ready here.
         store = discovered_store()
-        svc = ReadinessService(store, AuditService(store))
+        settings = ReadinessSettings(scoring=ScoringSettings(ready_threshold=75, partial_threshold=50, min_coverage=0.5))
+        svc = ReadinessService(store, AuditService(store), settings)
         self.assertEqual(svc.run(new_job("alice"))["status"], "succeeded")
         model = next(d for d in store.query(C.ENVIRONMENT_SOURCES, {"kind": "datamodel"}) if d["name"] == "Authentication")
 
