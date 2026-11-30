@@ -112,7 +112,7 @@ SUNavigator follows strict enterprise architectural constraints documented in [d
 2. **Untrusted Upstream Content (D-006, D-007)**: All third-party detection definitions are treated as untrusted data. Schema validation, size caps, and commit-pinned blob checks occur before data enters the system.
 3. **No Dynamic SPL Execution (D-020, D-026)**: Imported SPL is never dispatched or executed during discovery, catalogue viewing, or readiness checks. Read-only checks use Splunk's native parser and bounded `fieldsummary` queries.
 4. **Splunk-Native Storage (D-004)**: All operational state, summaries, discovery metrics, and audit entries reside in Splunk KV Store collections; no non-standard local filesystem caches are used.
-5. **Caller-Scoped Authorization (D-011)**: REST endpoints run under the calling user's session token and enforce granular Splunk capabilities (`ucm_view_content`, `ucm_manage_content`, `ucm_run_discovery`, `ucm_select_usecases`, `ucm_deploy`).
+5. **Caller-Scoped Authorization (D-011, amended by D-096)**: REST endpoints run under the calling user's session token and enforce granular Splunk capabilities (`ucm_view_content`, `ucm_manage_content`, `ucm_run_discovery`, `ucm_select_usecases`, `ucm_deploy`). Some handlers also write the record store and the audit trail with the system token after their capability check; D-096 lists them.
 
 ---
 
@@ -264,7 +264,7 @@ If you run SUNavigator on Splunk Cloud, treat it as untested and check the resul
 | 🔒 **[Security & RBAC Model](docs/SECURITY.md)** | Detailed trust boundaries, Splunk capability definitions, and credential handling. |
 | 🧾 **[Final report](docs/FINAL_REPORT.md)** | What was delivered in 0.9.2 to 0.11.0, what was not done and why, what the lab validated, and what is open. |
 | 🗂️ **[Pending issues](docs/ISSUES_PENDING.md)** | Which GitHub issues the code resolves (with ready closing comments), which stay open, and drafts of new issues. |
-| 📜 **[Architecture Decision Records (ADRs)](docs/DECISIONS.md)** | Recorded technical decisions and trade-offs (D-001 through D-095). |
+| 📜 **[Architecture Decision Records (ADRs)](docs/DECISIONS.md)** | Recorded technical decisions and trade-offs (D-001 through D-096). |
 | **[Developer handover](docs/HANDOVER.md)** | For a developer taking over the project: what exists, how to build, test and release it, open work and gotchas. |
 | 🔐 **[External sign-in verification](docs/AUTH_VERIFICATION.md)** | LDAP and SAML checks on a throwaway instance (D-094): what was verified, the runbook, the checklist and the limits. |
 | 🗒️ **[Changelog](CHANGELOG.md)** | Release history, reconstructed from the decision records and the git history. |

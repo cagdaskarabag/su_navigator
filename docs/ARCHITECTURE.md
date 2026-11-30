@@ -9,7 +9,7 @@ Splunk Web (Simple XML 1.1 + app JS)          Background (modular input)
         │  /splunkd/__raw/services/ucm/*              ucm_sync_worker://default
         ▼                                                    │
   bin/ucm_rest.py  (persistent REST handler, caller's token) │
-                   (system token only for audit + secrets)  │
+                   (system token: see D-096)                 │
         │                                                    │
         ▼                                                    ▼
   lib/splunk_ucm ──────────────── application services ──────────────────

@@ -3,11 +3,11 @@
 The handlers live in ``routes_<domain>.py``; this module wires a request (``Context``) and lists every route
 (``build_router``), so the route table stays in one place (docs/STRATEGY_ROADMAP.md, phase 3).
 
-Authorization model (docs/DECISIONS.md D-011):
-* All reads/writes use the **caller's** token, so KV Store ACLs apply.
+Authorization model (docs/DECISIONS.md D-011, amended by D-096):
+* Reads and most writes use the **caller's** token, so KV Store ACLs apply to them.
 * Write endpoints additionally require an app capability.
-* The system token is used only to append audit records and to read the
-  provider secret for capability-gated operations.
+* The system token is used by some handlers after their capability check, for the audit trail, the
+  record store, scheduler and ES/ESCU reads, the macro conflict check and the GitHub token. D-096 lists them.
 """
 
 from typing import Any, Callable, List, Optional
@@ -148,7 +148,7 @@ class Context:
 
     def deployment_service(self) -> DeploymentService:
         # Workflow records go through the system token (uc_deployments is admin-write only);
-        # saved searches are written with the caller's session (D-028, D-029).
+        # saved searches are written with the system token after the capability check (D-051, D-096).
         owner = self.config.get("deployment", "scheduled_owner", "").strip()
         writer = self.system_transport or self.user_transport
         test_index = self.config.get("controltest", "index", DEFAULT_TEST_INDEX).strip() or DEFAULT_TEST_INDEX

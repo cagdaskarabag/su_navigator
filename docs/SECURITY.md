@@ -418,6 +418,26 @@ required; the app's structured log
 (`var/log/splunk/sunavigator.log`) also carries every audit event
 and is indexed into `_internal` by default.
 
+## The system token: every use (D-096)
+
+The REST handler receives splunkd's system token with every request. D-011 once said it was used only to append
+audit records and to read the GitHub token. That is no longer true, and D-096 lists the actual uses:
+
+* the audit trail (every governed action appended; the chain read and verified);
+* the record store behind most handlers (`Context.records()`): sync state and jobs, readiness, validation, discovery
+  state, source mappings, selections, external matches, deployments, control-test fixtures, framework definitions,
+  dashboards and macros, read and written;
+* saved searches for a deployment, and the events a control test sends to the raw receiver, after the capability check;
+* generated dashboard views, after the capability check;
+* the roles and index access of the scheduled-search owner (readiness findings and deployment checks);
+* ES and ESCU presence and the ESCU saved-search state (read only; other apps are never written);
+* the macro conflict check across all apps, including private macros (reads of `configs/conf-macros`);
+* the GitHub token, for the manifest of a remote provider.
+
+The caller's session covers the capability check, the configuration read, catalogue and inventory reads, every search,
+the platform probe, the synchronous reindex, and the macro create and remove writes. The background worker uses the
+modular-input session key. No authorization behaviour changed with D-096.
+
 ## Secrets
 
 The optional GitHub token is stored in Splunk's credential store

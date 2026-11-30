@@ -79,7 +79,8 @@ REST latency bounded and works for long category imports. Offline bundle
 imports of modest size run inline (they need no network).
 
 ## D-011 REST handlers use the caller's session; system token only for audit and secrets
-*Amended during WP1.* Persistent REST handler with `passSystemAuth = true`.
+*Amended during WP1. Amended again by D-096 (0.17.1): the system token has more uses than this text lists; D-096 has the list.*
+Persistent REST handler with `passSystemAuth = true`.
 Catalogue, content, sync-state and configuration access use the caller's token,
 so Splunk enforces collection ACLs (`metadata/default.meta`) and app
 capabilities. The system token is used for exactly two things: appending to
@@ -2915,3 +2916,45 @@ as drift.
 * **Not verified.** Splunk 10.2.9, a search head cluster, and any other Splunk version. The search head cluster used for 0.16.1 is
   no longer available. Run `LiveKVStoreParityTest` on any new instance before relying on the catalogue filters there.
 * **Upgrade.** Install as usual. The worker adds the copies within a minute. Press Reindex once to clear the "Reindex needed" hint.
+
+## D-096 The system token: every use in the code, replacing "audit and secrets only"
+*0.17.1 (documentation; no change to code behaviour, capabilities or ACLs).*
+
+* **Context.** D-011 says the system token is used for exactly two things: appending to `uc_audit` and reading the GitHub
+  token. Later decisions added uses: dashboards (D-032), evidence and job collections (D-039, 0.7.2), saved searches
+  (D-051), selections (D-062), scheduler roles (D-063), ES and ESCU reads (D-067) and the macro conflict check (D-092).
+  The record store behind most handlers (`Context.records()`) runs on the system token. `restmap.conf` and an older
+  comment in `api/app.py` still stated the narrow rule, and that comment cited D-028, which D-051 superseded. This record
+  lists what the code does now.
+* **Decision.** D-011 is amended. The system token is used for the purposes in the table below. Every route that writes
+  with it first checks a capability in the handler. Everything else runs on the caller's session: the capability check,
+  the configuration read (`configs/conf-ucm`), the catalogue and inventory reads (`Context.store`), every search
+  (`SearchClient`), the platform probe, the synchronous reindex, and the macro create and remove writes.
+* **Mechanism.** `bin/ucm_rest.py` passes splunkd's `system_authtoken` into `Context` on each request (`passSystemAuth =
+  true` in `restmap.conf`). `Context.records()`, the audit store and the other system uses fall back to the caller's
+  session when no system token is supplied (the unit tests use that path).
+* **Uses.** Handler names are in `sunavigator/lib/splunk_ucm/api/routes_*.py`.
+
+| Use | Access | Handlers and services | Code |
+| --- | --- | --- | --- |
+| Audit trail: every governed action is appended; the chain is read and verified | read, append | every handler that calls `ctx.audit`, including `get_audit` and `post_audit_verify` | `api/app.py` (`AuditService` on `KVStore(system)`), `audit.py` |
+| Record store: sync state and jobs, reindex job, readiness, validation, discovery state, source mappings, selections, external matches, deployments and revisions, control-test fixtures, framework definitions, dashboards, macros | read, write | `post_sync`, `post_import`, `post_reindex` (background branch), `get_reindex`, `get_discovery`, `post_discovery`, `post_mappings`, `post_mappings_delete`, `get_readiness_summary`, `get_readiness_recommendations`, `get_readiness_usecase`, `post_readiness`, `post_readiness_assess`, `get_selections`, `post_selections`, `post_selections_delete`, `get_validation`, `post_validate`, `post_preview`, `get_external`, `post_external`, `get_frameworks`, `get_framework_catalogue`, `get_framework_matrix`, `get_framework_navigator`, `get_framework_technique`, `post_framework_import`, `post_framework_activate`, `get_deployments`, `get_deployment`, `get_deployment_diff`, `get_deployments_export`, `post_controltest_import`, `_deployment_action`, `get_dashboards`, `post_dashboard_preview`, `post_dashboard_create`, `post_dashboard_delete`, `get_macros`, `post_macro_preview`, `post_macro_create`, `post_macro_remove` (their record part), and the readiness, selection, validation, deployment and macro parts of `get_usecase` | `api/app.py` `Context.records()` and the services it builds |
+| Saved searches: a deployed search is created, enabled, disabled or retired with the system token after the capability check; control-test events are sent to the raw receiver with it | write | `_deployment_action` | `deployment/savedsearch.py`, `deployment/controltest.py` (`splunk_runner`, ingest) |
+| Views: generated dashboards are written and removed under the app's `data/ui/views` | write | `post_dashboard_create`, `post_dashboard_delete` | `dashboards/service.py` (`ViewClient`) |
+| Scheduler principal: the roles and index access of the scheduled-search owner are read for findings and for the deployment checks | read | `get_readiness_summary`, readiness assessment, the default-index check in `_deployment_action`, `SchedulerAccess` | `readiness/principal.py`, `api/routes_deployment.py` |
+| ES and ESCU presence and the saved-search state ESCU ships for a use case; other apps' saved searches are not written | read | `get_usecase` (hand-off), `get_platform` | `platform/security_content.py` (D-067) |
+| Macro conflict check: all apps' macro definitions and private ones are read before a create | read | `get_macros`, `post_macro_preview`, `post_macro_create` | `macros/service.py` (`MacroClient` reader, D-092) |
+| GitHub token: read from `storage/passwords` for the manifest of a remote provider | read | `get_manifest` | `api/routes_content.py` |
+
+* **Not the system token.** The background worker runs with the modular-input session key, not the system token (D-011).
+  The caller's session covers the handlers and reads not listed above: `get_catalog`, `get_catalog_facets`,
+  `get_categories`, `get_providers`, `get_sync`, `get_inventory`, `get_inventory_coverage`, `get_environment_health`,
+  `get_mappings`, `get_readiness`, `get_operations`, `get_framework_controls`, `get_framework_clause`,
+  `get_framework_evidence`, the synchronous branch of `post_reindex`, the capability probe in `get_platform` (its ES and
+  ESCU part is in the table above), and every search.
+* **Consequences.** A handler that reaches a system-token store without a capability check is a defect. The
+  capability and collection-ACL tests (`test_write_paths.py`, `test_collection_acl.py`) must cover each write above.
+  Moving any of these uses back to the caller's session needs per-collection ACL changes first (D-039 explains why the
+  admin-write collections moved).
+* **Not changed.** No code, capability, ACL or stored data changed in this record. `restmap.conf`, `docs/SECURITY.md` and
+  `docs/ARCHITECTURE.md` now describe the same uses.
