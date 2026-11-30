@@ -284,7 +284,10 @@ class EvaluatorTest(unittest.TestCase):
     def test_an_empty_model_is_partial_and_points_to_ingestion(self):
         r = self.evaluate(populated="no", populated_count=0, populated_window="-24h")
         self.assertEqual((r["status"], r["code"], r["populated"]), (PARTIAL, "model_empty", "no"))
-        self.assertIn("Check data ingestion", r["detail"])
+        self.assertIn("Data model Authentication is installed but has no events in the last 24 hours", r["detail"])
+        self.assertIn("run | tstats count from datamodel=Authentication where earliest=-24h", r["detail"])
+        self.assertIn("run discovery again", r["detail"])
+        self.assertIn("the use case cannot be ready", r["detail"])
 
     def test_yes_no_unverified_are_stated_separately(self):
         yes = self.evaluate(populated="yes", populated_count=5, populated_window="-24h")
@@ -293,13 +296,13 @@ class EvaluatorTest(unittest.TestCase):
         self.assertEqual(yes["observed"][0]["populated_count"], 5)
         no = self.evaluate(populated="no", populated_count=0, populated_window="-24h")
         self.assertEqual(no["populated"], "no")
-        self.assertIn("populated: no (the discovery check found no events in the last 24 h)", no["detail"])
+        self.assertIn("Data model Authentication is installed but has no events in the last 24 hours", no["detail"])
         un = self.evaluate(populated="unverified", populated_reason="model_cap")
         self.assertEqual((un["populated"], un["populated_reason"]), ("unverified", "model_cap"))
         self.assertIn("populated: unverified (the cap on checked models", un["detail"])
 
     def test_check_switched_off_keeps_met_and_says_so(self):
-        """D-093: with populated_check = false an empty model cannot lower the score, and the result says why."""
+        """D-093 and D-097: with populated_check = false no model is empty, so none caps the state, and the result says why."""
         r = self.evaluate(populated="unverified", populated_reason="check_disabled")
         self.assertEqual((r["status"], r["code"], r["populated"]), (MET, "model_present", "unverified"))
         self.assertIn("switched off ([discovery] populated_check = false)", r["detail"])
@@ -333,9 +336,9 @@ class EvaluatorTest(unittest.TestCase):
 
 
 class RecommendationTest(unittest.TestCase):
-    def reasons(self, result):
+    def reasons(self, result, state="ready"):
         store = InMemoryStore()
-        uc(store, 1, results=[result])
+        uc(store, 1, state=state, results=[result])
         return RecommendationService(store).recommend("u", DISCOVERY)["items"][0]["reasons"]
 
     def base(self, **extra):
@@ -347,8 +350,9 @@ class RecommendationTest(unittest.TestCase):
     def test_yes_no_and_unverified_wording(self):
         yes = " ".join(self.reasons(self.base(populated="yes")))
         self.assertIn("Data model Authentication: installed and populated in the last 24 h at discovery (12 events).", yes)
-        no = " ".join(self.reasons(self.base(populated="no")))
-        self.assertIn("found no events in the last 24 h (populated: no). The requirement counts as partial: check data ingestion.", no)
+        no = " ".join(self.reasons(self.base(populated="no"), state="partially_ready"))
+        self.assertIn("found no events in the last 24 h (populated: no). The requirement is partial and the use case cannot "
+                      "be ready until the model holds events: check data ingestion.", no)
         un = " ".join(self.reasons(self.base(populated="unverified", populated_reason="timeout")))
         self.assertIn("populated data not verified: the search hit its time limit", un)
 

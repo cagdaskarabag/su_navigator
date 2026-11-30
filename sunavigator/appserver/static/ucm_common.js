@@ -235,8 +235,8 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
      * Wording follows scoring.py: a missing check is never described as missing data.
      */
     var READINESS_HELP = {
-        ready: "Score at or above the ready threshold, coverage at or above the minimum, and no unmet critical or required requirement.",
-        partially_ready: "Score at or above the partial threshold, but below the ready threshold or with at least one unmet required requirement.",
+        ready: "Score at or above the ready threshold, coverage at or above the minimum, no unmet critical or required requirement, and no installed data model with no events in the last 24 hours.",
+        partially_ready: "Score at or above the partial threshold, but below the ready threshold, with at least one unmet required requirement, or with an installed data model that has no events (D-097).",
         not_ready: "Score below the partial threshold.",
         blocked: "At least one critical requirement was checked and is not met. Blocked wins over any score.",
         insufficient_evidence: "Too little could be decided: coverage is below the minimum, or no requirement could be scored."
@@ -244,7 +244,8 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
     var STATUS_HELP = {
         met: "Checked against the inventory and satisfied.",
         partial: "Satisfied with a caveat, for example data older than the freshness threshold, an object shared only " +
-            "inside its app, an add-on below the documented minimum version, or SPL that needs review. Counts half in the score.",
+            "inside its app, an add-on below the documented minimum version, an installed data model with no events in the last 24 hours " +
+            "(which also keeps the use case below ready, D-097), or SPL that needs review. Counts half in the score.",
         not_met: "Checked and not satisfied, for example no events for the sourcetype in the discovery window, add-on not " +
             "installed, or SPL rejected by Splunk's parser. Unmet critical requirements block the use case.",
         unknown: "An evaluator ran but could not decide, for example the Splunk version was not recorded. Counts as 0 in the " +

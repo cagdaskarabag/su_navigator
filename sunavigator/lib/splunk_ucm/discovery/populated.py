@@ -6,10 +6,10 @@ earliest=-24h`` through the same system-token search path as the pair scan. The 
 
 * ``yes``: the search returned a non-zero count;
 * ``no``: it ran to completion and returned zero; readiness then counts the CIM requirement as ``partial``
-  (code ``model_empty``) and the score drops;
+  (code ``model_empty``), the score drops, and the use case cannot be ready (D-097);
 * ``unverified``: it did not run or did not finish, with a reason code (never a guess); readiness keeps the
   requirement ``met`` and states that population was not verified. With ``[discovery] populated_check = false``
-  every model is ``unverified`` (``check_disabled``), so an empty model no longer lowers any score.
+  every model is ``unverified`` (``check_disabled``), so no model counts as empty and the cap does not apply.
 
 For an accelerated model that holds events a second search, ``summariesonly=t``, counts what
 the acceleration summary holds over the same window (``summary_count``, D-070); zero means the

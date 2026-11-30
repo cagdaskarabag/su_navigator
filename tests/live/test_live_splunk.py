@@ -1892,6 +1892,8 @@ class LivePopulatedTest(unittest.TestCase):
         doc_no, res_no = self.cim_result()
         self.assertEqual((res_no["status"], res_no["code"], res_no["populated"]), ("partial", "model_empty", "no"), res_no)
         self.assertLess(doc_no["score"], doc_yes["score"])
+        self.assertEqual(doc_yes["state"], "ready", doc_yes)
+        self.assertEqual(doc_no["state"], "partially_ready", doc_no)
 
     @unittest.skipUnless(os.environ.get("UCM_LIVE_CONF_WRITE") == "1",
                          "set UCM_LIVE_CONF_WRITE=1: the test leaves a local [discovery] populated_check line in local/ucm.conf")

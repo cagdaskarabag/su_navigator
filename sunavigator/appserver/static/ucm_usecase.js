@@ -74,7 +74,7 @@ function ucmViewMain($, ucm) {
 
     var POPULATED_KIND = { yes: "ok", no: "warn", unverified: "neutral" };
     var POPULATED_HELP = "Discovery ran one bounded search over the last 24 hours to see whether this data model holds " +
-        "events. A model with no events makes the requirement partial and lowers the score: check data ingestion " +
+        "events. A model with no events makes the requirement partial, so the use case cannot be ready (D-097): check data ingestion " +
         "(are the sources sending data, do their add-ons tag events to this model, can the account read the indexes). " +
         "Unverified means the check did not run or did not finish (the reason is shown); it does not change the score.";
 
@@ -91,7 +91,7 @@ function ucmViewMain($, ucm) {
         ((rd && rd.results) || []).forEach(function (r) {
             if (r.type === "cim_model" && r.populated && !seen[r.value]) { seen[r.value] = true; parts.push(r.value + ": " + r.populated); }
         });
-        return parts.length ? el("div", { "class": "ucm-sub", text: "Data model populated flags (a model with no events lowers the score; check data ingestion. Unverified does not change the score): " + parts.join("; ") + "." }) : null;
+        return parts.length ? el("div", { "class": "ucm-sub", text: "Data model populated flags (a model with no events means the use case cannot be ready; check data ingestion. Unverified does not change the score): " + parts.join("; ") + "." }) : null;
     }
 
     var MACRO_STATUS_HELP = "Create a missing macro with Add macro under Missing macros (needs ucm_admin), or in Splunk; open How to create " +
@@ -283,7 +283,7 @@ function ucmViewMain($, ucm) {
         },
         cim_model: {
             model_missing: "The data model is not installed. Install the Splunk Common Information Model add-on.",
-            model_empty: "The model is installed but holds no events. Check that the data's add-on tags events for this model and that the model's index list covers your indexes.",
+            model_empty: "The model is installed but has no events in the last 24 hours, so the use case cannot be ready. Check that the add-ons which feed it send data and tag events for this model, and that the scheduled account can read its indexes. Then run discovery again.",
             not_accelerated: "The model is not accelerated. Enable acceleration in the model's settings if the search needs it."
         },
         field: {
@@ -499,7 +499,7 @@ function ucmViewMain($, ucm) {
                     (rd.data_evidence.missing_count + rd.data_evidence.stale_count) + " missing or stale, " +
                     rd.data_evidence.unverified + " not verified" +
                     ((rd.data_evidence.missing || []).length ? ": " + rd.data_evidence.missing.slice(0, 3).map(function (m) {
-                        return m.type + " " + m.value; }).join(", ") : "") + ". Does not change the readiness state or score." })) : null,
+                        return m.type + " " + m.value; }).join(", ") : "") + ". Shown apart from the readiness state; an installed data model with no events is the exception (D-097)." })) : null,
             rd.blockers && rd.blockers.length ? el("div", {}, el("strong", { text: "Blocked by critical requirement: " }),
                 rd.blockers.map(function (b) { return ucm.badge(b.type + ": " + b.value, "critical"); })) : null,
             rd.gaps && rd.gaps.length ? el("div", {}, el("strong", { text: "Unmet required: " }),

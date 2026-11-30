@@ -25,7 +25,8 @@ function ucmViewMain($, ucm) {
         ["Use case"], ["Criticality"],
         ["State", "Overall readiness from the requirement checks. Hover a state badge for its rule."],
         ["Data", "Whether the data the search reads was observed: events for its sourcetypes and indexes, populated data " +
-            "models, sampled fields. Separate from readiness; it never changes the state or score (D-070)."],
+            "models, sampled fields. Separate from readiness: it does not change the state or score (D-070). An installed data " +
+            "model with no events is the one exception, because it is a readiness requirement (D-097)."],
         ["Score", "Weighted share of the decided requirements: met counts 1, partial 0.5, not met and unknown 0. " +
             "Weight is the requirement level (critical 3, required 2, recommended 1) times its confidence. " +
             "Not verified and n/a requirements are left out."],

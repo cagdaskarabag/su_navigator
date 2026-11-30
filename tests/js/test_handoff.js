@@ -133,7 +133,7 @@ var tests = {
         var chips = v.root.find(function (n) { return /populated: no/.test(n.getAttribute("class") ? n.textContent : "") && /ucm-badge/.test(n.getAttribute("class")); });
         assert.strictEqual(chips.length, 1);
         assert.ok(/check data ingestion/i.test(chips[0].getAttribute("title")));
-        assert.ok(/Data model populated flags \(a model with no events lowers the score; check data ingestion\. Unverified does not change the score\): Authentication: no\./.test(text(v)));
+        assert.ok(/Data model populated flags \(a model with no events means the use case cannot be ready; check data ingestion\. Unverified does not change the score\): Authentication: no\./.test(text(v)));
         var status = v.root.find(function (n) { return /ucm-badge/.test(n.getAttribute("class") || "") && n.textContent === "partial"; });
         assert.ok(status.length >= 1, "the status is partial");
     },

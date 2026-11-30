@@ -3,7 +3,9 @@
 Readiness answers "is everything the content needs installed and configured". Data evidence
 answers a different question from the same stored results: did discovery or sampling see the
 events, populated data models and fields the search reads. It never changes a readiness state
-or score; it is stored next to them as ``data_state`` and ``data_evidence``.
+or score; it is stored next to them as ``data_state`` and ``data_evidence``. The one readiness rule
+that reads the populated value (an installed model with no events caps the state, D-097) lives in
+readiness scoring, not here.
 
 Per requirement (collapsed any-of members are skipped, informational ones too):
 

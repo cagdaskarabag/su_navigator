@@ -214,6 +214,73 @@ class SourcetypeGroupTest(unittest.TestCase):
         self.assertTrue(results[0]["collapsed"])
 
 
+def model_result(populated=None, reason="", level="required", confidence="high", name="Authentication", any_of=None):
+    """A cim_model result from the real evaluator. populated None means the model is not installed (D-097)."""
+    sources = []
+    if populated is not None:
+        doc = {"kind": "datamodel", "status": "active", "name": name, "app": "Splunk_SA_CIM", "accelerated": False,
+               "populated": populated, "populated_window": "-24h", "populated_count": 0 if populated == "no" else 5}
+        if populated == "unverified":
+            doc["populated_reason"] = reason or "check_disabled"
+        sources.append(doc)
+    r = evaluate(req("cim_model", name, level=level, confidence=confidence), snap(sources), SETTINGS)
+    out = dict(r, req_id="cim_model:" + name, type="cim_model", value=name, level=level, confidence=confidence)
+    if any_of:
+        out["any_of"] = list(any_of)
+    return out
+
+
+class EmptyModelScoringTest(unittest.TestCase):
+    """D-097: an installed model with no events caps the state below ready; every other model state is unchanged."""
+    S = ScoringTest.S
+
+    def met(self, n=30):
+        return [scored(MET) for _ in range(n)]
+
+    def test_empty_model_caps_at_partial_even_with_a_high_score(self):
+        out = score(self.met() + [model_result(populated="no")], self.S)
+        self.assertGreaterEqual(out["score"], 90)
+        self.assertEqual(out["state"], "partially_ready")
+        self.assertEqual(out["gaps"], [])
+        self.assertEqual(out["blockers"], [])
+
+    def test_empty_model_never_makes_the_state_ready_at_any_level_or_size(self):
+        for level in ("critical", "required", "recommended", "informational"):
+            for confidence in ("high", "medium", "low"):
+                for n in (0, 1, 5, 30):
+                    out = score(self.met(n) + [model_result(populated="no", level=level, confidence=confidence)], self.S)
+                    self.assertNotEqual(out["state"], "ready", (level, confidence, n))
+                    self.assertIn(out["state"], ("partially_ready", "not_ready", "insufficient_evidence"),
+                                  (level, confidence, n))
+
+    def test_critical_empty_model_is_partial_not_a_blocker(self):
+        out = score(self.met() + [model_result(populated="no", level="critical")], self.S)
+        self.assertEqual((out["state"], out["blockers"]), ("partially_ready", []))
+
+    def test_unverified_model_stays_neutral(self):
+        out = score(self.met() + [model_result(populated="unverified", reason="timeout")], self.S)
+        self.assertEqual((out["state"], out["score"]), ("ready", 100))
+        self.assertEqual(out["counts"]["met"], 31)
+
+    def test_missing_model_is_not_met_as_before(self):
+        out = score(self.met() + [model_result()], self.S)
+        self.assertEqual(out["state"], "partially_ready")
+        self.assertEqual([(g["type"], g["code"]) for g in out["gaps"]], [("cim_model", "model_missing")])
+
+    def test_populated_yes_or_check_switched_off_is_met_and_can_be_ready(self):
+        for extra in ({"populated": "yes"}, {"populated": "unverified", "reason": "check_disabled"}):
+            out = score(self.met() + [model_result(**extra)], self.S)
+            self.assertEqual(out["state"], "ready", extra)
+
+    def test_empty_model_in_an_any_of_group_with_a_met_alternative_does_not_cap(self):
+        group = ["Authentication", "Endpoint"]
+        empty = model_result(populated="no", name="Authentication", any_of=group)
+        met_alt = model_result(populated="yes", name="Endpoint", any_of=group)
+        missing_alt = model_result(name="Endpoint", any_of=group)
+        self.assertEqual(score(self.met() + [dict(empty), dict(met_alt)], self.S)["state"], "ready")
+        self.assertEqual(score(self.met() + [dict(empty), dict(missing_alt)], self.S)["state"], "partially_ready")
+
+
 def discovered_store():
     store = loaded_catalog()
     inv = FakeInventory(INDEXES, APPS, MODELS)
@@ -249,6 +316,25 @@ class ReadinessServiceTest(unittest.TestCase):
         self.assertEqual(summary["total"], job["totals"]["assessed"])
         with self.assertRaises(ValidationError):
             ReadinessQueryService(store).search(ReadinessFilter(states=["bogus"]))
+
+    def test_uc_9_1_1_with_an_empty_model_is_partially_ready(self):
+        store = discovered_store()
+        svc = ReadinessService(store, AuditService(store))
+        self.assertEqual(svc.run(new_job("alice"))["status"], "succeeded")
+        model = next(d for d in store.query(C.ENVIRONMENT_SOURCES, {"kind": "datamodel"}) if d["name"] == "Authentication")
+
+        def assess(populated):
+            model.update(populated=populated, populated_window="-24h", populated_count=0 if populated == "no" else 9)
+            store.upsert(C.ENVIRONMENT_SOURCES, model)
+            return svc.assess_one("fenre:UC-9.1.1", "alice")
+
+        installed = assess("yes")
+        self.assertEqual(installed["state"], "ready")
+        empty = assess("no")
+        self.assertEqual(empty["state"], "partially_ready")
+        cim = [r for r in empty["results"] if r["type"] == "cim_model"]
+        self.assertEqual([(r["status"], r["code"], r["populated"]) for r in cim], [("partial", "model_empty", "no")])
+        self.assertLess(empty["score"], installed["score"])
 
     def test_staleness_after_new_discovery(self):
         store = discovered_store()

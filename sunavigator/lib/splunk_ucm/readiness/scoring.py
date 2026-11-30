@@ -10,6 +10,7 @@ score: the use case is ``blocked`` whatever its numeric score.
 import dataclasses
 from typing import Any, Dict, List
 
+from ..discovery.populated import NO as POPULATED_NO
 from .evaluators import MET, NOT_APPLICABLE, NOT_MET, PARTIAL, STATUSES, UNKNOWN, UNVERIFIED
 
 LEVEL_WEIGHT = {"critical": 3.0, "required": 2.0, "recommended": 1.0, "informational": 0.0}
@@ -53,6 +54,16 @@ def collapse_groups(results: List[Dict[str, Any]]) -> None:
                 r["collapsed"] = True
 
 
+def empty_model_caps(results: List[Dict[str, Any]]) -> bool:
+    """True when a CIM model the use case needs is installed but holds no events (D-097).
+
+    The requirement stays partial (half credit, D-072). This cap keeps the state below ready whatever the score,
+    and it ignores a model that an any-of group does not use (a collapsed member).
+    """
+    return any(r.get("type") == "cim_model" and r.get("populated") == POPULATED_NO
+               for r in results if not r.get("collapsed"))
+
+
 def score(results: List[Dict[str, Any]], settings: ScoringSettings) -> Dict[str, Any]:
     collapse_groups(results)
     counts = {s: 0 for s in STATUSES}
@@ -79,12 +90,13 @@ def score(results: List[Dict[str, Any]], settings: ScoringSettings) -> Dict[str,
             decided += w
     value = int(round(100.0 * earned / scored)) if scored else None
     coverage = round(decided / scored, 3) if scored else 0.0
+    capped = empty_model_caps(results)
 
     if blockers:
         state = STATE_BLOCKED
     elif value is None or coverage < settings.min_coverage:
         state = STATE_INSUFFICIENT
-    elif value >= settings.ready_threshold and not gaps:
+    elif value >= settings.ready_threshold and not gaps and not capped:
         state = STATE_READY
     elif value >= settings.partial_threshold:
         state = STATE_PARTIAL

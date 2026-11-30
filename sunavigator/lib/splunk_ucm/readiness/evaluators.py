@@ -184,12 +184,15 @@ def eval_cim_model(req, snap: EnvironmentSnapshot, settings: EvaluationSettings)
             if populated != POPULATED_UNVERIFIED:
                 row["populated_count"] = doc.get("populated_count")
             if populated == POPULATED_NO:
+                name = doc.get("name") or value
                 out = result(PARTIAL, "model_empty",
-                             "Data model definition is installed but holds no events (%s). Searches that read it "
-                             "return nothing. Check data ingestion: that the sources which feed this model are "
-                             "sending data, that their add-ons tag and normalise events to it, and that the "
-                             "scheduled account can read the indexes it searches." % sentence,
-                             [row], _via(mapping))
+                             "Data model %s is installed but has no events in the last 24 hours (checked at discovery). "
+                             "This requirement is partial, and the use case cannot be ready while the model stays empty. "
+                             "To check it, run | tstats count from datamodel=%s where earliest=-24h in Search as a user "
+                             "who can read the indexes the model uses. If the count is 0, check that the add-ons which "
+                             "feed the model send data and tag it to the model, and that the scheduled account can read "
+                             "those indexes. Then run discovery again: the check is a snapshot taken at discovery."
+                             % (name, name), [row], _via(mapping))
             else:
                 out = result(MET, "model_present",
                              "Data model definition is installed; %s. Which fields it holds and whether its "
