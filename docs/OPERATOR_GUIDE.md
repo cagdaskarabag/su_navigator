@@ -6,7 +6,7 @@ selects, validates and deploys monitoring use cases.
 This is the install, usage and troubleshooting guide for **SUNavigator
 0.17.2**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install, and says where a search head cluster with a
-deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0, D-089).
+deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0 on release 0.16.1, D-089; not re-run on 0.17.x).
 Splunk Cloud is **not** validated and not planned (D-078, D-090).
 Sign-in through LDAP or SAML was checked on a standalone instance (D-094; runbook and checklist in
 [AUTH_VERIFICATION.md](AUTH_VERIFICATION.md)).
@@ -1017,7 +1017,7 @@ validated later, in 0.16.1 (D-089, §3.7).
 
 | Item | Requirement |
 | --- | --- |
-| Splunk | Enterprise 10.x (validated on 10.2.9 in development; tested by operators on 10.4.3 Darwin arm64). Python 3.9 or 3.13 in Splunk. |
+| Splunk | Enterprise 10.x. Validated: 10.6.2.5 standalone (live suite on 0.17.2); 10.6.2.5 search head cluster with a deployer on 0.16.1 only; 10.2.9 standalone (last live suite at 0.11.0); a 10.4.3 walkthrough. Not validated and not planned: Splunk Cloud. The matrix is in [FEATURE_STATUS.md](FEATURE_STATUS.md#validation-matrix). Python 3.9 or 3.13 in Splunk. |
 | KV Store | Must reach `status: ready`. The app stores catalogue, inventory, readiness, selections, deployments and audit in KV collections. |
 | Role | First-time setup needs `admin` (or `sc_admin` on Cloud). |
 | Disk | The 0.13.0 package is a few megabytes. Category 9 of Fenre is about 120 records; the full Fenre corpus is tens of thousands of records. |

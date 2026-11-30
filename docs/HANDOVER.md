@@ -356,9 +356,10 @@ What was validated, and where the evidence lives. Read `docs/FEATURE_STATUS.md` 
 
 | Platform | Status | Evidence and notes |
 | --- | --- | --- |
-| Splunk Enterprise 10.2.9, single instance | Validated | README; earlier releases. The 0.17.1 element-match behaviour was not measured on 10.2.9 (section 18). |
-| Splunk Enterprise 10.6.2.5, single instance | Validated | 0.17.x: N-15 measured here, and the live suite passes on it (section 17). |
-| Splunk Enterprise 10.6.2.5, search head cluster with a deployer | Validated for 0.16.1 | Three search heads, a deployer, a three-peer indexer cluster (replication factor 3, search factor 2), ES 8.8.0 and ESCU 6.11.1; D-089, issue #2. Evidence collected on 29 Nov 2026 (the owner's record; the 0.16.1 release commit is timestamped 30 Nov 2026 UTC). The lab was decommissioned; nothing in the repository depends on it. The cluster was not available for re-testing 0.17.x. |
+| Splunk Enterprise 10.2.9, single instance | Validated for 0.11.0; not measured since | Last full live suite at 0.11.0 (78 tests, OK, 2 skipped). The 0.17.x changes were not measured on 10.2.9 (section 18). |
+| Splunk Enterprise 10.6.2.5, single instance | Validated for 0.17.2 | Full live suite on 0.17.2: 87 tests, OK, 3 skipped (ESCU not installed). Also 0.17.0 and 0.17.1 (section 17). |
+| Splunk Enterprise 10.4.3, macOS arm64 | Walkthrough only | Every page by role (user guide, 0.11.0 screenshots). The full live suite was not run on 10.4.x (issue #42); part of it ran on 27 Nov 2026 (D-083). |
+| Splunk Enterprise 10.6.2.5, search head cluster with a deployer | Validated for 0.16.1 only; not re-run on 0.17.x | Three search heads, a deployer, a three-peer indexer cluster (replication factor 3, search factor 2), ES 8.8.0 and ESCU 6.11.1; D-089, issue #2. Evidence collected on 29 Nov 2026 (the owner's record; the 0.16.1 release commit is timestamped 30 Nov 2026 UTC). The lab was decommissioned; nothing in the repository depends on it. The cluster was not available for re-testing 0.17.x. |
 | Enterprise Security 8.8.0 with ESCU 6.11.1 | Validated for the read-only hand-off on the cluster above | D-067 and D-089; issue #4 is "not built" (no findings or risk output mode). |
 | Splunk Cloud | Not validated, not planned | D-078; issue #3. The package passes AppInspect with the cloud tags; runtime on a Cloud stack is unvalidated. |
 | LDAP or SAML sign-in | Verified on a standalone instance only | `docs/AUTH_VERIFICATION.md` (D-094). Cluster replication of IdP settings, signed requests, HTTPS and other identity providers are not verified. |

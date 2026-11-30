@@ -1,16 +1,29 @@
 # SUNavigator 0.17.2: feature status
 
 **Beta.** Version 0.17.2, build 33. Tagging is the maintainer's. The open work is in [ROADMAP.md](ROADMAP.md).
-Validated on Splunk Enterprise 10.2.9, single instance, and on **Splunk Enterprise 10.6.2.5 with a three-member search
-head cluster and a deployer, a three-peer indexer cluster (replication factor 3, search factor 2) and Enterprise
-Security 8.8.0** with ESCU 6.11.1 (0.16.1, D-089). Splunk Cloud is **not validated and not planned** (D-078, D-090).
-Sign-in with LDAP and with SAML was checked on a standalone **Splunk Enterprise 10.6.2.5** lab on 30 Nov 2026 (0.17.0,
-D-094, [AUTH_VERIFICATION.md](AUTH_VERIFICATION.md)); not on a search head cluster.
-Catalogue and readiness filters on array fields (domain, MITRE id, sourcetype, regulation, quality flag, story, data
-source) were fixed for the same standalone 10.6.2.5 instance in 0.17.1 (N-15, D-095); not measured on a cluster or other versions.
+**Validation (30 Nov 2026, 0.17.2).** Splunk Enterprise 10.6.2.5 standalone: full live suite on 0.17.2 (87 tests, OK, 3 skipped). Splunk Enterprise 10.6.2.5 search head cluster with a deployer, three indexer peers and ES 8.8.0 with ESCU 6.11.1: validated on 0.16.1 only (29 Nov 2026, D-089), not re-run on 0.17.x. Splunk Enterprise 10.2.9 standalone: full live suite last run at 0.11.0. Splunk Enterprise 10.4.3: walkthrough of every page by role (user guide); the full live suite was not run there (issue #42). LDAP and SAML sign-in: standalone 10.6.2.5 only (0.17.0, D-094). Splunk Cloud: not validated and not planned; an AppInspect precert with the cloud tag is not a Cloud runtime check. The full matrix is below.
 
-A full walkthrough of every page, by role, was also run on Splunk Enterprise 10.4.3 (macOS, arm64) and is written up in
-[USER_GUIDE.md](USER_GUIDE.md). It worked, with the small defects below. The live test suite has not been run on 10.4.x (issue #42).
+## Validation matrix
+
+The one statement of what is validated, where and on which release. Other documents repeat this table or link to it.
+
+| Platform | SUNavigator release | Date | What was run | Status |
+|---|---|---|---|---|
+| Splunk Enterprise 10.6.2.5, standalone | 0.17.2 | 30 Nov 2026 | Full live suite, GitHub, remote sync and conf writes on, before and after the empty-model cap: 87 tests, OK, 3 skipped (the ESCU tests; ESCU is not installed on the lab) | **Validated** |
+| Splunk Enterprise 10.6.2.5, standalone | 0.17.1 and 0.17.0 | 30 Nov 2026 | Full live suite 87 tests (GitHub on: OK, 3 skipped; GitHub off: 9 skipped); external sign-in checks (0.17.0) | Validated |
+| Splunk Enterprise 10.6.2.5, search head cluster: three members and a deployer, three indexer peers (RF 3, SF 2), ES 8.8.0, ESCU 6.11.1 | 0.16.1 only | 29 Nov 2026 | Deployer install, captain-only jobs (one run), planned captain transfer, KV data the same on every member, rolling restart, peer indexes, live suite on the captain and on another member (D-089) | **Validated for 0.16.1. Not re-run on 0.17.x.** Not tested on a cluster: Add macro (0.17.0), the array-field element copies (0.17.1), external sign-in (0.17.0), the empty-model cap (0.17.2), and degraded cluster states (N-16) |
+| Splunk Enterprise 10.2.9, standalone | last full live suite at 0.11.0 | by 25 Nov 2026 | Full live suite 78 tests, OK, 2 skipped | Validated for 0.11.0. Not measured for later releases |
+| Splunk Enterprise 10.4.3, macOS arm64 | 0.11.0 (screenshots); parts of 0.12.x | 25 to 27 Nov 2026 | Walkthrough of every page by role (user guide); part of the live suite ran on 27 Nov and found the parser subsearch issue (D-083) | Walkthrough only. The full live suite was not run on 10.4.x (issue #42) |
+| LDAP and SAML sign-in | 0.17.0 | 30 Nov 2026 | Standalone 10.6.2.5 with OpenLDAP and Keycloak 26.1.0 (D-094) | Standalone only. Not on a cluster, not over HTTPS, not a production setup |
+| Sigma translation | 0.16.0 | 29 Nov 2026 | Sigma's own regression events through the translated searches (`tools/sigma_regression.py`, D-088); the Splunk version is not recorded in D-088 | Lab run; not on a cluster |
+| Enterprise Security 8 output (findings, risk) | not built | | | Not built (D-078). The read-only hand-off is validated on ES 8.8.0 (0.16.1) |
+| Splunk Cloud | none | | AppInspect precert with the `cloud` tag: 0 errors, 0 failures (0.17.2) | **Not validated and not planned** (D-078, D-090, issue #3, closed as not planned) |
+
+**AppInspect is a packaging check.** A precert pass is not Splunkbase certification and not a runtime check on Splunk
+Cloud or any other platform.
+
+Changes after the last cluster run are listed in the table above. Where a value is "not tested on a cluster", it is not known
+to fail there; it is not known to work there either.
 
 This page is the feature list for feedback. Each item links to the decision record (`docs/DECISIONS.md`), the
 operator guide (`docs/OPERATOR_GUIDE.md`) or an issue. Every "working" line was checked on the lab, and every
@@ -29,7 +42,7 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Use-case page | Description, SPL, requirements, readiness card, MITRE and regulation mapping, provider and twin links | §6.2 |
 | SPL lint | Six rules, each shown wrong on Splunk 10.2.9; advice only, changes no gate | D-065, §6.2b |
 | Interactive search | Runs the SPL in the browser with the user's own rights; the app expands macros before the parse and refuses side-effect commands it finds (D-091); refuses commands it cannot show | D-058, D-091, §6.2a |
-| Add macro (use-case page) | `ucm_admin` only; preview with the exact stanza, same-name check, digest-confirmed create into SUNavigator's app, conflict refusal, audit, removal of macros SUNavigator created, switch `[macros] create_enabled` | D-092, §6.2c, issue #10 (open until reviewed) |
+| Add macro (use-case page) | `ucm_admin` only; preview with the exact stanza, same-name check, digest-confirmed create into SUNavigator's app, conflict refusal, audit, removal of macros SUNavigator created, switch `[macros] create_enabled`. Sharing defaults to global (all apps); see §6.2c | D-092, §6.2c, issue #10 (closed on GitHub as completed on 25 Nov 2026, before this was built; see ROADMAP) |
 | External sign-in (LDAP, SAML) | Owner type read from the user record; an external owner's index-access finding points at the group mapping. LDAP and SAML verified on standalone 10.6.2.5 | D-094, [AUTH_VERIFICATION.md](AUTH_VERIFICATION.md) |
 | Discovery | Indexes, sourcetypes, apps, data models; populated check for data models | §6.3, D-063 |
 | Readiness | Deterministic requirement checks, states and score, evidence list, staleness, scheduler access check | §6.4, D-069 to D-070 |
@@ -45,7 +58,7 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Refused requests | Refused governance requests are recorded under rate limits; listed on Content administration | D-080 |
 | Dashboards | Domain dashboards and generated dashboards, create, regenerate, delete | §6.8 |
 | Roles | Viewer, analyst, content manager, deployment operator, scheduler, admin; denied actions return 403 | §4 |
-| Search head cluster | Splunk 10.6.2.5: three members and a deployer, three indexer peers (RF 3, SF 2), ES 8.8.0. Deployer install, jobs on the captain only (move after a captain transfer, no duplicates), KV data the same on every member, rolling restart without manual action, indexes on the peers listed by discovery, scheduler role reads, live suite on the captain and on another member | §3.7, D-089 |
+| Search head cluster | Splunk 10.6.2.5 (validated on 0.16.1 only; see the matrix): three members and a deployer, three indexer peers (RF 3, SF 2), ES 8.8.0. Deployer install, jobs on the captain only (move after a captain transfer, no duplicates), KV data the same on every member, rolling restart without manual action, indexes on the peers listed by discovery, scheduler role reads, live suite on the captain and on another member | §3.7, D-089 |
 | ES 8.8 hand-off | ES 8.8.0 and ESCU 6.11.1 detected; the state of ESCU's shipped search is read; the Content Management link (`ess_content_management`) verified; parallel-copy warning shown | §5.2b, D-089 |
 | Packaging | AppInspect precert, 0.17.2: plain 0 errors, 0 failures (5 warnings, 144 success); `cloud` tag 0 errors, 0 failures (4 warnings, 141 success) | D-019, D-097 |
 | Tests | 1286 unit tests (0.17.2); 19 Node test files for the browser code, all exit 0; lab live suite on 10.6.2.5 standalone, 0.17.2: 87 tests, OK, 3 skipped (ESCU not installed on the lab), before and after the cap; earlier, in both configurations, see [FINAL_REPORT.md](FINAL_REPORT.md) §0.17.1 | `docs/IMPLEMENTATION_PLAN.md` |
@@ -93,7 +106,7 @@ Found while writing the user guide. None changes data or exposes anything; all a
 
 | Item | Why | Reference |
 |---|---|---|
-| Splunk Cloud | Not validated and not planned | D-078, D-090, issue #3 (to be closed as not planned) |
+| Splunk Cloud | Not validated and not planned | D-078, D-090, issue #3 (closed on GitHub as not planned) |
 | Enterprise Security 8 output (findings, risk) | Not implemented. The read-only hand-off was validated on ES 8.8.0 (D-089); other ES releases are reported as unverified | D-078, D-089, issues #4, #27 (closed) |
 | CMMC conditional status | Not built: no status, no 180-day clock, no closeout record | D-079, D-080 |
 | CIM field reference and field-level checks | Needs `Splunk_SA_CIM` on a lab | issue #31 |
@@ -112,7 +125,7 @@ Found while writing the user guide. None changes data or exposes anything; all a
 | Background Reindex | Large catalogues | issue #25 |
 | Facet values with commas | Some provider facet names | issue #26 |
 | More SPL lint rules, only with lab evidence | Catch more broken Fenre searches | issue #29 |
-| Re-run the 94 control-test fixtures with add-ons | Skipped for now (D-079); issue #23 is to be closed as not planned | D-079 |
+| Re-run the 94 control-test fixtures with add-ons | Not done in this repository (D-079). Issue #23 is closed on GitHub; the open follow-up is N-07 in `ISSUES_PENDING.md` | D-079, N-07 |
 
 ## What we want feedback on
 

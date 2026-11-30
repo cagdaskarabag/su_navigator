@@ -63,7 +63,7 @@ The guide mixes evidence from several runs. The table says what each one covers.
 
 What has changed since 0.11.0 is listed in [the changes table](#changes-since-0110). Where a chapter's screenshot predates a change, the chapter says so.
 
-Not verified anywhere in this guide: Splunk Cloud, Enterprise Security output (no ES lab run for this release), a search head cluster on 0.17.x, Splunk 10.2.9 for the 0.17.1 catalogue filters, and the email and webhook alert actions.
+Not verified anywhere in this guide: Splunk Cloud, Enterprise Security output (not built), a search head cluster on 0.17.x (the cluster was validated on 0.16.1 only; see the matrix in [FEATURE_STATUS.md](FEATURE_STATUS.md#validation-matrix)), Splunk 10.2.9 for the 0.17.x changes, LDAP and SAML on a cluster, and the email and webhook alert actions.
 
 <a id="changes-since-0110"></a>
 

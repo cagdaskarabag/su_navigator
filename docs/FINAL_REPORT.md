@@ -1,5 +1,11 @@
 # Final report
 
+> **Status note (30 Nov 2026, 0.17.2).** This report is a set of dated snapshots: the 0.17.1 and 0.17.0 sections and the
+> sprint summary written at 0.11.0 (25 Nov 2026). Nothing in the snapshots was rewritten. The sections marked
+> *superseded* describe the repository as it was at 0.11.0. The current validation matrix is in
+> [FEATURE_STATUS.md](FEATURE_STATUS.md#validation-matrix), the current state is in [HANDOVER.md](HANDOVER.md), and the
+> open items are in [ISSUES_PENDING.md](ISSUES_PENDING.md).
+
 ## 0. Release 0.17.1 (build 32, 30 Nov 2026)
 
 Decision D-095 (N-15). The five live tests that failed on 0.16.1 and on 0.17.0 now pass on the same standalone instance.
@@ -215,6 +221,8 @@ this repository. Of the 94 fixtures, 61 use `citrix:*` sourcetypes, 10 use `WinE
 Steps 1 and 2 would be enough to start #31. #23 is skipped (D-079); steps 3 and 4 only matter for it.
 
 ## 6. Platforms not validated
+
+*Superseded at 0.17.2: a search head cluster was validated on 0.16.1 (D-089), and the matrix in FEATURE_STATUS.md is the current statement.*
 
 Splunk Cloud, a search head cluster with a deployer and indexer peers, and Splunk Enterprise Security 8 are not
 validated and not planned (D-078). The README support statement and operator guide §12 say so.

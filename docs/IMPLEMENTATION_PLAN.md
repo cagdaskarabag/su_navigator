@@ -231,9 +231,11 @@ requests audited under rate limits; informational POA&M eligibility for CMMC Lev
 `all_assessed`/`can_pass`; Fenre findings export for the owner. Migration `0006_catalog_facets_v5`. Lab live suite:
 78 tests OK, 2 skipped.
 
-## Validation status (keep current)
+## Validation status (as at 0.11.0; superseded)
 
-"Live" means Splunk Enterprise 10.2.9, single instance, in the development VM. The SHC / distributed and Splunk Cloud columns are **not validated and not planned**: there is no lab for them (D-078). A ⬜ in them is a statement of fact, not a to-do.
+*Superseded at 0.17.2 (30 Nov 2026). This table is the state at 0.11.0 and is kept as a record. Its statements that a search head cluster is "not validated and not planned" were true then and are not now: the cluster was validated on Splunk 10.6.2.5 on 0.16.1 (D-089). The current matrix is in [FEATURE_STATUS.md](FEATURE_STATUS.md#validation-matrix).*
+
+"Live" meant Splunk Enterprise 10.2.9, single instance, in the development VM at 0.11.0. A ⬜ in the SHC and Splunk Cloud columns is the 0.11.0 state, not a current one.
 
 | Area | Mocked tests | Live single instance | SHC / distributed | Splunk Cloud |
 |---|---|---|---|---|
