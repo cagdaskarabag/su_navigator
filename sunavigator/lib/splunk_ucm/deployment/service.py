@@ -27,7 +27,7 @@ from ..platform.search import SearchClient
 from ..readiness.principal import NOT_MET, SchedulerAccess, check_access, scan_spl
 from ..spl.analysis import analyze
 from ..spl.lint import lint_search
-from ..spl.parser import high_cost, parse
+from ..spl.parser import high_cost, merge_refused, parse
 from ..spl.policy import classify, command_exists, expanded_pipeline
 from ..storage import collections as C
 from ..storage.collections import DOC_SCHEMA
@@ -856,10 +856,14 @@ class DeploymentService:
         out: Dict[str, Any] = {"parse_ok": False, "parse_error": "", "side_effects": [], "high_cost": [],
                                "lint": lint_search(spl)}
         try:
-            parsed = parse(self.search, spl, app=self.saved.app)
+            parsed = parse(self.search, spl, app=self.saved.app, safe=self.settings.extra_safe_commands)
         except (UnsupportedOperation, ValidationError) as exc:
             out["parse_error"] = exc.message[:500]
-            out.update(self._policy(spl, None))
+            details = getattr(exc, "details", None) or {}
+            out.update(self._policy(spl, None, details.get("expanded") or ()))
+            if details.get("code") == "pre_parse_guard":
+                out["guard"] = {"refused": details.get("commands") or [], "reasons": details.get("reasons") or []}
+                merge_refused(out, details.get("commands") or [])
             out["access_scan"] = scan_spl(spl)
             return out
         out.update(self._policy(spl, parsed))
@@ -871,9 +875,10 @@ class DeploymentService:
             out["parse_error"] = (parsed.errors[0] if parsed.errors else "parse failed")[:500]
         return out
 
-    def _policy(self, spl: str, parsed) -> Dict[str, Any]:
+    def _policy(self, spl: str, parsed, expanded_texts=()) -> Dict[str, Any]:
         policy = classify(spl, parsed, self.settings.extra_safe_commands,
-                          exists=lambda name: command_exists(self.search, name, self.saved.app))
+                          exists=lambda name: command_exists(self.search, name, self.saved.app),
+                          expanded_texts=expanded_texts)
         return {"side_effects": policy.side_effects, "indirect_commands": policy.indirect,
                 "unknown_commands": policy.unknown, "review_commands": policy.review}
 

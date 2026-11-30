@@ -22,7 +22,7 @@ from ..readiness.principal import scan_spl
 from ..readiness.service import ReadinessService
 from ..spl.analysis import analyze
 from ..spl.lint import lint_search
-from ..spl.parser import high_cost, parse
+from ..spl.parser import high_cost, merge_refused, parse
 from ..spl.policy import classify, command_exists, expanded_pipeline
 from ..storage import collections as C
 from ..storage.collections import DOC_SCHEMA
@@ -182,10 +182,14 @@ class ValidationService:
         doc["warnings"] = list(static.warnings)
         doc["lint"] = lint_search(uc.spl, uc.cim_spl)
         try:
-            parsed = parse(self.search, uc.spl, app=APP_NAME)
+            parsed = parse(self.search, uc.spl, app=APP_NAME, safe=self.settings.extra_safe_commands)
         except (UnsupportedOperation, ValidationError) as exc:
             doc["parse_error"] = str(exc)
-            self._apply_policy(doc, uc.spl, None)
+            details = getattr(exc, "details", None) or {}
+            self._apply_policy(doc, uc.spl, None, details.get("expanded") or ())
+            if details.get("code") == "pre_parse_guard":
+                doc["guard"] = {"refused": details.get("commands") or [], "reasons": details.get("reasons") or []}
+                merge_refused(doc, details.get("commands") or [])
             return doc
         doc["commands"] = parsed.commands
         doc["access_scan"] = scan_spl(uc.spl, expanded_pipeline(parsed) if parsed.ok else "")
@@ -198,7 +202,7 @@ class ValidationService:
             doc["parse_error"] = (parsed.errors[0] if parsed.errors else "parse failed")[:500]
         if uc.cim_spl:
             try:
-                cim = parse(self.search, uc.cim_spl, app=APP_NAME)
+                cim = parse(self.search, uc.cim_spl, app=APP_NAME, safe=self.settings.extra_safe_commands)
                 doc["cim_parse_ok"] = cim.ok
                 if not cim.ok:
                     doc["cim_parse_error"] = (cim.errors[0] if cim.errors else "parse failed")[:500]
@@ -211,9 +215,10 @@ class ValidationService:
             doc["warnings"].append("commands needing review: " + ", ".join(doc["review_commands"]))
         return doc
 
-    def _apply_policy(self, doc: Dict[str, Any], spl: str, parsed) -> None:
+    def _apply_policy(self, doc: Dict[str, Any], spl: str, parsed, expanded_texts=()) -> None:
         policy = classify(spl, parsed, self.settings.extra_safe_commands,
-                          exists=lambda name: command_exists(self.search, name, APP_NAME))
+                          exists=lambda name: command_exists(self.search, name, APP_NAME),
+                          expanded_texts=expanded_texts)
         doc["side_effects"] = policy.side_effects
         doc["indirect_commands"] = policy.indirect
         doc["unknown_commands"] = policy.unknown

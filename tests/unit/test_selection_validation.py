@@ -34,6 +34,11 @@ class FakeParser:
         self.preview_calls = []
         self.oneshot_calls = []
         self.parse_calls = []
+        self.macros = []
+
+    def macro_catalog(self):
+        from splunk_ucm.spl.expand import MacroCatalog
+        return MacroCatalog(self.macros)
 
     def parse(self, q, app=""):
         self.parse_calls.append(q)

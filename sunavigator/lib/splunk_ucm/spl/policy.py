@@ -153,11 +153,14 @@ def _scan_nested(spl: str, depth: int, out: Dict[str, List[str]]) -> Dict[str, L
 
 
 def classify(spl: str, parsed: Optional[ParseResult] = None, extra_safe: Sequence[str] = (),
-             exists: Optional[Callable[[str], bool]] = None) -> PolicyResult:
+             exists: Optional[Callable[[str], bool]] = None, expanded_texts: Sequence[str] = ()) -> PolicyResult:
     """``exists`` confirms unknown names that only static analysis found; it is consulted
     only when Splunk parsed the whole search (the parser rejects unknown commands, also
-    in subsearches), so static mis-tokenisation does not flag literals as commands."""
-    texts = [spl or ""]
+    in subsearches), so static mis-tokenisation does not flag literals as commands.
+
+    ``expanded_texts`` are the app's own macro expansions (D-091); they are analysed like the
+    search, so a search the pre-parse guard refused still lists what its macros hide."""
+    texts = [spl or ""] + [t for t in expanded_texts or () if t]
     expanded = expanded_pipeline(parsed)
     if expanded:
         texts.append(expanded)

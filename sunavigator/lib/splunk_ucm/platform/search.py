@@ -41,9 +41,39 @@ class ParseResult:
         self.errors = [m.get("text", "") for m in messages if m.get("type") in ("ERROR", "FATAL")]
 
 
+MACRO_CACHE_SECONDS = 60.0
+
+
 class SearchClient:
     def __init__(self, transport: SplunkdTransport):
         self.t = transport
+        self._macros: Optional[Any] = None
+        self._macros_at = 0.0
+
+    def macro_catalog(self):
+        """Every macro definition this client's identity can read, in every app (D-091); cached for a minute.
+
+        Raises StorageError or UnsupportedOperation when the list cannot be read; callers fail closed.
+        """
+        import time
+        from ..spl.expand import MacroCatalog
+        now = time.monotonic()
+        if self._macros is not None and now - self._macros_at < MACRO_CACHE_SECONDS:
+            return self._macros
+        status, body = self.t.request(
+            "GET", "/servicesNS/-/-/configs/conf-macros",
+            query={"output_mode": "json", "count": "0"}, timeout=60.0)
+        if status in (401, 403):
+            raise UnsupportedOperation("macro definitions are not readable", {"status": status})
+        if status != 200:
+            raise StorageError("splunkd returned HTTP %d" % status, status, {"path": "configs/conf-macros"})
+        try:
+            data = json.loads(body.decode("utf-8") if body else "{}")
+        except ValueError as exc:
+            raise StorageError("invalid JSON from configs/conf-macros") from exc
+        self._macros = MacroCatalog.from_entries((data or {}).get("entry") or [])
+        self._macros_at = now
+        return self._macros
 
     def oneshot(self, search: str, timeout: float = 120.0, max_count: int = 5000,
                 earliest: str = "", latest: str = "", max_time: int = 0, app: str = "") -> SearchResult:

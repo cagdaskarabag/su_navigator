@@ -150,34 +150,42 @@ class LiveOneshotContractTest(unittest.TestCase):
         status, _ = t.request("POST", base, None, None,
                               form={"name": name, "definition": "| makeresults | outputlookup %s" % lookup})
         self.assertIn(status, (200, 201))
+        wrap = name + "_wrap"
+        safe = name + "_safe"
+        status, _ = t.request("POST", base, None, None, form={
+            "name": wrap + "(1)", "args": "cmd", "definition": "[ | makeresults | $cmd$ %s ]" % lookup})
+        self.assertIn(status, (200, 201))
+        status, _ = t.request("POST", base, None, None, form={"name": safe, "definition": "| makeresults | eval x=1"})
+        self.assertIn(status, (200, 201))
         try:
-            t.request("POST", base + "/" + name + "/acl", None, None, form={"sharing": "app", "owner": "nobody"})
+            for macro in (name, wrap + "(1)", safe):
+                t.request("POST", base + "/" + macro + "/acl", None, None, form={"sharing": "app", "owner": "nobody"})
             client = SearchClient(t)
-            spl = '| makeresults | append [ `%s` ] | append [| makeresults | map search="| makeresults"]' % name
-            parsed = parse(client, spl, app="sunavigator")
-            self.assertTrue(parsed.ok, parsed.messages)
+            from splunk_ucm.spl.parser import GuardRefused
+            for spl in ("| makeresults | append [ `%s` ]" % name,
+                        "| makeresults | append [ | makeresults | `%s` ]" % name.upper(),
+                        "| makeresults `%s(OutputLookup)`" % wrap):
+                with self.assertRaises(GuardRefused, msg=spl) as ctx:
+                    parse(client, spl, app="sunavigator")
+                self.assertEqual(ctx.exception.details["commands"], ["outputlookup"], spl)
             self.assertEqual(classify(spl).side_effects, [])
-            policy = classify(spl, parsed, exists=lambda n: command_exists(client, n, "sunavigator"))
-            self.assertEqual(policy.side_effects, ["outputlookup"])
-            self.assertEqual(policy.indirect, ["map"])
+            parsed = parse(client, "| makeresults | append [ `%s` ] | map search=\"| makeresults\"" % safe,
+                           app="sunavigator")
+            self.assertTrue(parsed.ok, parsed.messages)
+            policy = classify("| makeresults | append [ `%s` ] | map search=\"| makeresults\"" % safe, parsed,
+                              exists=lambda n: command_exists(client, n, "sunavigator"))
+            self.assertEqual((policy.side_effects, policy.indirect), ([], ["map"]))
             self.assertFalse(command_exists(client, "sun_no_such_command", "sunavigator"))
             self.assertTrue(command_exists(client, "stats", "sunavigator"))
         finally:
-            t.request("DELETE", base + "/" + name)
-            # The parser's subsearch writes the lookup (D-083, still open); on a search head cluster member the
-            # file can appear seconds after the parse returned (D-089), so wait for it before deleting.
-            path = "/servicesNS/nobody/sunavigator/data/lookup-table-files/" + lookup
-            for _ in range(12):
-                if t.request("GET", path, None, None)[0] == 200:
-                    break
-                time.sleep(5)
-            for _ in range(3):
-                t.request("DELETE", path)
-                time.sleep(5)
-                status, _ = t.request("GET", path, None, None)
-                if status == 404:
-                    break
-            self.assertEqual(status, 404, "the probe lookup must not be left behind")
+            for macro in (name, wrap + "(1)", safe):
+                t.request("DELETE", base + "/" + macro)
+        # Nothing reached Splunk's parser, so nothing ran and there is nothing to delete (D-091). The wait covers
+        # a search head cluster member, where a parse-time write landed seconds after the parse returned (D-089).
+        path = "/servicesNS/nobody/sunavigator/data/lookup-table-files/" + lookup
+        for _ in range(4):
+            self.assertEqual(t.request("GET", path, None, None)[0], 404, "the guard must keep the lookup unwritten")
+            time.sleep(5)
 
     def test_backtick_in_a_comment_does_not_hide_a_subsearch_outputlookup(self):
         """Issue #51, item 6, and the parse guard. Splunk runs subsearches while it parses, so a subsearch that writes must

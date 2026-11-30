@@ -972,7 +972,12 @@ def splunk_runner(writer: Any, search: Any, app: str, test_index: str = DEFAULT_
         return [row.get("sourcetype", "") for row in result.rows]
 
     def run(spl: str, marker: str, earliest: str, latest: str) -> List[Dict[str, Any]]:
+        from ..spl.parser import GuardRefused, guard
         query = spl.strip() if spl.lstrip().startswith("|") else "search " + spl.strip()
+        try:
+            guard(search, query)
+        except GuardRefused as exc:
+            raise NotRunnable("the search was not run: " + exc.message[:400]) from exc
         try:
             result = search.preview(query, app=app, earliest=earliest, latest=latest,
                                     max_count=MAX_RESULT_ROWS, timeout=120.0, level="smart")
