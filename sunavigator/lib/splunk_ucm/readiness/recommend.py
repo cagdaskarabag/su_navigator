@@ -23,6 +23,7 @@ from ..errors import ValidationError
 from ..frameworks.coverage import CoverageService
 from ..model.canonical import CRITICALITY_RANK
 from ..storage import collections as C
+from ..storage.elements import element_path
 from ..storage.kvstore import DocumentStore
 from .evidence import DATA_NONE, summary_line
 from .scoring import STATE_BLOCKED, STATE_INSUFFICIENT, STATE_NOT_READY, STATE_PARTIAL, STATE_READY
@@ -176,7 +177,7 @@ class RecommendationService:
     def _flagged(self, flags: Sequence[str]) -> Set[str]:
         if not flags:
             return set()
-        query = {"$and": [{"provider_status": "active"}, {"quality_flags": {"$in": list(flags)}}]}
+        query = {"$and": [{"provider_status": "active"}, {element_path("quality_flags"): {"$in": list(flags)}}]}
         return {r["_key"] for r in _paged(self.store, C.CATALOG, query, ["_key"])}
 
     def _own_selections(self, user: str) -> Dict[str, str]:

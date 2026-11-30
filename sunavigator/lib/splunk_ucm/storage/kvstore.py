@@ -1,8 +1,10 @@
 """Document-store interface with KV Store and in-memory implementations.
 
 The in-memory store implements the subset of KV Store query semantics the
-application relies on (verified against a live KV Store, see
-docs/PROJECT_DISCOVERY.md §2) so services are testable without Splunk.
+application relies on, so services are testable without Splunk. Array fields
+are compared as whole values, and only dotted paths into arrays of objects
+match element by element (N-15, 0.17.1; see storage/elements.py). Forms KV
+Store refuses are refused here too (check_query).
 """
 
 import abc
@@ -120,43 +122,84 @@ class KVStore(DocumentStore):
             raise StorageError("KV delete failed", status, {"collection": collection})
 
 
-def _match_value(doc_value: Any, cond: Any) -> bool:
-    if isinstance(cond, dict) and any(k.startswith("$") for k in cond):
-        for op, arg in cond.items():
-            if op == "$in":
-                vals = doc_value if isinstance(doc_value, list) else [doc_value]
-                if not any(v in arg for v in vals):
-                    return False
-            elif op == "$nin":
-                vals = doc_value if isinstance(doc_value, list) else [doc_value]
-                if any(v in arg for v in vals):
-                    return False
-            elif op == "$ne":
-                if _match_value(doc_value, arg):
-                    return False
-            elif op == "$regex":
-                flags = re.IGNORECASE if "i" in cond.get("$options", "") else 0
-                vals = doc_value if isinstance(doc_value, list) else [doc_value]
-                if not any(isinstance(v, str) and re.search(arg, v, flags) for v in vals):
-                    return False
-            elif op == "$options":
-                continue
-            elif op in ("$gt", "$gte", "$lt", "$lte"):
-                if doc_value is None or isinstance(doc_value, (list, dict)):
-                    return False
-                try:
-                    ok = {"$gt": doc_value > arg, "$gte": doc_value >= arg,
-                          "$lt": doc_value < arg, "$lte": doc_value <= arg}[op]
-                except TypeError:
-                    return False
-                if not ok:
-                    return False
-            else:
-                raise StorageError("unsupported operator in memory store: %s" % op)
-        return True
-    if isinstance(doc_value, list) and not isinstance(cond, list):
-        return cond in doc_value
-    return doc_value == cond
+_OPERATORS = frozenset(("$in", "$ne", "$regex", "$options", "$gt", "$gte", "$lt", "$lte"))
+
+
+def _refused(message: str) -> StorageError:
+    return StorageError("splunkd returned HTTP 400", 400, {"body": message})
+
+
+def _query_values(doc: Dict[str, Any], key: str) -> Tuple[List[Any], bool]:
+    """The values a query path is compared with, and whether the path reached into array elements.
+
+    A plain key is the whole stored value: KV Store does not look inside an array of strings. A dotted path walks
+    into arrays of objects and yields one value per element, so a condition matches when any element matches.
+    """
+    if "." not in key:
+        return [doc.get(key)], False
+    nodes: List[Any] = [doc]
+    for part in key.split("."):
+        reached: List[Any] = []
+        for node in nodes:
+            for item in (node if isinstance(node, list) else [node]):
+                if isinstance(item, dict) and part in item:
+                    reached.append(item[part])
+        nodes = reached
+    return nodes, True
+
+
+def _operator_matches(value: Any, op: str, arg: Any, flags: int) -> bool:
+    if op == "$in":
+        return not isinstance(value, (list, dict)) and value in arg
+    if op == "$regex":
+        return isinstance(value, str) and re.search(arg, value, flags) is not None
+    if value is None or isinstance(value, (list, dict)):
+        return False
+    try:
+        return {"$gt": value > arg, "$gte": value >= arg, "$lt": value < arg, "$lte": value <= arg}[op]
+    except TypeError:
+        return False
+
+
+def _match_condition(doc: Dict[str, Any], key: str, cond: Any) -> bool:
+    values, _ = _query_values(doc, key)
+    if not isinstance(cond, dict) or not any(k.startswith("$") for k in cond):
+        return any(v == cond for v in values)
+    flags = re.IGNORECASE if "i" in str(cond.get("$options", "")) else 0
+    for op, arg in cond.items():
+        if op == "$options":
+            continue
+        if op == "$ne":
+            if any(v == arg for v in values):
+                return False
+        elif not any(_operator_matches(v, op, arg, flags) for v in values):
+            return False
+    return True
+
+
+def check_query(query: Optional[Dict[str, Any]]) -> None:
+    """Refuse the query forms KV Store rejects with HTTP 400, before any document is read.
+
+    Measured on Splunk 10.6.2.5 standalone (30 Nov 2026): ``$nin``, ``$exists``, ``$all``, ``$size`` and
+    ``$elemMatch`` are refused; a list argument to ``$in`` is refused; a dict used as an equality value is refused.
+    """
+    for key, cond in (query or {}).items():
+        if key in ("$and", "$or"):
+            if not isinstance(cond, list):
+                raise _refused("%s takes a list" % key)
+            for sub in cond:
+                check_query(sub)
+        elif key.startswith("$"):
+            raise _refused("unsupported top-level operator %s" % key)
+        elif isinstance(cond, dict) and any(k.startswith("$") for k in cond):
+            for op, arg in cond.items():
+                if op not in _OPERATORS:
+                    raise _refused("unsupported operator %s" % op)
+                if op == "$in" and (not isinstance(arg, list)
+                                    or any(isinstance(x, (list, dict)) for x in arg)):
+                    raise _refused("$in takes a list of scalars")
+        elif isinstance(cond, dict):
+            raise _refused("a dict cannot be used as an equality value")
 
 
 def matches(doc: Dict[str, Any], query: Optional[Dict[str, Any]]) -> bool:
@@ -169,7 +212,7 @@ def matches(doc: Dict[str, Any], query: Optional[Dict[str, Any]]) -> bool:
         elif key == "$or":
             if not any(matches(doc, q) for q in cond):
                 return False
-        elif not _match_value(doc.get(key), cond):
+        elif not _match_condition(doc, key, cond):
             return False
     return True
 
@@ -205,6 +248,7 @@ class InMemoryStore(DocumentStore):
         return copy.deepcopy(doc) if doc is not None else None
 
     def query(self, collection, query=None, sort=(), skip=0, limit=0, fields=None):
+        check_query(query)
         docs = [d for d in self._coll(collection).values() if matches(d, query)]
         for field, direction in reversed(list(sort)):
             docs.sort(key=lambda d: (d.get(field) is None, d.get(field)), reverse=direction < 0)
@@ -241,6 +285,7 @@ class InMemoryStore(DocumentStore):
     def delete_query(self, collection, query):
         if not query:
             raise StorageError("refusing to delete without a query")
+        check_query(query)
         coll = self._coll(collection)
         for key in [k for k, d in coll.items() if matches(d, query)]:
             coll.pop(key, None)

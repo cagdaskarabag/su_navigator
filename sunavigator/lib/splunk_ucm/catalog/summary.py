@@ -4,6 +4,7 @@ from typing import Any, Dict
 
 from ..model.canonical import CRITICALITY_RANK, UseCase
 from ..storage.collections import DOC_SCHEMA
+from ..storage.elements import refresh_element_fields
 from ..util import dedupe, truncate
 from .quality import ordered, spl_hash
 
@@ -21,9 +22,9 @@ def sort_key_for(record_id: str) -> str:
 
 # Bump when catalog_summary gains or changes fields. Reindex re-derives older summaries from the
 # stored raw records (no network). 6 adds wave, analytic_stories and data_sources (D-066); 7 adds data_maturity
-# (D-074). That
+# (D-074); 8 adds the element copies ``<field>_m`` that catalogue filters query (N-15, D-095). That
 # bump is not applied by an automatic migration, see maintenance/migrations.py.
-SUMMARY_VERSION = 7
+SUMMARY_VERSION = 8
 MAX_FACET_ITEMS = 30
 MAX_FACET_ITEM_CHARS = 200
 # Description text kept in search_text; KV regex search scans this field.
@@ -85,7 +86,7 @@ def catalog_summary(uc: UseCase) -> Dict[str, Any]:
         if m.framework.startswith("regulation:"):
             regulation_labels.setdefault(m.framework[len("regulation:"):],
                                          m.attributes.get("regulation_label") or m.framework[len("regulation:"):])
-    return {
+    doc = {
         "_key": uc.key,
         "doc_schema": DOC_SCHEMA,
         "summary_version": SUMMARY_VERSION,
@@ -134,3 +135,5 @@ def catalog_summary(uc: UseCase) -> Dict[str, Any]:
         "sort_key": sort_key_for(uc.provenance.provider_record_id),
         "search_text": search_text,
     }
+    refresh_element_fields(doc)
+    return doc

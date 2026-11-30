@@ -21,6 +21,7 @@ import re
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from ..storage import collections as C
+from ..storage.elements import element_path
 from ..storage.kvstore import DocumentStore
 from ..util import dedupe
 
@@ -72,7 +73,7 @@ class CoverageService:
         only sets ``elsewhere`` (the number of those that are enabled); ``level`` stays what SUNavigator deployed."""
         query: Dict[str, Any] = {"provider_status": "active"}
         if domain:
-            query = {"$and": [query, {"domains": domain}]}
+            query = {"$and": [query, {element_path("domains"): domain}]}
         out: Dict[str, Dict[str, Any]] = {}
         for row in _iter(self.store, C.CATALOG, query,
                          ["_key", "content_id", "title", "criticality", "domains", "mitre_ids", "frameworks",

@@ -12,6 +12,7 @@ from ..catalog.derived import FACETS_KEY, compute_facets, facets_outdated, refre
 from ..content.fenre.normalizer import NORMALIZER_VERSION
 from ..content.reindex import ReindexService
 from ..storage import collections as C
+from ..storage.elements import refresh_element_fields
 from ..storage.kvstore import DocumentStore
 from ..util import utc_now_iso
 
@@ -32,6 +33,32 @@ def _reindex_summaries(store: DocumentStore) -> Dict[str, Any]:
 
 def _outdated_normalizer(store: DocumentStore) -> int:
     return store.count(C.CATALOG) - store.count(C.CATALOG, {"normalizer_version": NORMALIZER_VERSION})
+
+
+# Summaries from this version on carry the element copies that catalogue filters query (N-15, D-095). Older
+# summaries get them from the arrays they already hold; their other fields are still filled by Reindex.
+ELEMENT_COPIES_VERSION = 8
+_ELEMENT_PAGE = 500
+
+
+def _element_copies_outdated(store: DocumentStore) -> bool:
+    return store.count(C.CATALOG, {"summary_version": {"$lt": ELEMENT_COPIES_VERSION}}) > 0
+
+
+def _add_element_copies(store: DocumentStore) -> Dict[str, Any]:
+    query = {"summary_version": {"$lt": ELEMENT_COPIES_VERSION}}
+    skip = written = 0
+    while True:
+        page = store.query(C.CATALOG, query, sort=[("_key", 1)], skip=skip, limit=_ELEMENT_PAGE)
+        for doc in page:
+            refresh_element_fields(doc)
+        if page:
+            store.batch_save(C.CATALOG, page)
+            written += len(page)
+        if len(page) < _ELEMENT_PAGE:
+            return {"element_copies_written": written}
+        # Saved summaries keep their version, so they stay in the result set and the next page starts after this one.
+        skip += len(page)
 
 
 def _store_facets(store: DocumentStore) -> Dict[str, Any]:
@@ -55,6 +82,8 @@ MIGRATIONS: List[Tuple[str, Callable[[DocumentStore], bool], Callable[[DocumentS
     ("0005_catalog_facets_v4", lambda s: facets_outdated(s) and s.count(C.CATALOG) > 0, _store_facets),
     # Records written by an older provider normalizer (D-080). Only the facets; the records themselves need a re-import.
     ("0006_catalog_facets_v5", lambda s: facets_outdated(s) and s.count(C.CATALOG) > 0, _store_facets),
+    # Element copies of the array facets (N-15). Adds fields only; the summary version is unchanged.
+    ("0007_catalog_element_copies", _element_copies_outdated, _add_element_copies),
 ]
 
 

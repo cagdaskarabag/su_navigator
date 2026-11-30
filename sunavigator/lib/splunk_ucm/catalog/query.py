@@ -12,6 +12,7 @@ from ..errors import ValidationError
 from ..model.canonical import CRITICALITY_RANK, DIFFICULTIES, DOMAINS
 from ..readiness.scoring import STATES as READINESS_STATES
 from ..storage import collections as C
+from ..storage.elements import element_path
 from ..storage.kvstore import DocumentStore
 from .quality import QUALITY_FLAGS
 from .summary import STATUS_ACTIVE, STATUS_WITHDRAWN
@@ -91,7 +92,7 @@ def build_query(f: CatalogFilter) -> Dict[str, Any]:
         _check_all([f.provider_status], (STATUS_ACTIVE, STATUS_WITHDRAWN), "provider_status")
         clauses.append({"provider_status": f.provider_status})
     if f.domains:
-        clauses.append({"domains": {"$in": _check_all(f.domains, DOMAINS, "domain")}})
+        clauses.append({element_path("domains"): {"$in": _check_all(f.domains, DOMAINS, "domain")}})
     if f.category_keys:
         for key in f.category_keys:
             if not _KEY_RE.match(key):
@@ -104,11 +105,11 @@ def build_query(f: CatalogFilter) -> Dict[str, Any]:
     if f.sourcetype:
         if not _TOKEN_RE.match(f.sourcetype):
             raise ValidationError("invalid sourcetype")
-        clauses.append({"sourcetypes": f.sourcetype})
+        clauses.append({element_path("sourcetypes"): f.sourcetype})
     if f.mitre:
         if not _MITRE_RE.match(f.mitre):
             raise ValidationError("invalid MITRE id")
-        clauses.append({"mitre_ids": f.mitre})
+        clauses.append({element_path("mitre_ids"): f.mitre})
     if f.review:
         for value in f.review:
             if not _FACET_RE.match(value):
@@ -119,11 +120,12 @@ def build_query(f: CatalogFilter) -> Dict[str, Any]:
         for value in regulations:
             if not _FACET_RE.match(value):
                 raise ValidationError("invalid regulation")
-        clauses.append({"frameworks": {"$in": ["regulation:" + v for v in regulations]}})
+        clauses.append({element_path("frameworks"): {"$in": ["regulation:" + v for v in regulations]}})
     if f.quality:
-        clauses.append({"quality_flags": {"$in": _check_all(f.quality, list(QUALITY_FLAGS), "quality flag")}})
+        values = _check_all(f.quality, list(QUALITY_FLAGS), "quality flag")
+        clauses.append({element_path("quality_flags"): {"$in": values}})
     for flag in _check_all(f.exclude_quality, list(QUALITY_FLAGS), "quality flag"):
-        clauses.append({"quality_flags": {"$ne": flag}})
+        clauses.append({element_path("quality_flags"): {"$ne": flag}})
     if f.providers:
         for value in f.providers:
             if not _FACET_RE.match(value):
@@ -141,7 +143,7 @@ def build_query(f: CatalogFilter) -> Dict[str, Any]:
             for value in values:
                 if not _TOKEN_RE.match(value):
                     raise ValidationError("invalid %s" % name)
-            clauses.append({field: {"$in": list(values)}})
+            clauses.append({element_path(field): {"$in": list(values)}})
     if f.q:
         if not _TOKEN_RE.match(f.q):
             raise ValidationError("invalid search text")

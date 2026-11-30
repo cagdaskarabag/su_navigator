@@ -8,6 +8,7 @@ list query.
 from typing import Any, Dict, List
 
 from ..storage import collections as C
+from ..storage.elements import refresh_element_fields
 from ..storage.kvstore import DocumentStore
 from ..util import utc_now_iso
 from .quality import DERIVED_FLAGS, FLAG_ORDER, ordered
@@ -78,6 +79,7 @@ def _refresh_duplicates(store: DocumentStore, rows: List[Dict[str, Any]]) -> Dic
         for doc in docs:
             flags = [f for f in doc.get("quality_flags") or [] if f not in DERIVED_FLAGS]
             doc["quality_flags"] = ordered(flags + wanted(doc))
+            refresh_element_fields(doc)
         store.batch_save(C.CATALOG, docs)
     moved = set(changed)
     for row in rows:
