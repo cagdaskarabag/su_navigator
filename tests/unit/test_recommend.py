@@ -10,6 +10,7 @@ from splunk_ucm.readiness.recommend import (EMPTY_NO_ASSESSMENT, EMPTY_NO_CATALO
                                             EMPTY_NONE_ELIGIBLE, MAX_ITEMS, WEIGHTS, RecommendationService,
                                             draft_score)
 from splunk_ucm.storage import collections as C
+from splunk_ucm.storage.elements import refresh_element_fields
 from splunk_ucm.storage.kvstore import InMemoryStore
 from unit.test_api_worker import call, make_ctx
 
@@ -314,14 +315,20 @@ class EmptyStateTest(unittest.TestCase):
         self.assertEqual(ids(RecommendationService(store).recommend("u", None)), ["fenre:UC-1"])
 
 
+def with_flags(doc, flags):
+    doc = dict(doc, quality_flags=flags)
+    refresh_element_fields(doc)
+    return doc
+
+
 class ExcludeQualityTest(unittest.TestCase):
     def setUp(self):
         self.store = InMemoryStore()
         self.k1, _ = uc(self.store, 1)
         self.k2, _ = uc(self.store, 2, crit="low")
         self.k3, _ = uc(self.store, 3, crit="medium")
-        self.store.upsert(C.CATALOG, dict(self.store.get(C.CATALOG, self.k1), quality_flags=["unreviewed"]))
-        self.store.upsert(C.CATALOG, dict(self.store.get(C.CATALOG, self.k2), quality_flags=["ai_reviewed", "duplicate_spl"]))
+        self.store.upsert(C.CATALOG, with_flags(self.store.get(C.CATALOG, self.k1), ["unreviewed"]))
+        self.store.upsert(C.CATALOG, with_flags(self.store.get(C.CATALOG, self.k2), ["ai_reviewed", "duplicate_spl"]))
         self.svc = RecommendationService(self.store)
 
     def test_default_is_unchanged_and_flags_do_not_matter(self):
@@ -343,7 +350,7 @@ class ExcludeQualityTest(unittest.TestCase):
         self.assertEqual(sorted(ids(out)), ["fenre:UC-2", "fenre:UC-3"])
 
     def test_everything_flagged_is_the_none_eligible_state(self):
-        self.store.upsert(C.CATALOG, dict(self.store.get(C.CATALOG, self.k3), quality_flags=["unreviewed"]))
+        self.store.upsert(C.CATALOG, with_flags(self.store.get(C.CATALOG, self.k3), ["unreviewed"]))
         out = self.svc.recommend("alice", DISCOVERY, exclude_quality=["unreviewed", "ai_reviewed"])
         self.assertEqual((out["items"], out["empty"]), ([], EMPTY_NONE_ELIGIBLE))
 

@@ -7,6 +7,7 @@ import helpers  # noqa: F401  (sets sys.path)
 from splunk_ucm.frameworks.coverage import CoverageService, clause_sort_key
 from splunk_ucm.frameworks.evidence import COLUMNS, EvidenceService, _cell
 from splunk_ucm.storage import collections as C
+from splunk_ucm.storage.elements import element_path
 from unit.test_api_worker import call, make_ctx
 from unit.test_deployment import UC, approved, service
 from unit.test_discovery import loaded_catalog
@@ -46,7 +47,7 @@ class EvidenceTest(unittest.TestCase):
             ready = {d["_key"] for d in self.store.query(C.READINESS, {"state": "ready"})}
             deployed = {d["catalog_key"] for d in self.store.query(C.DEPLOYMENTS, {"deployed_revision": {"$gte": 1}})}
             covered, clauses = set(), set()
-            for doc in self.store.query(C.CATALOG, {"provider_status": "active", "frameworks": fw}):
+            for doc in self.store.query(C.CATALOG, {"provider_status": "active", element_path("frameworks"): fw}):
                 for ref in doc["framework_controls"]:
                     if ref.startswith(fw + "#"):
                         clauses.add(ref[len(fw) + 1:])

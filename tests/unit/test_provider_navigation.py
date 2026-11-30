@@ -78,9 +78,9 @@ class SummaryFieldsTest(unittest.TestCase):
         cls.store = two_provider_store()
         cls.docs = catalog_docs(cls.store)
 
-    def test_summary_version_is_seven_and_stored(self):
-        self.assertEqual(SUMMARY_VERSION, 7)
-        self.assertTrue(all(d["summary_version"] == 7 for d in self.docs.values()))
+    def test_summary_version_is_eight_and_stored(self):
+        self.assertEqual(SUMMARY_VERSION, 8)
+        self.assertTrue(all(d["summary_version"] == 8 for d in self.docs.values()))
 
     def test_escu_summary_carries_stories_and_data_sources_from_the_record(self):
         d = self.docs["escu_UC-11111111-2222-4333-8444-555555555503"]
@@ -181,7 +181,7 @@ class ProviderAndFacetFilterTest(unittest.TestCase):
     def test_query_shape_uses_in_for_lists_and_ne_for_exclusions(self):
         q = build_query(CatalogFilter(providers=["escu"], exclude_quality=["unreviewed"], provider_status=""))
         self.assertIn({"provider": {"$in": ["escu"]}}, q["$and"])
-        self.assertIn({"quality_flags": {"$ne": "unreviewed"}}, q["$and"])
+        self.assertIn({"quality_flags_m.v": {"$ne": "unreviewed"}}, q["$and"])
 
 
 class FacetCountsTest(unittest.TestCase):
@@ -357,13 +357,18 @@ class TwinLineageTest(unittest.TestCase):
         self.assertEqual(refresh_derived(store)["twin_groups"], 1)
 
 
+def without_copies(docs):
+    return {k: {f: v for f, v in d.items() if not f.endswith("_m")} for k, d in docs.items()}
+
+
 class OldSummaryTest(unittest.TestCase):
     """A catalogue summarised by 0.8.9 (version 5): no wave, story or data source, no twin flag."""
 
     def old_store(self):
         store = two_provider_store()
         for key, doc in list(store.collections[C.CATALOG].items()):
-            doc = {k: v for k, v in doc.items() if k not in ("wave", "analytic_stories", "data_sources")}
+            doc = {k: v for k, v in doc.items() if k not in ("wave", "analytic_stories", "data_sources")
+                   and not k.endswith("_m")}
             doc["summary_version"] = 5
             doc["quality_flags"] = [f for f in doc["quality_flags"] if f != "provider_twin"]
             store.collections[C.CATALOG][key] = doc
@@ -419,7 +424,7 @@ class OldSummaryTest(unittest.TestCase):
         self.assertEqual(json.dumps(catalog_docs(store), sort_keys=True), snapshot)
 
     def test_a_document_without_a_summary_version_counts_as_old(self):
-        rows = [{"provider_status": "active"}, {"provider_status": "active", "summary_version": 7}]
+        rows = [{"provider_status": "active"}, {"provider_status": "active", "summary_version": SUMMARY_VERSION}]
         self.assertEqual(compute_facets(rows)["summary"]["outdated"], 1)
 
 
@@ -439,13 +444,16 @@ class UpgradeFrom089Test(unittest.TestCase):
 
     def test_only_the_facets_migration_runs_and_no_summary_is_written(self):
         store = self.installed_089()
-        before = json.dumps(catalog_docs(store), sort_keys=True)
+        before_docs = catalog_docs(store)
         runner = MigrationRunner(store, lambda: "2026-11-25T09:00:00Z")
-        self.assertEqual(runner.pending(), ["0004_catalog_facets_v3", "0005_catalog_facets_v4", "0006_catalog_facets_v5"])
+        self.assertEqual(runner.pending(), ["0004_catalog_facets_v3", "0005_catalog_facets_v4",
+                                            "0006_catalog_facets_v5", "0007_catalog_element_copies"])
         self.assertTrue(runner.outdated())
         results = runner.run()
-        self.assertEqual([r["id"] for r in results], ["0004_catalog_facets_v3", "0005_catalog_facets_v4", "0006_catalog_facets_v5"])
-        self.assertEqual(json.dumps(catalog_docs(store), sort_keys=True), before)
+        self.assertEqual([r["id"] for r in results], ["0004_catalog_facets_v3", "0005_catalog_facets_v4",
+                                                      "0006_catalog_facets_v5", "0007_catalog_element_copies"])
+        self.assertEqual(json.dumps(without_copies(catalog_docs(store)), sort_keys=True),
+                         json.dumps(without_copies(before_docs), sort_keys=True))
         self.assertTrue(all(d["summary_version"] == 5 for d in catalog_docs(store).values()))
         facets = store.get(C.SYNC_STATE, FACETS_KEY)
         self.assertEqual(facets["facets_version"], 5)
@@ -563,7 +571,8 @@ class SummaryProjectionTest(unittest.TestCase):
         uc = StoredNormalizer(CategoryRepository(store)).normalize(content.get_content("escu_UC-11111111-2222-4333-8444-555555555501"))
         summary = catalog_summary(uc)
         self.assertEqual((summary["summary_version"], summary["wave"], summary["analytic_stories"], summary["data_sources"]),
-                         (7, "", ["Windows Defender Tampering"], ["Sysmon EventID 13"]))
+                         (SUMMARY_VERSION, "", ["Windows Defender Tampering"], ["Sysmon EventID 13"]))
+        self.assertEqual(summary["analytic_stories_m"], [{"v": "Windows Defender Tampering"}])
 
 
 if __name__ == "__main__":

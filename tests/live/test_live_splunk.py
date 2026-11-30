@@ -23,7 +23,7 @@ from splunk_ucm import conf
 from splunk_ucm.deployment.export import conf_search
 from splunk_ucm.platform.search import SearchClient
 from splunk_ucm.storage import collections as C
-from splunk_ucm.storage.kvstore import KVStore
+from splunk_ucm.storage.kvstore import InMemoryStore, KVStore
 from splunk_ucm.util import sha256_text
 from splunkd_http import HttpTransport
 
@@ -60,34 +60,50 @@ DISCOVERY_POLLS = max(60, int(os.environ.get("UCM_LIVE_DISCOVERY_TIMEOUT", "900"
 
 @unittest.skipUnless(LIVE, "set UCM_LIVE_SPLUNK=1 to run against a real Splunk instance")
 class LiveKVStoreParityTest(unittest.TestCase):
-    """The InMemoryStore used by unit tests must agree with the real KV Store."""
+    """The InMemoryStore used by unit tests must agree with the real KV Store.
+
+    The expected keys come from the measured truth table in tests/unit/test_kv_semantics.py (N-15, 0.17.1):
+    array fields compare as whole values, and only dotted paths into arrays of objects match element by element.
+    """
 
     @classmethod
     def setUpClass(cls):
+        from unit.test_kv_semantics import DOCS
         cls.kv = KVStore(transport())
         cls.prefix = "test::" + uuid.uuid4().hex[:8] + "::"
-        cls.kv.batch_save(C.SYNC_STATE, [
-            {"_key": cls.prefix + "a", "doc_type": "test", "tags": ["x", "y"], "n": 1, "s": "Alpha Beta"},
-            {"_key": cls.prefix + "b", "doc_type": "test", "tags": ["z"], "n": 2, "s": "gamma"},
-            {"_key": cls.prefix + "c", "doc_type": "test", "tags": [], "n": 3, "s": "beta.gamma"},
-        ])
+        cls.doc_type = "kvparity_" + uuid.uuid4().hex[:8]
+        cls.kv.batch_save(C.SYNC_STATE, [dict(d, _key=cls.prefix + d["_key"], doc_type=cls.doc_type) for d in DOCS])
+        cls.mem = InMemoryStore()
+        cls.mem.batch_save("probe", [dict(d) for d in DOCS])
 
     @classmethod
     def tearDownClass(cls):
-        cls.kv.delete_query(C.SYNC_STATE, {"doc_type": "test"})
+        cls.kv.delete_query(C.SYNC_STATE, {"doc_type": cls.doc_type})
 
     def keys(self, query, **kw):
-        q = {"$and": [{"doc_type": "test"}, query]}
+        q = {"$and": [{"doc_type": self.doc_type}, query]}
         return [d["_key"][len(self.prefix):] for d in self.kv.query(C.SYNC_STATE, q, **kw)
                 if d["_key"].startswith(self.prefix)]
 
     def test_operators_match_in_memory_semantics(self):
-        self.assertEqual(self.keys({"tags": "x"}), ["a"])
-        self.assertEqual(sorted(self.keys({"tags": {"$in": ["y", "z"]}})), ["a", "b"])
-        self.assertEqual(self.keys({"s": {"$regex": "beta", "$options": "i"}}, sort=[("n", 1)]), ["a", "c"])
-        self.assertEqual(self.keys({"s": {"$regex": "beta\\.gamma"}}), ["c"])
-        self.assertEqual(self.keys({"n": {"$gte": 2}}, sort=[("n", -1)]), ["c", "b"])
+        from splunk_ucm.errors import StorageError
+        from unit.test_kv_semantics import MEASURED, REFUSED
+        for name, (query, expected) in MEASURED.items():
+            with self.subTest(query=name):
+                if expected == REFUSED:
+                    with self.assertRaises(StorageError) as ctx:
+                        self.keys(query)
+                    self.assertEqual(ctx.exception.status, 400)
+                    with self.assertRaises(StorageError):
+                        self.mem.query("probe", query)
+                else:
+                    self.assertEqual(self.keys(query, sort=[("n", 1)]), expected)
+                    mem = [d["_key"] for d in self.mem.query("probe", query, sort=[("n", 1)])]
+                    self.assertEqual(mem, expected)
+
+    def test_paging_and_boolean_operators(self):
         self.assertEqual(self.keys({"$or": [{"n": 1}, {"n": 3}]}, sort=[("n", 1)]), ["a", "c"])
+        self.assertEqual(self.keys({"n": {"$gte": 2}}, sort=[("n", -1)]), ["g", "f", "e", "d", "c", "b"])
         self.assertEqual(self.keys({}, sort=[("n", 1)], skip=1, limit=1), ["b"])
 
     def test_kvstore_rejects_dollar_and_dot_keys(self):

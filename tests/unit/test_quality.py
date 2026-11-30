@@ -7,6 +7,7 @@ from splunk_ucm.catalog.quality import FLAG_ORDER, spl_hash
 from splunk_ucm.catalog.query import CatalogFilter, CatalogQueryService
 from splunk_ucm.errors import ValidationError
 from splunk_ucm.storage import collections as C
+from splunk_ucm.storage.elements import element_path
 from splunk_ucm.storage.repositories import CategoryRepository, ContentRepository
 from splunk_ucm.util import git_blob_sha
 from unit import test_normalizer
@@ -81,7 +82,7 @@ class DuplicateSplTest(unittest.TestCase):
             self.store.upsert(C.CATALOG, doc)
 
     def flagged(self):
-        return sorted(d["_key"] for d in self.store.query(C.CATALOG, {"quality_flags": "duplicate_spl"}))
+        return sorted(d["_key"] for d in self.store.query(C.CATALOG, {element_path("quality_flags"): "duplicate_spl"}))
 
     def test_shared_hash_is_flagged_and_cleared(self):
         self.assertEqual(refresh_derived(self.store), {"duplicate_groups": 1, "twin_groups": 0, "updated": 2})

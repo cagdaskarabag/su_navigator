@@ -6,6 +6,7 @@ from splunk_ucm.catalog.derived import FACETS_KEY, FACETS_VERSION, get_facets, r
 from splunk_ucm.catalog.query import AVAILABILITY, SORTS, CatalogFilter, CatalogQueryService
 from splunk_ucm.errors import ValidationError
 from splunk_ucm.storage import collections as C
+from splunk_ucm.storage.elements import element_path
 from unit.test_api_worker import call, make_ctx
 from unit.test_catalog_storage import loaded_store
 
@@ -91,7 +92,7 @@ class AvailabilityFilterTest(unittest.TestCase):
 
     def test_combines_with_other_filters(self):
         domain = self.store.get(C.CATALOG, self.keys[0])["domains"][0]
-        expected = sorted(d["_key"] for d in self.store.query(C.CATALOG, {"domains": domain})
+        expected = sorted(d["_key"] for d in self.store.query(C.CATALOG, {element_path("domains"): domain})
                           if self.state.get(d["_key"]) == "ready")
         self.assertEqual(sorted(self.found(availability=["ready"], domains=[domain])), expected)
 

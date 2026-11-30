@@ -104,10 +104,12 @@ class DetailAndReindexTest(unittest.TestCase):
 
 class InMemoryMatchesTest(unittest.TestCase):
     def test_operators(self):
-        doc = {"a": 1, "tags": ["x", "y"], "s": "Hello World"}
-        self.assertTrue(matches(doc, {"tags": "x"}))
-        self.assertTrue(matches(doc, {"tags": {"$in": ["z", "y"]}}))
-        self.assertFalse(matches(doc, {"tags": {"$in": ["z"]}}))
+        doc = {"a": 1, "tags": ["x", "y"], "s": "Hello World", "to": [{"v": "x"}, {"v": "y"}]}
+        self.assertFalse(matches(doc, {"tags": "x"}))
+        self.assertTrue(matches(doc, {"tags": ["x", "y"]}))
+        self.assertFalse(matches(doc, {"tags": {"$in": ["z", "y"]}}))
+        self.assertTrue(matches(doc, {"to.v": {"$in": ["z", "y"]}}))
+        self.assertFalse(matches(doc, {"to.v": {"$in": ["z"]}}))
         self.assertTrue(matches(doc, {"s": {"$regex": "world", "$options": "i"}}))
         self.assertTrue(matches(doc, {"$and": [{"a": {"$gte": 1}}, {"$or": [{"a": 2}, {"s": "Hello World"}]}]}))
 
