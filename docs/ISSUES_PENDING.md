@@ -763,6 +763,15 @@ copies from migration `0007_catalog_element_copies` on the first worker run afte
 *Still open.* A search head cluster member and Splunk 10.2.9 were not probed with the element forms. Before relying on the
 catalogue filters on a cluster, run `LiveKVStoreParityTest` there; a different result is a new issue.
 
+*Availability test (checked for 0.17.1, 30 Nov 2026).* `test_availability_filter_matches_readiness_counts` is not one of the
+five N-15 tests, but the 0.17.0 entry lists it with them. It failed once, in a full live run on 0.17.0 with GitHub off
+(`AssertionError: 5 != 6 : partially_ready`: the catalogue total for the state against the readiness summary count).
+On 0.17.1 on the standalone 10.6.2.5 instance it was run alone 10 times: 10 of 10 passed. It also passed in three full
+live runs on 0.17.1 made earlier on the same Splunk version. Not reproduced in 10 runs, so the code is unchanged.
+The test reads the readiness summary and the catalogue in two calls and does not call `wait_idle()`; a background
+readiness pass between the two calls is one possible cause. That is not checked. Reopen if it fails again, and record the
+assertion text and the run.
+
 ## 4. Issues filed after the 10.4.3 walkthrough
 
 Filed from the user guide run, as backlog. None is scheduled (see `docs/FEATURE_STATUS.md`).
