@@ -1,10 +1,10 @@
-# SUNavigator 0.17.1 — operator guide
+# SUNavigator 0.17.2 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.17.1**. It is written for a single Splunk Enterprise instance
+0.17.2**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install, and says where a search head cluster with a
 deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0, D-089).
 Splunk Cloud is **not** validated and not planned (D-078, D-090).
@@ -31,6 +31,30 @@ Related documents (design, not how-to):
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.17.2
+
+0.17.2 (build 33) changes one readiness rule (D-097, which supersedes the scoring statement of D-093). An installed CIM
+data model with no events in the last 24 hours (`populated: no`) now keeps its use case below ready. The state is
+`partially_ready` at most, whatever the score. Before, the requirement was partial with half credit, so a use case
+whose only gap was that model could score 90 or more and be `ready`. In the 0.17.1 screenshot run on the standalone lab,
+UC-9.1.1 with an installed and empty `Authentication` model was `ready` at score 92; with this release it is
+`partially_ready` (the score is not capped).
+
+- **What changes for you.** After the upgrade the worker recomputes stored assessments once (engine `ucm.readiness/7`),
+  so a use case with an installed, empty model can move from `ready` to `partially_ready`. Scores do not change. A
+  missing model stays not met (`model_missing`). A model with events (`yes`) is met, and an unverified model (the check
+  did not run or did not finish) stays neutral.
+- **Enabling.** The deployment gate is unchanged. `[deployment] block_enable_states` still defaults to `blocked`, so a
+  `partially_ready` use case is not stopped by it. A deployment that sets `block_enable_states` to `partially_ready`
+  will block such use cases until the model holds events.
+- **What to do.** The use case page and the Recommended next list say the model is installed but has no events in the
+  last 24 hours. Check it with `| tstats count from datamodel=<model> where earliest=-24h` as a user who can read the
+  indexes, then the feeding add-ons, their tags and the scheduled account's read access. When data flows, run discovery
+  again, because the check is a snapshot taken at discovery, and assess the use case again.
+- **Not changed.** Scores, blockers, thresholds, the populated check, the discovery data and the deployment gates. The
+  live suite was run on the standalone 10.6.2.5 lab only; search head clusters and other Splunk versions were not
+  measured for this change.
 
 ### 0.17.1
 
@@ -1013,7 +1037,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.17.1.tar.gz
+# writes dist/sunavigator-0.17.2.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -1031,11 +1055,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.17.1.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.17.2.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.17.1.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.17.2.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -1559,7 +1583,8 @@ state only and runs no search:
   including how many requirements are not verified yet. The statement about a data
   model comes from the stored result: "installed and populated in the last 24 h at
   discovery", "installed, but the discovery check found no events" or "definition
-  installed (populated data not verified)". It never changes the score.
+  installed (populated data not verified)". The score is not changed by the statement; an
+  installed model with no events caps the state below ready (D-097).
 
   If the list is empty the page says why: no catalogue, discovery not completed,
   not assessed, or no use case eligible (with counts of what was left out).
@@ -1863,14 +1888,16 @@ found gets the same note. Set it to `true` in `local/ucm.conf` if you want those
 indexes inventoried; that does not change who can search them. The scheduler
 requirement ("runs as ...: index access", §4) is separate and does not depend on it.
 
-**Data models: installed is not populated (issue #13, 0.9.1).** A CIM data model
+**Data models: installed is not populated (issue #13, 0.9.1; cap in 0.17.2, D-097).** A CIM data model
 requirement is **met** when the model's definition is installed (code `model_present`),
-as before. Discovery now also checks, for the models it selects, whether the model holds
+as before, unless the model holds no events (below). Discovery now also checks, for the models it selects, whether the model holds
 events: one `| tstats count from datamodel=<model> where earliest=-24h` per model, through
 the discovery worker's system session, in the model's own app. The result is a separate
 `populated` value, shown as a chip next to the requirement ("populated: yes", "no" or
-"unverified"), in the readiness explanation and in the Recommended next reasons. It is never
-part of the score: a model with `populated: no` is still met and the state is unchanged.
+"unverified"), in the readiness explanation and in the Recommended next reasons. For `yes` and
+`unverified` the value is not part of the score or the state. A model with `populated: no` is partial, with half
+credit (code `model_empty`), and the use case cannot be `ready` while it stays empty (0.17.2, D-097). Its state is
+`partially_ready` at most. The score itself is not capped.
 
 | Value | Meaning |
 | --- | --- |
@@ -2284,7 +2311,7 @@ app. Do the steps in this order:
    $SPLUNK_HOME/bin/splunk restart
    ```
 
-4. **Install SUNavigator 0.17.1** as in §3.2. The first install omits
+4. **Install SUNavigator 0.17.2** as in §3.2. The first install omits
    `-update`, because `sunavigator` is a new app ID.
 5. **Re-create the GitHub token** if you use one (§3.6). It must be stored in
    realm `sunavigator`. The 0.7.0 token in realm `splunk_use_case_manager` is
@@ -2665,7 +2692,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.17.1)
+## 12. Known limitations (0.17.2)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -2733,11 +2760,12 @@ by design.
   fire. Regulations show only the controls present on imported records. No issue: by design.
 - A CIM data model counts as met when its definition is installed. Since 0.9.1 discovery also
   records whether the model held events in the last 24 hours (`populated`: yes, no or
-  unverified, §6.4); it is shown beside the requirement and never changes a score or state.
-  It does not check fields, acceleration freshness or CIM tagging, and it is a snapshot from
-  the last discovery. Models nothing references, models beyond the cap and models whose search
-  timed out are `unverified`. A `no` makes the requirement partial (D-072, D-093); the field
-  checks are issue #31.
+  unverified, §6.4); it is shown beside the requirement. A `yes` or `unverified` value does not
+  change the score or the state. A `no` makes the requirement partial and the use case cannot
+  be ready while the model stays empty (D-072, D-093, D-097); the field checks are issue #31.
+  The populated check does not check fields, acceleration freshness or CIM tagging, and it is a
+  snapshot from the last discovery. Models nothing references, models beyond the cap and models
+  whose search timed out are `unverified`.
 - **Scheduler index access (0.8.7, D-063):** the check reads index access only. It does
   not evaluate search filters (`srchFilter`), time-window limits or quotas, and it
   cannot see inside macros, data models, tags, event types, `index=*`, `map`,
@@ -2826,7 +2854,7 @@ by design.
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.17.1.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.17.2.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**

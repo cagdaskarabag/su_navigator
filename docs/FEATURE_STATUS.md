@@ -1,6 +1,6 @@
-# SUNavigator 0.17.1: feature status
+# SUNavigator 0.17.2: feature status
 
-**Beta.** Version 0.17.1, build 32. Tagging is the maintainer's. The open work is in [ROADMAP.md](ROADMAP.md).
+**Beta.** Version 0.17.2, build 33. Tagging is the maintainer's. The open work is in [ROADMAP.md](ROADMAP.md).
 Validated on Splunk Enterprise 10.2.9, single instance, and on **Splunk Enterprise 10.6.2.5 with a three-member search
 head cluster and a deployer, a three-peer indexer cluster (replication factor 3, search factor 2) and Enterprise
 Security 8.8.0** with ESCU 6.11.1 (0.16.1, D-089). Splunk Cloud is **not validated and not planned** (D-078, D-090).
@@ -47,8 +47,8 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Roles | Viewer, analyst, content manager, deployment operator, scheduler, admin; denied actions return 403 | §4 |
 | Search head cluster | Splunk 10.6.2.5: three members and a deployer, three indexer peers (RF 3, SF 2), ES 8.8.0. Deployer install, jobs on the captain only (move after a captain transfer, no duplicates), KV data the same on every member, rolling restart without manual action, indexes on the peers listed by discovery, scheduler role reads, live suite on the captain and on another member | §3.7, D-089 |
 | ES 8.8 hand-off | ES 8.8.0 and ESCU 6.11.1 detected; the state of ESCU's shipped search is read; the Content Management link (`ess_content_management`) verified; parallel-copy warning shown | §5.2b, D-089 |
-| Packaging | AppInspect precert, 0.17.1: plain 0 errors, 0 failures (5 warnings, 144 success); `cloud` tag 0 errors, 0 failures (4 warnings, 141 success) | D-019, D-095 |
-| Tests | 1278 unit tests (0.17.1); 19 Node test files for the browser code, all exit 0; lab live suite on 10.6.2.5 standalone: 87 tests, OK, in both configurations, see [FINAL_REPORT.md](FINAL_REPORT.md) §0.17.1 | `docs/IMPLEMENTATION_PLAN.md` |
+| Packaging | AppInspect precert, 0.17.2: plain 0 errors, 0 failures (5 warnings, 144 success); `cloud` tag 0 errors, 0 failures (4 warnings, 141 success) | D-019, D-097 |
+| Tests | 1286 unit tests (0.17.2); 19 Node test files for the browser code, all exit 0; lab live suite on 10.6.2.5 standalone: 87 tests, OK, in both configurations, see [FINAL_REPORT.md](FINAL_REPORT.md) §0.17.1 | `docs/IMPLEMENTATION_PLAN.md` |
 
 ## Built, limited
 
@@ -66,7 +66,7 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Email and webhook actions | Built in 0.9.5, covered by tests; check the live behaviour in your own environment before relying on it | D-072, issue #28 (closed) |
 | Recommendations | Ordering heuristic with uncalibrated starting weights | §12 |
 | Free-text search | Substring match over a precomputed field; first 1,500 characters of the description | §12 |
-| Readiness and data | An installed data model with no data is partial (D-072, D-093); `populated` is a snapshot; fields and acceleration are not checked | §6.4, D-093, issue #31 |
+| Readiness and data | An installed data model with no data is partial, and the use case cannot be ready while it stays empty (D-072, D-093, D-097, 0.17.2); `populated` is a snapshot; fields and acceleration are not checked | §6.4, D-097, issue #31 |
 | Internal indexes | Requirements on internal indexes stay unverified unless `[discovery] include_internal = true` | issue #19 |
 | Browser tests | Node logic tests exist; Splunk Web is checked by hand | issue #15 |
 | Sigma translation | Rules with a `timeframe`, aggregation or correlation, the `expand` modifier and log sources without a profile are listed without a search; profiles assume the stock add-on sourcetypes and fields; releases lag Sigma `master`; the author is carried by the search's last `eval` only (counsel question) | §5.2a2, §12, D-088 |

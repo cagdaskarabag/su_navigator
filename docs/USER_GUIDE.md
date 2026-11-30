@@ -1,6 +1,6 @@
 # SUNavigator user guide
 
-This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.17.1 (build 32)**. Read the next section before relying on any screen or claim: most screenshots are older than the release, and the guide says which evidence supports which statement.
+This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.17.2 (build 33)**. Read the next section before relying on any screen or claim: most screenshots are older than the release, and the guide says which evidence supports which statement.
 
 Feedback is welcome: use the [SUNavigator feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml). What works, what does not and what is planned is in [FEATURE_STATUS.md](FEATURE_STATUS.md). Installation is in [OPERATOR_GUIDE.md](OPERATOR_GUIDE.md).
 
@@ -77,6 +77,7 @@ Not verified anywhere in this guide: Splunk Cloud, Enterprise Security output (n
 | 0.16.1 | Discovery lists indexes that exist only on indexer peers. Deployment health ignores a captain's delegation lines. Sigma Windows searches use the add-on's sourcetype and source. The Sigma source panel shows its own description | Data Inventory, Content Administration |
 | 0.17.0 | **Add macro** for a missing macro, by users with `ucm_admin`. The SPL guard expands macros before parsing. An installed data model with no events is partial. External sign-in owners are explained through their group mapping | Use case page, Readiness, [Sign-in](#task-handle-a-blocked-enable) |
 | 0.17.1 | Catalogue filters on array fields (domain, MITRE id, sourcetype, regulation, quality flag, analytic story, data source) work on Splunk KV Store. An upgrade adds a stored copy of those fields to existing catalogues on the first worker run (migration `0007_catalog_element_copies`). Reindex is optional | Content Catalogue, Content Administration |
+| 0.17.2 | An installed data model with no events (*populated: no*) keeps its use case below ready: the state is partially ready at most, and the score is not capped. Missing, unverified and populated models are as before (D-097) | Use case page, Readiness, Recommended next |
 
 ---
 
@@ -120,7 +121,7 @@ Screens: 0.11.0 on Splunk Enterprise 10.4.3.
 | Missing macro | A search macro that a use case calls and that the instance does not define | Use case page, Missing macros |
 | Readiness state | `ready`, `partially ready`, `not ready`, `blocked`, `insufficient evidence`. A judgement from the checks that could be made | Readiness, use case page |
 | Score | 0 to 100. Requirements are weighted by level and confidence; not verified requirements are left out | Readiness |
-| Data seen | Whether the events, populated data models and fields the use case reads were observed. It does not change state or score | Readiness, Overview |
+| Data seen | Whether the events, populated data models and fields the use case reads were observed. It does not change state or score, except that an installed data model with no events keeps the use case below ready (0.17.2, D-097) | Readiness, Overview |
 | Populated | Whether a data model has events in the discovery window: `yes`, `no` (installed, no events) or `unverified` (not checked) | Use case page, Inventory |
 | Availability | Catalogue filter that groups use cases by how ready they are against your data | Catalogue |
 | Four-eyes | Submitter and approver must be different people (`allow_self_approval = false`) | Use case page |
@@ -293,7 +294,7 @@ Discovery runs under the app's system session. Splunk role restrictions of the p
 **Populated.** For each data model that is installed, discovery records whether it has events in the last 24 hours:
 
 - `yes`: events in the window. The model is met.
-- `no`: installed, with no events in the window. Readiness marks the requirement partial (see [Readiness](#page-readiness)).
+- `no`: installed, with no events in the window. Readiness marks the requirement partial, and the use case cannot be ready while the model stays empty (see [Readiness](#page-readiness); 0.17.2, D-097).
 - `unverified`: the check did not run or did not finish (it is switched off with `[discovery] populated_check = false`, the cap on checked models or the time limit was reached, or the data predates the check). It is not a finding.
 
 "Populated" says whether the model holds events; "data seen" is the readiness-level result of those observations.
@@ -313,7 +314,7 @@ Discovery runs under the app's system session. Splunk role restrictions of the p
 - Pushing synthetic Windows events with the source `WinEventLog:Security`. Stock Splunk props rename the sourcetype to `WinEventLog`, so use cases that ask for `WinEventLog:Security` do not find it. Use a different source name (the generator uses `demo:winsec`).
 - Expecting a new index to appear in readiness before running discovery and then **Re-assess all**.
 
-Screens: 0.11.0 on Splunk Enterprise 10.4.3. The populated values are described from 0.17.0 (D-093).
+Screens: 0.11.0 on Splunk Enterprise 10.4.3. The populated values are described from 0.17.0 (D-093) and the 0.17.2 cap (D-097).
 
 ---
 
@@ -335,14 +336,14 @@ Screens: 0.11.0 on Splunk Enterprise 10.4.3. The populated values are described 
 
 **Requirement statuses.** `met`, `partial`, `not met`, `unknown`, `not verified`, `n/a`. Not verified means the check could not be made yet (for example a field not sampled, or an internal index when discovery skips internal indexes). It is not the same as missing and it is left out of the score.
 
-**Installed but empty data model (0.17.0, D-072 and D-093).** A data model that is installed but holds no events is a **partial** requirement with the reason *model_empty*. The use case page and its readiness card say so, and the requirement row shows a **populated: no** chip:
+**Installed but empty data model (0.17.0, D-072 and D-093; cap from 0.17.2, D-097).** A data model that is installed but holds no events is a **partial** requirement with the reason *model_empty*. Since 0.17.2 the use case cannot be **ready** while that model stays empty: its state is *partially ready* at most, whatever the score. The use case page and its readiness card say so, and the requirement row shows a **populated: no** chip:
 
 ![Requirement row for an installed data model with no events: partial, populated: no](images/user-guide/98-readiness-empty-model-chip.png)
 
-The screenshot was taken on 0.17.1 on the lab. The lab has no Splunk CIM add-on, so the model was a temporary empty model named `Authentication`, created for the screenshot and removed afterwards. The stored state of that use case was `ready` at score 92 in that run, because the rest of its requirements were met and the model's partial status lowers the score without blocking it. The same model with events scores higher. The live test `LivePopulatedTest.test_populated_yes_no_unverified_and_an_empty_model_scores_lower` checks that on 10.6.2.5 standalone (30 Nov 2026).
+The screenshot was taken on 0.17.1 on the lab. The lab has no Splunk CIM add-on, so the model was a temporary empty model named `Authentication`, created for the screenshot and removed afterwards. In that run the stored state of that use case was `ready` at score 92, because the rest of its requirements were met and the model's partial status lowers the score without blocking it. Since 0.17.2 the same use case is `partially ready`; the score is not capped (D-097). The same model with events scores higher. The live test `LivePopulatedTest.test_populated_yes_no_unverified_and_an_empty_model_scores_lower` checks that on 10.6.2.5 standalone (30 Nov 2026).
 
 - **Installed and populated** (`yes`): met, the text says it was installed and populated in the last 24 hours at discovery.
-- **Installed and empty** (`no`): partial. An empty model is what searches on it read as nothing, so it lowers the score. It is still better than a model that is not installed at all, which is *not met*.
+- **Installed and empty** (`no`): partial, with half credit. An empty model is what searches on it read as nothing, so it lowers the score. The use case cannot be **ready** while the model is empty (0.17.2, D-097), so its state is *partially ready* at most. It is still better than a model that is not installed at all, which is *not met*.
 - **Unverified**: neutral. The requirement is met as before, and the text says that population was not verified, with the reason. It does not change the score.
 
 **Stored results.** A new discovery records the new populated value for each model. A readiness result that was stored earlier keeps its old status and score until the use case is assessed again: use **Re-assess now** on the use case, or **Re-assess all** on the Readiness page.
@@ -907,7 +908,7 @@ Also checked: KV data written through one member read back identically on the ot
 - Add macro. Macro replication and the ACL on the other members were not checked (D-092).
 - The SPL guard. It was not run on a cluster in 0.17.0 (D-091).
 - 0.17.1 array-field filters. The element measurements were made on a standalone instance (D-095).
-- The populated check and the empty-model finding (D-093).
+- The populated check and the empty-model finding (D-093, cap D-097).
 - LDAP and SAML sign-in. Role mapping and the authentication settings were set on one standalone instance; whether an IdP certificate replicates to the other members was not tested (D-094).
 
 ---

@@ -2836,7 +2836,7 @@ as drift.
   never an overwrite.
 
 ## D-093 Empty data models: what the populated check says, and what it does not (issue #13)
-*0.17.0.*
+*0.17.0. The scoring statements (the "Decision" and "Scores" bullets) are superseded by D-097 (0.17.2).*
 
 * **Context.** D-067 (0.9.1) stored `populated` as `yes`, `no` or `unverified` for each checked model. D-072 made an
   installed model with no events in the last 24 hours partial. The check's own text still said the check never changed
@@ -2958,3 +2958,46 @@ as drift.
   admin-write collections moved).
 * **Not changed.** No code, capability, ACL or stored data changed in this record. `restmap.conf`, `docs/SECURITY.md` and
   `docs/ARCHITECTURE.md` now describe the same uses.
+
+## D-097 An installed data model with no events caps the use case below ready (supersedes the D-093 scoring statement)
+*0.17.2 (owner decision, 30 Nov 2026).*
+
+* **Context.** D-072 (0.9.5) made an installed CIM model with no events in the last 24 hours a partial requirement, and
+  D-093 (0.17.0) kept that and left the scoring unchanged. A partial requirement has half credit and does not block
+  ready. On the standalone lab UC-9.1.1 with its model installed and empty scored 92 and was `ready`, although its only
+  data model held no events. The owner decided that such a use case must not be ready.
+* **Decision.** While any `cim_model` requirement of a use case is stored with `populated: no`, its state is never
+  `ready`. It is `partially_ready` at most, or lower when the score or the coverage says so. The D-093 statement that an
+  empty model "lowers the requirement to partial" and "the scoring engine is unchanged" no longer describes the scoring;
+  the status rule (partial, code `model_empty`) stays.
+* **Mechanism (the least invasive change that guarantees the cap).** The requirement keeps status `partial` and half
+  credit. `readiness/scoring.py` has one more condition: `empty_model_caps(results)` is true when an uncollapsed
+  `cim_model` result has `populated == "no"`, and `score()` does not return `ready` when it is true. The score value is
+  not changed by the cap. The other option, status `not_met`, was rejected: a critical model is a blocker, so the use
+  case would become `blocked`, and `[deployment] block_enable_states` (default `blocked`) would then stop enabling it.
+  That is a larger change than the owner asked for, and it would give the same state as a missing model, which the owner
+  kept as it was. A member of an any-of group that is collapsed (another alternative is better) does not cap.
+* **Unchanged.** A missing model stays `not_met` (`model_missing`), as before. `unverified` stays neutral: a check that
+  did not run or did not finish gives `met` with a reason and no cap. With `[discovery] populated_check = false` every
+  model is `unverified` (`check_disabled`), so no cap. `populated: yes` is `met`. No data evidence state changes
+  (D-070).
+* **Wording.** The result detail for `model_empty` says the model is installed but has no events in the last 24 hours,
+  that the use case cannot be ready while it stays empty, and how to check: `| tstats count from datamodel=<model> where
+  earliest=-24h` as a user who can read the indexes, the feeding add-ons' tags, the scheduled account's read access, and
+  discovery again (the check is a snapshot). The recommendation reason, the use-case page help (the populated flag, the
+  `model_empty` hint, the Data line) and the readiness glossary (`ready`, `partially_ready`, `partial`) say the same.
+  The Data column of the catalogue says it is separate from readiness, except for an installed empty model.
+* **Engine.** `ucm.readiness/7` (was `/6`). Stored assessments are stale after the upgrade (`engine_upgraded`) and the
+  worker recomputes them once; the states of use cases with an empty model can drop from `ready` to `partially_ready`.
+  No other stored value changes shape. Scores of use cases with an empty model are the same as before this record.
+* **Not changed.** The populated check, the discovery data, the `populated` values, the requirement levels, the weights,
+  the thresholds, the blocker rules and the deployment gates.
+* **Regression corpus.** `tests/fixtures/readiness` has no data-model requirement, so its metrics do not move and
+  `baseline.json` is unchanged. The corpus test passes with the same counts.
+* **Tests.** `tests/unit/test_readiness.py` (`EmptyModelScoringTest`: the cap at partial for every level, size and
+  confidence; critical empty is partial, not blocked; unverified neutral; missing unchanged; yes and switched-off ready;
+  any-of exception; `test_uc_9_1_1_with_an_empty_model_is_partially_ready`), `tests/unit/test_populated.py` (wording),
+  `tests/js/test_handoff.js` (populated flags text). Live: `LivePopulatedTest` asserts the UC-9.1.1 states (ready with
+  the installed model, partially ready with the empty one).
+* **Live evidence.** Full live suite on the standalone 10.6.2.5 instance, 30 Nov 2026, before and after the change
+  (counts in CHANGELOG 0.17.2).

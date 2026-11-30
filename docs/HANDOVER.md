@@ -4,7 +4,7 @@ Audience: a developer who has not seen this project and has to run it, change it
 
 This document says what exists, why, how it fits together, how to build and test it, and what to be careful about. It does not repeat the specifications; it points to them. Where this document and a decision record (`docs/DECISIONS.md`) disagree, the decision record wins and this document needs fixing.
 
-It describes the state of the code at **SUNavigator 0.17.1 (build 32), 30 Nov 2026**. Version numbers and test counts change every release: read them from `sunavigator/default/app.conf`, `CHANGELOG.md` and the CI run.
+It describes the state of the code at **SUNavigator 0.17.2 (build 33), 30 Nov 2026**. Version numbers and test counts change every release: read them from `sunavigator/default/app.conf`, `CHANGELOG.md` and the CI run.
 
 Contents
 
@@ -296,11 +296,11 @@ KV Store on macOS may hang on `starting` with an OCSP error; the fix is in the o
 
 Layers:
 
-1. **Unit tests** (`tests/unit`, 72 files, 1,278 tests at 0.17.1, seconds to run, no Splunk, no network). The KV Store is replaced by an `InMemoryStore` that follows KV Store's rules and refuses the query forms KV Store refuses (section 19). A live parity test (`LiveKVStoreParityTest`) checks that the fake agrees with the real KV Store, so when you add a query operator, add it to both.
+1. **Unit tests** (`tests/unit`, 72 files, 1,286 tests at 0.17.2, seconds to run, no Splunk, no network). The KV Store is replaced by an `InMemoryStore` that follows KV Store's rules and refuses the query forms KV Store refuses (section 19). A live parity test (`LiveKVStoreParityTest`) checks that the fake agrees with the real KV Store, so when you add a query operator, add it to both.
 2. **JS tests** (`tests/js`, 11 Node suites) with a fake DOM, executed from the unit suite when Node is present.
 3. **Readiness regression corpus** (`tests/fixtures/readiness`): synthetic use cases against a synthetic environment with ground truth per requirement. The test fails when counts move from `baseline.json`. Rewrite the baseline with `python3 tests/unit/test_readiness_corpus.py --write` in the same change, and say why in the commit.
 4. **Guard tests** that protect the rules in section 2: `test_no_sse.py`, `test_collection_acl.py`, `test_write_paths.py`, `test_spl_guard_parity.py`, `test_release_consistency.py`, `test_notices_inventory.py`, `test_hardening.py` and `test_hardening_0120.py`.
-5. **Live suite** (`tests/live/test_live_splunk.py`, 87 tests at 0.17.1 when every optional switch is on, 9 or 3 skipped by design depending on the switches). It writes only test-prefixed documents and cleans up. Tests skip by design when the instance lacks something (ES Content Update, a CIM add-on, a switch). Captain-only tests skip on a non-captain search head cluster member.
+5. **Live suite** (`tests/live/test_live_splunk.py`, 87 tests at 0.17.2 when every optional switch is on, 9 or 3 skipped by design depending on the switches). It writes only test-prefixed documents and cleans up. Tests skip by design when the instance lacks something (ES Content Update, a CIM add-on, a switch). Captain-only tests skip on a non-captain search head cluster member.
 6. **Tool-level regression**: `tools/sigma_regression.py` (translator against Sigma's own events) and `tools/controltest_campaign.py`.
 
 On a search head cluster, run the live suite against the captain and then against another member. Captain-only work (discovery, readiness, scheduler jobs) runs once, on the captain.
@@ -416,7 +416,8 @@ Timeline (CHANGELOG.md has the full entries):
 | 0.16.0 | 29 Nov 2026 | Sigma as a content source with an in-app translator and release packs (D-088). |
 | 0.16.1 | 30 Nov 2026 | Search head cluster, indexer peers and ES 8.8 validated; five defects fixed that only the cluster showed (D-089). |
 | 0.17.0 | 30 Nov 2026 | Add macro (D-092); SPL guard expands macros before parse (D-091); populated check text and empty-model scoring (D-093); external sign-in explained through the group mapping (D-094). |
-| 0.17.1 | 30 Nov 2026 | N-15: KV Store element-match fix (D-095). Current release. |
+| 0.17.1 | 30 Nov 2026 | N-15: KV Store element-match fix (D-095). |
+| 0.17.2 | 30 Nov 2026 | An installed data model with no events caps the use case below ready (D-097, supersedes the D-093 scoring statement). Current release. |
 
 Build numbers: `app.conf` is authoritative. The changelog lists build 29 for both 0.14.0 and 0.15.0; treat that as a changelog error to fix (section 18).
 
@@ -426,6 +427,7 @@ Recent changes that a developer will meet:
 - **SPL guard before parse (0.17.0, D-091).** Macros the user can read are expanded, recursively, and the expanded search is checked for write commands and non-read-only subsearch commands before any parse. This closes the D-083 limit: a write hidden in a macro is now refused. Computed macros expand only when their definition is one plain string literal (Splunk's `comment(1)`).
 - **Empty data models (0.17.0, D-093, issue #13).** The populated check (`discovery/populated.py`, `tstats` over the last 24 hours) stores `yes`, `no` or `unverified` per data model. `no` (installed, no events) makes the requirement partial with the code `model_empty`. `unverified` changes nothing and is reported with the neutral `model_present` text. Scoring is otherwise unchanged. The field-presence check stays open as issue #31. Measured on the standalone 10.6.2.5 lab (30 Nov 2026): one use case, UC-9.1.1, scored `partially_ready` at 83 with its data model missing and `ready` at 92 after an installed but empty model was discovered and the use case re-assessed. Partial weighs more than not met, so an empty model scores higher than a missing one, and it is still not a populated model. Section 18 records the consequence.
 - **External sign-in (0.17.0, D-094).** `readiness/principal.py` reads the owner's `type` (Splunk, LDAP or SAML). For an LDAP or SAML owner the index-access finding says the grant belongs in the group mapping. Verified on a standalone instance only (`docs/AUTH_VERIFICATION.md`).
+- **Empty model caps the state (0.17.2, D-097).** While any CIM data model of a use case is installed with `populated: no`, `score()` never returns `ready`: the state is `partially_ready` at most. The requirement keeps status partial (`model_empty`, half credit), so the score is not capped. Missing models stay not met, `unverified` stays neutral, and `populated: yes` is met. The cap is one condition in `readiness/scoring.py` (`empty_model_caps`); the engine is `ucm.readiness/7`, so stored assessments recompute once on upgrade. The regression corpus has no data-model requirement and is unchanged.
 - **N-15 (0.17.1, D-095): KV Store element matches.** On the standalone 10.6.2.5 instance, KV Store compares an array of strings as one whole value. Filters on a single domain, MITRE id, sourcetype, regulation, quality flag, analytic story or data source returned nothing or the wrong records, and so did the readiness quality-flag filter. The fix is described in section 19.
 
 N-15 result. The five tests (`LiveKVStoreParityTest.test_operators_match_in_memory_semantics`, `LiveApiTest.test_facets_match_filters`, `LiveApiTest.test_offline_import_and_read_paths`, `LiveProviderNavigationTest.test_twin_links_both_ways_with_and_without_the_twin`, `LiveProviderNavigationTest.test_wave_story_and_data_source_facets_equal_filter_totals`) were measured on the standalone 10.6.2.5 instance on 30 Nov 2026.
@@ -444,19 +446,18 @@ Authoritative lists of what is open: section 18.
 
 ## 18. Open work and what to do next
 
-Authoritative lists: `docs/ISSUES_PENDING.md`, `docs/ROADMAP.md`, `docs/FEATURE_STATUS.md` (known limitations). Open items, as of 0.17.1:
+Authoritative lists: `docs/ISSUES_PENDING.md`, `docs/ROADMAP.md`, `docs/FEATURE_STATUS.md` (known limitations). Open items, as of 0.17.2:
 
 1. **Element-match behaviour not measured** on Splunk 10.2.9, on a search head cluster, or on other Splunk versions. Measure it before claiming the N-15 fix there. The unit tests pin the measured standalone 10.6.2.5 truth table.
 2. **Search head cluster re-run.** Re-validate on a cluster after any change that touches captain gating or KV replication. The cluster used for 0.16.1 is decommissioned.
 3. **Availability test (`test_availability_filter_matches_readiness_counts`).** Not reproduced in 10 isolated runs on 0.17.1 (30 Nov 2026, standalone 10.6.2.5). One failure on the 0.17.0 GitHub-off full run (`5 != 6 : partially_ready`) is not explained. Recorded under N-15 in `docs/ISSUES_PENDING.md`. Reopen if it recurs.
 4. **System token and D-011.** Recorded as D-096 (0.17.1): the uses are listed, and `restmap.conf` and `docs/SECURITY.md` match them. The code is unchanged, so the token is still used for more than D-011 says. Narrowing the uses would be a separate decision.
 5. **Field-presence check (#31)** is unbuilt. The populated check only says whether a data model has events in the last 24 hours.
-6. **Empty model can make a use case ready.** On the lab, UC-9.1.1 went from `partially_ready` at 83 (model missing) to `ready` at 92 (installed, empty). An empty model is partial, which weighs more than not met. D-093 left scoring unchanged. Decide whether `model_empty` should cap the state, and measure it on a populated model before changing the scoring.
-7. **Sigma attribution question for counsel**: `docs/LEGAL_COMPLIANCE_ANALYSIS.md` section 6.
-8. **LDAP and SAML** on a cluster: replication of IdP settings and certificates, signed AuthnRequests, HTTPS and other identity providers (`docs/AUTH_VERIFICATION.md` section 2).
-9. **Scale and usability items**: counts above the KV row bound (#24 in GitHub, N-08 in `ISSUES_PENDING.md`); hide controls a role cannot use (#36), confirmation before deleting a local mapping (#39), the fixture import control (#40); in-app help (`docs/IN_APP_HELP_PLAN.md`).
-10. **A human security review** (#32) of the paths listed in `docs/SECURITY.md`. Do not describe the app as reviewed.
-11. **Browser smoke test in CI** for the Splunk Web pages (#15).
+6. **Sigma attribution question for counsel**: `docs/LEGAL_COMPLIANCE_ANALYSIS.md` section 6.
+7. **LDAP and SAML** on a cluster: replication of IdP settings and certificates, signed AuthnRequests, HTTPS and other identity providers (`docs/AUTH_VERIFICATION.md` section 2).
+8. **Scale and usability items**: counts above the KV row bound (#24 in GitHub, N-08 in `ISSUES_PENDING.md`); hide controls a role cannot use (#36), confirmation before deleting a local mapping (#39), the fixture import control (#40); in-app help (`docs/IN_APP_HELP_PLAN.md`).
+9. **A human security review** (#32) of the paths listed in `docs/SECURITY.md`. Do not describe the app as reviewed.
+10. **Browser smoke test in CI** for the Splunk Web pages (#15).
 
 Explicitly not planned unless there is demand: Splunk Cloud (#3, D-078), an ES 8 findings or risk output mode (#4), more compliance frameworks, AI-generated SPL, CMMC conditional status. Do not start these without a decision record.
 

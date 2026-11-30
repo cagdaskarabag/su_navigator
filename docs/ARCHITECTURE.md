@@ -83,7 +83,7 @@ re-verifies deployed searches periodically.
 Readiness flow (WP3): ``EnvironmentSnapshot.load`` (sources + mappings +
 discovery state, once per job) ─▶ ``StoredNormalizer`` re-derives each active
 use case's requirements from ``uc_content`` ─▶ one evaluator per requirement
-type ─▶ ``score`` (weights, veto) ─▶ batch_save ``uc_readiness``. The worker
+type ─▶ ``score`` (weights, veto; the state rule, D-097) ─▶ batch_save ``uc_readiness``. The worker
 queues a re-assessment when discovery or content sync completed after the
 last assessment (D-024).
 
@@ -356,7 +356,10 @@ Full model: `docs/SECURITY.md`.
   description (`catalog/summary.py`, `SEARCH_DESCRIPTION_CHARS`). No ranking.
 * Derived requirements are lexical hypotheses (D-013), not evidence.
 * `populated` (0.9.1) is a snapshot from the last discovery: one 24-hour count per model, not a
-  field, tagging or acceleration check, and it never changes a score (D-067, issue #13).
+  field, tagging or acceleration check. It does not change the score of a model with `yes` or
+  `unverified`. A model with `no` is partial (`model_empty`), and since 0.17.2 `score()` never
+  returns `ready` while such a model is in the results (D-097; D-067, issue #13). The score is not
+  capped; only the state is.
 * ES and ESCU state (0.9.1) is read, never written. Everything that needs ES installed is mocked in
   tests and unvalidated (no ES lab, not planned, D-078); SUN deploys plain scheduled searches, not ES
   correlation searches.

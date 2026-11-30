@@ -1,13 +1,14 @@
 # Roadmap
 
-Status: 0.17.1 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.
+Status: 0.17.2 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.
 
-## Where things stand at 0.17.1 (30 Nov 2026)
+## Where things stand at 0.17.2 (30 Nov 2026)
 
 - Built in 0.17.0 and waiting for the owner's review before the issue is closed: Add macro ([#10](https://github.com/cagdaskarabag/su_navigator/issues/10), D-092) and the empty-data-model rules ([#13](https://github.com/cagdaskarabag/su_navigator/issues/13), D-093).
 - LDAP and SAML sign-in checked on a standalone Splunk 10.6.2.5 lab (D-094, [AUTH_VERIFICATION.md](AUTH_VERIFICATION.md)).
 - Not planned: Splunk Cloud ([#3](https://github.com/cagdaskarabag/su_navigator/issues/3), D-078, D-090).
 - Fixed in 0.17.1 for the standalone 10.6.2.5 instance: the five KV Store element-match failures (N-15 in `docs/ISSUES_PENDING.md`, D-095). Not measured on a search head cluster or other Splunk versions.
+- Changed in 0.17.2 (D-097): an installed data model with no events keeps its use case below ready (partially ready at most). The owner's decision for #13 on empty models; the field checks remain open.
 - Open: the field checks for #13 ([#31](https://github.com/cagdaskarabag/su_navigator/issues/31)), and the remaining checks under Coverage and validation.
 
 What the beta is for: finding out which parts people use (readiness and governed deployment; the compliance pages were retired in 0.14.0),

@@ -172,7 +172,7 @@ Deferred at 0.9.1, and what became of each by 0.10.0:
 | Alert action profiles (email, webhook) | Built in 0.9.5 (D-072) | #28 closed |
 | Counts beyond the catalogue marked at the 50,000 bound; join scan paged | Catalogue part done; paged counts remain | #14 closed, #24 open |
 | Macro assistance ("Add Macro") | Help section decided in 0.9.5 (D-072); built with preview, audit and a setting in 0.17.0 (D-092) | #10 open until the owner reviews D-092 |
-| Field and acceleration checks behind `populated`; scoring decision | Scoring decided (an empty model is partial, D-072, D-093); field reference, field presence and acceleration freshness not built | #13 open until the owner reviews D-093; remainder in #31 |
+| Field and acceleration checks behind `populated`; scoring decision | Scoring decided: an empty model is partial and caps the state below ready (D-072, D-093, D-097, 0.17.2); field reference, field presence and acceleration freshness not built | #13 scoring decided (D-097); remainder in #31 |
 | Background Reindex | Not built; not simple with the existing job mechanism | #25 open |
 | Browser tests | Node logic tests exist; Splunk Web is checked by hand | #15 open |
 
