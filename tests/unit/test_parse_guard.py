@@ -109,8 +109,15 @@ class ExpandTest(unittest.TestCase):
         self.assertTrue(expand("`m0`", chain).opaque)
 
     def test_computed_macro_is_opaque(self):
-        result = expand("`e`", macros(("e", '"| outputlookup x"', (), {"iseval": True})))
+        result = expand("`e`", macros(("e", '"| outputlookup " + "x"', (), {"iseval": True})))
         self.assertTrue(any("iseval" in o for o in result.opaque))
+
+    def test_computed_string_literal_expands_to_its_text(self):
+        cat = macros(("comment(1)", '""', ("text",), {"iseval": True}))
+        result = expand('index=a `comment("note")` | stats count', cat)
+        self.assertEqual(result.opaque, [])
+        self.assertEqual(result.expanded, ["comment(1)"])
+        self.assertEqual(result.variants[0].split(), ["index=a", "|", "stats", "count"])
 
     def test_catalog_from_splunkd_entries(self):
         cat = MacroCatalog.from_entries([
@@ -150,6 +157,10 @@ class GuardTest(unittest.TestCase):
         spl = "index=a [ `a`" + "`b` ]"
         variant = expand(spl, cat).variants[0].replace(" ", "")
         self.assertIn("outputlook", variant)
+
+    def test_computed_string_literal_that_writes_is_refused(self):
+        cat = macros(("w", '"| makeresults | outputlookup sun_guard_b.csv"', (), {"iseval": True}))
+        self.assertEqual(self.refused("| makeresults | append [ `w` ]", cat), ["outputlookup"])
 
     def test_obfuscated_names_are_refused(self):
         for spl in ("| makeresults | append [ | makeresults | OUTPUTLOOKUP x.csv ]",
@@ -261,11 +272,19 @@ class ParseGuardTest(unittest.TestCase):
             self.assertIn("definitions", ctx.exception.message)
 
     def test_computed_macro_fails_closed(self):
-        client = CountingClient(macros(("e", '"index=a"', (), {"iseval": True})))
+        client = CountingClient(macros(("e", 'if(1=1, "index=a", "")', (), {"iseval": True})))
         with self.assertRaises(GuardRefused) as ctx:
             parse(client, "`e` | stats count")
         self.assertIn("iseval", ctx.exception.message)
         self.assertEqual(client.sent, [])
+
+    def test_comment_macro_as_splunk_ships_it_is_sent(self):
+        shipped = {"iseval": True}
+        client = CountingClient(macros(("comment(1)", '""', ("text",), dict(shipped, app="search")),
+                                       ("comment(1)", '""', ("text",), dict(shipped, app="sunavigator"))))
+        spl = 'index=a `comment("note")` | stats count'
+        self.assertTrue(parse(client, spl, app="sunavigator").ok)
+        self.assertEqual(client.sent, [spl])
 
     def test_guard_returns_the_expansion_facts(self):
         client = CountingClient(macros(("sec", "index=a")))

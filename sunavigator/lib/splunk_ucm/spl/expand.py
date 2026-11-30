@@ -151,6 +151,18 @@ def substitute(definition: MacroDefinition, args: List[str]) -> str:
     return text
 
 
+_PLAIN_STRING = re.compile(r'^\s*"([^"\\]*)"\s*$')
+
+
+def _string_literal(definition: str) -> Optional[str]:
+    """The text an ``iseval`` definition evaluates to when it is one plain string, else None.
+
+    Splunk's own ``comment(1)`` is ``iseval = 1`` with the definition ``""``: its result is certain, so
+    catalogue SPL that uses it can be checked. Any other expression stays opaque."""
+    match = _PLAIN_STRING.match(definition)
+    return match.group(1) if match else None
+
+
 def _macro_calls(text: str) -> List[Tuple[int, int, str, List[str]]]:
     """``(start, end, stanza, args)`` of every single-backtick macro call; comments are skipped."""
     calls = []
@@ -204,11 +216,15 @@ def expand(spl: str, catalog: MacroCatalog) -> Expansion:
                 if state["count"] > MAX_EXPANSIONS:
                     result.opaque.append("more than %d macro expansions" % MAX_EXPANSIONS)
                     return [text]
+                definition = substitute(d, args)
                 if d.iseval:
-                    result.opaque.append("macro %s is computed (iseval) and cannot be checked before the parse" % stanza)
-                    continue
+                    literal = _string_literal(definition)
+                    if literal is None:
+                        result.opaque.append("macro %s is computed (iseval) and cannot be checked before the parse" % stanza)
+                        continue
+                    definition = literal
                 result.expanded.append(d.name)
-                for body in run(substitute(d, args), depth + 1, chain + (stanza.lower(),)):
+                for body in run(definition, depth + 1, chain + (stanza.lower(),)):
                     if body not in bodies:
                         bodies.append(body)
             options.append(bodies or [""])
