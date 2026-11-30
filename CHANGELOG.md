@@ -46,10 +46,14 @@ Decisions D-090 to D-094. Release commit: see the git log for "Version 0.17.0 (b
   grant belongs in the group mapping. LDAP and SAML were checked on a standalone instance; the runbook and checklist
   are in [docs/AUTH_VERIFICATION.md](docs/AUTH_VERIFICATION.md).
 - **Documents.** This changelog, the licence and community files, and the decision and issue records.
-- **Tests.** Unit suite: 1262 tests, OK. Live suite on a standalone Splunk Enterprise 10.6.2.5 instance, 30 Nov 2026:
-  one run of 86 tests (72 passed, 5 failed, 9 skipped) and a second run of 11 tests (all passed, including the
-  populated, ESCU and Sigma tests with GitHub enabled). The five failures are the KV Store element-match group; three of
-  them also fail on the 0.16.1 code on the same instance (N-15 in `docs/ISSUES_PENDING.md`).
+- **Tests.** Unit suite: 1262 tests, OK. Live suite on a standalone Splunk Enterprise 10.6.2.5 instance, 30 Nov 2026,
+  two full runs of 86 tests: GitHub off, 6 failed (the five KV Store element-match tests of N-15 and
+  `test_availability_filter_matches_readiness_counts`), 9 skipped; GitHub on, 5 failed (the five N-15 tests), 3 skipped.
+  A separate selection of 11 tests passed with GitHub enabled, including the populated, ESCU and Sigma tests; it is not
+  a full run. The five N-15 tests also failed on the 0.16.1 code (`7fda31c`) on the same instance, in a five-test
+  selection (N-15 in `docs/ISSUES_PENDING.md`).
+- **Superseded.** 0.17.1 replaces this entry's test counts and its statement about 0.16.1. The earlier wording
+  ("72 passed, 5 failed, 9 skipped", and "three of them also fail on 0.16.1") did not match the logs and is withdrawn.
 
 ## 0.16.1 (build 30), 30 Nov 2026
 
@@ -68,10 +72,15 @@ Release commit `f1914c3`; decision D-088.
 - **Sigma as a content source: in-app translator, release packs, attribution in the search.** A third source in the
   Content source drop-down. The app reads Sigma release packs, digest-checked, and translates the rules to SPL in the app.
 
-## 0.15.0 (build 29 as in `app.conf`), 29 Nov 2026
+## 0.15.0 (build 29), 29 Nov 2026
 
 Release commit `f6e657d` (remote ESCU sync from the GitHub release package, Content source drop-down, provider-neutral
 plumbing). Decision D-087: content-source drop-down and remote ESCU synchronization (release package).
+
+Build numbers in history. `app.conf` says build 29 in three releases: 0.14.0 (`c125bb3`), 0.15.0 (`f6e657d`) and
+0.16.0 (`f1914c3`). The build was not incremented in those commits. 0.16.1 (`7fda31c`) is build 30, the first build after
+29. The released commits are not rewritten. No code reads the build number; the version in `app.conf`, and the
+`app_version` recorded by the migrations, identify a release.
 
 ## 0.14.0 (build 29), 28 Nov 2026
 

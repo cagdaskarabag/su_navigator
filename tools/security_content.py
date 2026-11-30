@@ -1,7 +1,9 @@
 """Offline loader for a ``security_content`` checkout (https://github.com/splunk/security_content, Apache-2.0).
 
-Needs PyYAML, which is a build-machine dependency only: the app never reads YAML. The checkout should be
-pinned to one commit; its id is recorded in the bundle's ``source_ref``.
+This tool runs on the build machine only and is not shipped. It needs PyYAML to read the checkout's YAML
+detections. The app itself reads YAML in one place, the restricted Sigma reader (``content/yamlsafe.py``, on the
+PyYAML bundled with Splunk). The app reads the bundles this tool writes, which are JSON, not the checkout. The
+checkout should be pinned to one commit; its id is recorded in the bundle's ``source_ref``.
 """
 
 import glob
