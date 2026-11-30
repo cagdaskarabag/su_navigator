@@ -4,9 +4,9 @@ Status: 0.17.2 beta. The code freeze was lifted by the maintainer on 27 Nov 2026
 
 ## Where things stand at 0.17.2 (30 Nov 2026)
 
-- Built in 0.17.0 and waiting for the owner's review before the issue is closed: Add macro ([#10](https://github.com/cagdaskarabag/su_navigator/issues/10), D-092) and the empty-data-model rules ([#13](https://github.com/cagdaskarabag/su_navigator/issues/13), D-093).
+- Issues [#10](https://github.com/cagdaskarabag/su_navigator/issues/10) (macro assistance) and [#13](https://github.com/cagdaskarabag/su_navigator/issues/13) (empty data models) are closed on GitHub as completed on 25 Nov 2026. That closure came before the work: Add macro was built in 0.17.0 (D-092), the populated check in 0.17.0 (D-093), and the owner's scoring decision for empty models in 0.17.2 (D-097). The owner decides whether to reopen or to record the later work on the issues.
 - LDAP and SAML sign-in checked on a standalone Splunk 10.6.2.5 lab (D-094, [AUTH_VERIFICATION.md](AUTH_VERIFICATION.md)).
-- Not planned: Splunk Cloud ([#3](https://github.com/cagdaskarabag/su_navigator/issues/3), D-078, D-090).
+- Not planned: Splunk Cloud ([#3](https://github.com/cagdaskarabag/su_navigator/issues/3), closed on GitHub as not planned; D-078, D-090).
 - Fixed in 0.17.1 for the standalone 10.6.2.5 instance: the five KV Store element-match failures (N-15 in `docs/ISSUES_PENDING.md`, D-095). Not measured on a search head cluster or other Splunk versions.
 - Changed in 0.17.2 (D-097): an installed data model with no events keeps its use case below ready (partially ready at most). The owner's decision for #13 on empty models; the field checks remain open.
 - Open: the field checks for #13 ([#31](https://github.com/cagdaskarabag/su_navigator/issues/31)), and the remaining checks under Coverage and validation.
@@ -21,9 +21,9 @@ settle the legal position on ESCU and SSE content before anything is distributed
 [STRATEGY_ROADMAP.md](STRATEGY_ROADMAP.md) (phases and decisions S1 to S5) and
 [LEGAL_COMPLIANCE_ANALYSIS.md](LEGAL_COMPLIANCE_ANALYSIS.md) (verified licence facts, open questions, work plan).
 
-Proposal of 29 Nov 2026, not decided: a content-source drop-down (Fenre or Splunk ESCU) with remote ESCU synchronization from
-Splunk's GitHub release package: [ESCU_REMOTE_ROADMAP.md](ESCU_REMOTE_ROADMAP.md). Investigation of 29 Nov 2026 into importing Sigma rules (nothing built):
-[SIGMA_INVESTIGATION.md](SIGMA_INVESTIGATION.md).
+Built since then, from the proposals of 29 Nov 2026: the content-source drop-down and remote ESCU synchronization from
+Splunk's GitHub release package (0.15.0, D-087; plan in [ESCU_REMOTE_ROADMAP.md](ESCU_REMOTE_ROADMAP.md)), and Sigma rules as a
+third content source (0.16.0, D-088; investigation in [SIGMA_INVESTIGATION.md](SIGMA_INVESTIGATION.md)).
 
 ## Before the beta is announced (maintainer)
 
@@ -35,21 +35,21 @@ These are repository settings and documentation. Tracked in [#47](https://github
 - Decide whether release `v0.11.0` stays the latest release or is marked as a pre-release for the beta.
 - Add the feedback link to the release notes.
 
-## Proposed order after the external code review
+## Order proposed after the external code review (status at 0.17.2)
 
-An external code review of the application code (16 bundles, every finding checked against the code) found three defects and eleven low-severity hardening items. This is the order proposed.
+An external code review of the application code (16 bundles, every finding checked against the code) found three defects and eleven low-severity hardening items. The order was proposed at 0.11.0; the status of each step is given here. The steps are kept as written.
 
-1. **Now, no code.** Finish the maintainer checklist ([#47](https://github.com/cagdaskarabag/su_navigator/issues/47)). Decide about the Fenre files with the content owner ([#20](https://github.com/cagdaskarabag/su_navigator/issues/20)). Announce the beta with the notices already in the README.
-2. **Patch release 0.11.1: the three confirmed defects. Built; tag after the live suite has run on 10.4.x.** [#49](https://github.com/cagdaskarabag/su_navigator/issues/49) (redirects and the token), [#48](https://github.com/cagdaskarabag/su_navigator/issues/48) (drift coverage), [#50](https://github.com/cagdaskarabag/su_navigator/issues/50) (control-test scoping). Each is a change to one or two functions with unit tests. Add the user-visible fixes that are already small and understood: [#43](https://github.com/cagdaskarabag/su_navigator/issues/43), [#45](https://github.com/cagdaskarabag/su_navigator/issues/45), and [#44](https://github.com/cagdaskarabag/su_navigator/issues/44) with the matching `NOTICE` change. Run the live suite on Splunk 10.4.x ([#42](https://github.com/cagdaskarabag/su_navigator/issues/42)) before tagging.
-3. **Human security review on the 0.11.1 code** ([#32](https://github.com/cagdaskarabag/su_navigator/issues/32)). Review the fixed code, so the checklist does not describe code that is about to change. The external review makes this shorter: the confirmed and rejected findings are written down.
-4. **Hardening release 0.12.0. Built; tag after the live suite has run on 10.4.x.** The eleven items in [#51](https://github.com/cagdaskarabag/su_navigator/issues/51). The first three (the `ucm_admin` write right, throttled audit rows, the save token) are the most useful. Most of the rest are a few lines each.
+1. **Now, no code.** Finish the maintainer checklist ([#47](https://github.com/cagdaskarabag/su_navigator/issues/47), open). Decide about the Fenre files with the content owner ([#20](https://github.com/cagdaskarabag/su_navigator/issues/20), open). Announce the beta with the notices already in the README.
+2. **Patch release 0.11.1: the three confirmed defects. Released in 0.11.1 (not tagged).** [#49](https://github.com/cagdaskarabag/su_navigator/issues/49) (redirects and the token), [#48](https://github.com/cagdaskarabag/su_navigator/issues/48) (drift coverage), [#50](https://github.com/cagdaskarabag/su_navigator/issues/50) (control-test scoping). Each is a change to one or two functions with unit tests. Add the user-visible fixes that are already small and understood: [#43](https://github.com/cagdaskarabag/su_navigator/issues/43), [#45](https://github.com/cagdaskarabag/su_navigator/issues/45), and [#44](https://github.com/cagdaskarabag/su_navigator/issues/44) with the matching `NOTICE` change. Run the live suite on Splunk 10.4.x ([#42](https://github.com/cagdaskarabag/su_navigator/issues/42)) before tagging.
+3. **Human security review on the 0.11.1 code** ([#32](https://github.com/cagdaskarabag/su_navigator/issues/32), still open at 0.17.2). Review the fixed code, so the checklist does not describe code that is about to change. The external review makes this shorter: the confirmed and rejected findings are written down.
+4. **Hardening release 0.12.0. Released in 0.12.0 (not tagged).** The eleven items in [#51](https://github.com/cagdaskarabag/su_navigator/issues/51). The first three (the `ucm_admin` write right, throttled audit rows, the save token) are the most useful. Most of the rest are a few lines each.
 5. **After beta feedback.** The usability and scale items below, in the order the feedback asks for them.
 
 What the review did not cover: the tests, the documentation and the data files; the Splunk platform itself; and behaviour on a live system. It is a reading of the code. It does not replace #32.
 
-## Known defects (next release, needs a code change)
+## Known defects (open at 0.17.2)
 
-The defects of the external code review and the small fixes #43 to #45 are fixed in 0.11.1.
+The defects of the external code review and the small fixes #43 to #45 are fixed in 0.11.1, and #48 to #51 are fixed in 0.11.1 or 0.12.0. They are still open on GitHub; the owner closes them after review. The items below are the ones still open.
 
 | Item | Issue | Notes |
 |---|---|---|
@@ -58,7 +58,7 @@ The defects of the external code review and the small fixes #43 to #45 are fixed
 
 ## Security
 
-- The hardening items from the external code review are in 0.12.0 ([#51](https://github.com/cagdaskarabag/su_navigator/issues/51)); `docs/SECURITY.md` lists what each one does. Left as they were: drafting over a pending or approved revision needs only `ucm_run_discovery`.
+- The hardening items from the external code review are in 0.12.0 ([#51](https://github.com/cagdaskarabag/su_navigator/issues/51), open on GitHub); `docs/SECURITY.md` lists what each one does. Left as they were: drafting over a pending or approved revision needs only `ucm_run_discovery`.
 - Complete the human review of the security paths. It is open in [#32](https://github.com/cagdaskarabag/su_navigator/issues/32), with the refusal-audit limits added in [#46](https://github.com/cagdaskarabag/su_navigator/issues/46).
 - A public beta is reasonable while #32 is open, as long as the beta label is clear (see the README).
 
@@ -76,11 +76,12 @@ The defects of the external code review and the small fixes #43 to #45 are fixed
 
 ## Coverage and validation
 
-- Run the live suite on Splunk 10.4.x ([#42](https://github.com/cagdaskarabag/su_navigator/issues/42)).
-- Splunk Cloud: not validated and not planned ([#3](https://github.com/cagdaskarabag/su_navigator/issues/3), D-078, D-090).
-- Search head cluster with a deployer ([#2](https://github.com/cagdaskarabag/su_navigator/issues/2)): validated in 0.16.1 (D-089). Add macro and external sign-in are not tested on a cluster yet.
-- Re-run the control-test campaign with the add-ons installed ([#23](https://github.com/cagdaskarabag/su_navigator/issues/23)). Not planned (D-079).
-- Read the CIM field reference ([#31](https://github.com/cagdaskarabag/su_navigator/issues/31)).
+- Run the full live suite on Splunk 10.4.x ([#42](https://github.com/cagdaskarabag/su_navigator/issues/42), open).
+- Splunk Cloud: not validated and not planned ([#3](https://github.com/cagdaskarabag/su_navigator/issues/3), closed on GitHub as not planned; D-078, D-090).
+- Search head cluster with a deployer ([#2](https://github.com/cagdaskarabag/su_navigator/issues/2), closed on GitHub as not planned on 25 Nov 2026): validated on 0.16.1 (D-089), after that closure. Not re-run on 0.17.x. Add macro, the element copies, external sign-in, the empty-model cap and degraded cluster states are not tested on a cluster (see the matrix in [FEATURE_STATUS.md](FEATURE_STATUS.md#validation-matrix)).
+- The control-test campaign re-run with the add-ons installed ([#23](https://github.com/cagdaskarabag/su_navigator/issues/23), closed on GitHub as completed on 25 Nov 2026). This repository does not record an add-on re-run; the owner confirms whether one was made (N-07 in [ISSUES_PENDING.md](ISSUES_PENDING.md)).
+- Read the CIM field reference ([#31](https://github.com/cagdaskarabag/su_navigator/issues/31), open).
+- Degraded search head cluster: the leader gate fails open (N-16 in [ISSUES_PENDING.md](ISSUES_PENDING.md), accepted, not fixed; see [SECURITY.md](SECURITY.md) current status).
 
 ## Upstream content
 
@@ -88,7 +89,7 @@ The defects of the external code review and the small fixes #43 to #45 are fixed
 
 ## Not planned without evidence of demand
 
-- ES 8 output mode ([#4](https://github.com/cagdaskarabag/su_navigator/issues/4)). Needs an ES 8 lab (D-078).
+- ES 8 output mode ([#4](https://github.com/cagdaskarabag/su_navigator/issues/4), closed on GitHub as not planned). Needs an ES 8 lab (D-078).
 - CMMC conditional status, assessment objectives and signed snapshots (D-079).
 - More compliance frameworks.
 - AI-generated SPL.
