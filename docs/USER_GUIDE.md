@@ -1,23 +1,23 @@
 # SUNavigator user guide
 
-This guide is for a security or monitoring engineer who knows Splunk and has never seen SUNavigator. It describes SUNavigator 0.11.0 as it behaved on a local Splunk Enterprise 10.4.3 (macOS). The app was validated by its authors on Splunk 10.2.x, so everything here is marked as seen on 10.4.3. Where I could not check something, the text says "Not verified on this Splunk".
+This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.17.1 (build 32)**. Read the next section before relying on any screen or claim: most screenshots are older than the release, and the guide says which evidence supports which statement.
 
-Screenshots show the demo data used for this guide: use case content from the Fenre catalogue, a few synthetic events in the indexes `os`, `sun_demo` and `ucm_controltest`, and nine test users whose names start with `sunguide_`. The demo setup is described in [the appendix](#appendix-demo-walkthrough).
-
-Feedback is welcome: use the [SUNavigator feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml). What works, what does not and what is planned is in [FEATURE_STATUS.md](FEATURE_STATUS.md).
+Feedback is welcome: use the [SUNavigator feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml). What works, what does not and what is planned is in [FEATURE_STATUS.md](FEATURE_STATUS.md). Installation is in [OPERATOR_GUIDE.md](OPERATOR_GUIDE.md).
 
 Contents
 
 1. [What SUNavigator is and what it is not](#what-sunavigator-is)
-2. [Ten-minute quick start](#quick-start)
-3. [Ideas you need first (glossary)](#glossary)
-4. One chapter per page: [Home](#page-home), [Overview](#page-overview), [Content Catalogue](#page-catalogue), [use case page](#page-use-case), [Data Inventory](#page-data-inventory), [Readiness](#page-readiness), [Backlog](#page-backlog), [Deployments](#page-deployments), [Control tests](#page-control-tests), [Coverage](#page-coverage), [Dashboards](#page-dashboards), [Content Administration](#page-content-administration)
-5. Task chapters: [find use cases that fit my data](#task-find-use-cases-for-my-data), [understand why a use case is not ready](#task-understand-why-a-use-case-is-not-ready), [deploy as a team of one](#task-deploy-as-a-team-of-one), [deploy as a team of two](#task-deploy-as-two-people), [handle a blocked enable](#task-handle-a-blocked-enable), [tune a noisy search](#task-tune-a-noisy-search), [prove a search works with a control test](#task-control-test), [see my MITRE coverage](#task-see-mitre-coverage), [give a colleague read-only access](#task-give-read-only-access), [verify the audit trail](#task-verify-the-audit-trail), [move a catalogue into an air-gapped Splunk](#task-air-gapped)
-6. [Roles and permissions](#roles-and-permissions)
-7. [Settings an administrator may change](#settings)
-8. [Troubleshooting](#troubleshooting)
-9. [Limits and what the app does not do](#limits)
-10. [Appendix: sample data generator and demo walkthrough](#appendix-demo-walkthrough)
+2. [How far this guide can be trusted](#verification-scope)
+3. [Ten-minute quick start](#quick-start)
+4. [Ideas you need first (glossary)](#glossary)
+5. One chapter per page: [Home](#page-home), [Overview](#page-overview), [Content Catalogue](#page-catalogue), [use case page](#page-use-case), [Data Inventory](#page-data-inventory), [Readiness](#page-readiness), [Backlog](#page-backlog), [Deployments](#page-deployments), [Control tests](#page-control-tests), [Coverage](#page-coverage), [Dashboards](#page-dashboards), [Content Administration](#page-content-administration), [Sigma rules](#sigma-rules)
+6. Task chapters: [find use cases that fit my data](#task-find-use-cases-for-my-data), [understand why a use case is not ready](#task-understand-why-a-use-case-is-not-ready), [add a missing macro](#task-add-a-missing-macro), [run a Sigma sync](#task-run-a-sigma-sync), [deploy as a team of one](#task-deploy-as-a-team-of-one), [deploy as two people](#task-deploy-as-two-people), [handle a blocked enable](#task-handle-a-blocked-enable), [tune a noisy search](#task-tune-a-noisy-search), [prove a search works with a control test](#task-control-test), [see my MITRE coverage](#task-see-mitre-coverage), [give a colleague read-only access](#task-give-read-only-access), [verify the audit trail](#task-verify-the-audit-trail), [move a catalogue into an air-gapped Splunk](#task-air-gapped)
+7. [Roles and permissions](#roles-and-permissions)
+8. [Settings an administrator may change](#settings)
+9. [Search head cluster](#search-head-cluster)
+10. [Troubleshooting](#troubleshooting)
+11. [Limits and what the app does not do](#limits)
+12. [Appendix: sample data generator and demo walkthrough](#appendix-demo-walkthrough)
 
 ---
 
@@ -26,13 +26,13 @@ Contents
 
 SUNavigator is a Splunk app that helps you decide which monitoring use cases to run and then deploys them safely.
 
-- It imports a catalogue of use cases (today: the Fenre catalogue) into the app's own KV Store.
-- It looks at your Splunk (indexes, sourcetypes, add-ons, data models) and tells you which use cases your data can support.
+- It imports use cases from three content sources: the Fenre catalogue, Splunk's Enterprise Security Content Update (ESCU) and Sigma rules. Content is stored in the app's own KV Store.
+- It looks at your Splunk (indexes, sourcetypes, add-ons, data models, macros) and tells you which use cases your data can support.
 - It writes the ones you choose as saved searches. They are created disabled, and by default a second person must approve them before deployment.
 - It shows which MITRE ATT&CK techniques, regulations and control catalogues the deployed use cases cover.
 - It is not a SIEM content pack, not a certification tool and not proof that a search returns results. Readiness is evidence, not a guarantee. See [limits](#limits).
 
-Who does what. The app uses seven Splunk roles. Each role grants one or two app capabilities. The table shows what I verified in [roles and permissions](#roles-and-permissions).
+Who does what. The app uses six Splunk roles. Each role grants one or two app capabilities.
 
 | Role | What it is for |
 |---|---|
@@ -41,16 +41,49 @@ Who does what. The app uses seven Splunk roles. Each role grants one or two app 
 | `ucm_content_manager` | Analyst, plus synchronize, import and reindex content, and verify the audit chain |
 | `ucm_deployment_operator` | Analyst, plus submit, approve, deploy, enable, roll back and retire deployments |
 | `ucm_scheduler` | The account that owns and runs the deployed saved searches. Nobody signs in as this role |
-| `ucm_admin` | All of the above |
+| `ucm_admin` | All of the above, and creating or removing search macros |
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+---
+
+## How far this guide can be trusted
+<a id="verification-scope"></a>
+
+The guide mixes evidence from several runs. The table says what each one covers. A statement with no marker below is taken from the code or from the release record, and the table tells you which run checked it.
+
+| Evidence | Version and Splunk | Date | What it supports |
+|---|---|---|---|
+| Unit suite (`cd tests && python3 -m unittest discover -s unit -t .`) | 0.17.1, no Splunk | 30 Nov 2026 | Code paths and wording. Prints `OK` |
+| Live suite, run A (GitHub off) | 0.17.1 on Splunk Enterprise 10.6.2.5, standalone lab | 30 Nov 2026 | 87 tests: 78 passed, 9 skipped, 0 failed |
+| Live suite, run B (GitHub, remote sync and conf writes on) | 0.17.1 on Splunk Enterprise 10.6.2.5, standalone lab | 30 Nov 2026 | 87 tests: 84 passed, 3 skipped, 0 failed |
+| Five new screenshots (Sigma source, Add macro preview, empty-model chip, control catalogues, control family) | 0.17.1 on Splunk Enterprise 10.6.2.5, standalone lab, headless Chromium | 30 Nov 2026 | Exactly what those images show. The lab holds test data |
+| Search head cluster validation | 0.16.1 on Splunk Enterprise 10.6.2.5: three search heads, a deployer, three indexer peers, ES 8.8.0 | 29 Nov 2026 | The cluster items in [the cluster section](#search-head-cluster). That lab is decommissioned |
+| Walkthrough screenshots (all other images) | 0.11.0 on Splunk Enterprise 10.4.3, macOS | 25 Nov 2026 | Layout and wording of 0.11.0. Not taken again |
+
+What has changed since 0.11.0 is listed in [the changes table](#changes-since-0110). Where a chapter's screenshot predates a change, the chapter says so.
+
+Not verified anywhere in this guide: Splunk Cloud, Enterprise Security output (no ES lab run for this release), a search head cluster on 0.17.x, Splunk 10.2.9 for the 0.17.1 catalogue filters, and the email and webhook alert actions.
+
+<a id="changes-since-0110"></a>
+
+**Changes since 0.11.0 that this guide covers**
+
+| Version | What a user sees | Where |
+|---|---|---|
+| 0.11.1 | **Run search** is enabled again after a search returns no rows. The POA&M banner no longer says the threshold is met while the system security plan is missing | Use case page, Limits |
+| 0.12.1 | A search that writes is not parsed. Subsearches that write are refused before Splunk sees them | Use case page |
+| 0.13.0, 0.14.0 | The assessment, CMMC score, POA&M and evidence-snapshot pages are retired (D-086). Existing records are kept; `tools/compliance_export.py` exports them | Coverage, Retired pages |
+| 0.15.0 | Content source drop-down, and remote synchronization of ESCU from its GitHub release | Content Administration |
+| 0.16.0 | Sigma is a third content source | Content Administration, [Sigma rules](#sigma-rules) |
+| 0.16.1 | Discovery lists indexes that exist only on indexer peers. Deployment health ignores a captain's delegation lines. Sigma Windows searches use the add-on's sourcetype and source. The Sigma source panel shows its own description | Data Inventory, Content Administration |
+| 0.17.0 | **Add macro** for a missing macro, by users with `ucm_admin`. The SPL guard expands macros before parsing. An installed data model with no events is partial. External sign-in owners are explained through their group mapping | Use case page, Readiness, [Sign-in](#task-handle-a-blocked-enable) |
+| 0.17.1 | Catalogue filters on array fields (domain, MITRE id, sourcetype, regulation, quality flag, analytic story, data source) work on Splunk KV Store. An upgrade adds a stored copy of those fields to existing catalogues on the first worker run (migration `0007_catalog_element_copies`). Reindex is optional | Content Catalogue, Content Administration |
 
 ---
 
 ## Ten-minute quick start
 <a id="quick-start"></a>
 
-Start here when the app is installed and content is loaded. Installation is out of scope: see [`docs/OPERATOR_GUIDE.md`](OPERATOR_GUIDE.md). In this walkthrough the catalogue holds 401 use cases from the Fenre provider, version 8.28.0 (categories 1 and 9).
+Start here when the app is installed and content is loaded. In the walkthrough the catalogue held 401 Fenre use cases, version 8.28.0 (categories 1 and 9). Your numbers will differ.
 
 1. Open Splunk, then Apps, then **SUNavigator**.
 
@@ -69,7 +102,7 @@ Start here when the app is installed and content is loaded. Installation is out 
 
 If you work alone, see [deploy as a team of one](#task-deploy-as-a-team-of-one).
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+Screens: 0.11.0 on Splunk Enterprise 10.4.3.
 
 ---
 
@@ -79,12 +112,16 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 | Term | Meaning | Where you see it |
 |---|---|---|
 | Use case | One monitoring idea with its search (SPL), requirements, mappings and guidance | Catalogue, use case page |
-| Provider | The source of use cases. Today `Fenre`. Content is stored locally after a sync or import | Catalogue column, Administration |
-| Requirement | Something a use case needs: an add-on, an index, a sourcetype, a data model, a field, a lookup, a permission, a valid search | Use case page, Requirements |
+| Provider | The source of use cases: `Fenre`, `ESCU` or `Sigma`. Content is stored locally after a sync or import | Catalogue column, Administration |
+| Sigma rule | A detection written in the open Sigma format (YAML) by its authors. SUNavigator translates its detection to SPL for a known log source | Catalogue, use case page, [Sigma rules](#sigma-rules) |
+| Log-source profile | The mapping from a Sigma log source (for example Windows Security or Sysmon) to a sourcetype, an event filter and field names. Defaults for the stock add-ons | Sigma rules |
+| Translated search | The SPL that SUNavigator built from a Sigma rule, with the author, licence and link to the rule appended | Use case page, SPL and search |
+| Requirement | Something a use case needs: an add-on, an index, a sourcetype, a data model, a macro, a field, a lookup, a permission, a valid search | Use case page, Requirements |
+| Missing macro | A search macro that a use case calls and that the instance does not define | Use case page, Missing macros |
 | Readiness state | `ready`, `partially ready`, `not ready`, `blocked`, `insufficient evidence`. A judgement from the checks that could be made | Readiness, use case page |
 | Score | 0 to 100. Requirements are weighted by level and confidence; not verified requirements are left out | Readiness |
 | Data seen | Whether the events, populated data models and fields the use case reads were observed. It does not change state or score | Readiness, Overview |
-| Populated | A data model that has events in the discovery window | Use case page, Inventory |
+| Populated | Whether a data model has events in the discovery window: `yes`, `no` (installed, no events) or `unverified` (not checked) | Use case page, Inventory |
 | Availability | Catalogue filter that groups use cases by how ready they are against your data | Catalogue |
 | Four-eyes | Submitter and approver must be different people (`allow_self_approval = false`) | Use case page |
 | Disabled-first | Deploy and rollback write the saved search disabled; enabling is a separate audited step | Use case page, Deployments |
@@ -94,8 +131,6 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 | Outcome | Your judgement after deployment: `Needs tuning` or `Waiting on data` | Use case page, Deployments |
 | Coverage: mapped, covered, gap | Mapped: a use case is linked to a technique or control. Covered: that use case is also data ready, deployed or enabled. Gap: nothing mapped or nothing deployed | Coverage |
 | Control catalogue | A list of controls (NIST CSF, SP 800-53, SP 800-171, CMMC Level 2) | Coverage |
-
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 ---
 
@@ -114,7 +149,7 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 **Common mistakes.** Treating the recommended list as an instruction. It ranks stored results; it does not know your priorities.
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+Screens: 0.11.0 on Splunk Enterprise 10.4.3.
 
 ---
 
@@ -139,7 +174,7 @@ Below are charts: use cases by domain, by criticality, readiness by state, ready
 
 **Common mistakes.** Reading "Ready 8%" as a poor result. It reflects how many use cases match the data in this Splunk, not how good the catalogue is.
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+Screens: 0.11.0 on Splunk Enterprise 10.4.3.
 
 ---
 
@@ -148,9 +183,13 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 **What it answers.** Which use cases exist, and which fit my needs?
 
-**Layout.** A summary line (for example "401 active use cases. Fenre 8.28.0: 401, imported ...") then filters, then a table. Filtering and paging run on the server, one page at a time. Counts next to each filter value are for the whole catalogue, not for the other filters you chose.
+**Layout.** A summary line (for example "401 active use cases. Fenre 8.28.0: 401, imported ...") then filters, then a table. Filtering and paging run on the server, one page at a time (100 use cases a page). Counts next to each filter value are for the whole catalogue, not for the other filters you chose.
 
 **Filters.** Text SEARCH, SOURCETYPE (EXACT), MITRE ATT&CK ID, SORT (ID, Criticality, Title, Recently imported), Only my bookmarks, and facets: Provider, Domain, Category, Maturity wave, Data maturity, Criticality, Difficulty, Availability, Review status, Quality flag, Hide quality flag, Regulation, Analytic story, Data source. Facets allow several values at once. **Copy link to this view** copies a link to the current view. *Not verified on this Splunk:* that the link restores every filter.
+
+Which facets apply to which provider: the maturity wave is Fenre only, the analytic story is ESCU only, and the data source is ESCU's data sources or a Sigma rule's log source (for example `windows / process_creation`). A Sigma rule has no analytic story and no maturity wave. Domain, MITRE, sourcetype, regulation and quality flag apply to all three.
+
+**After an upgrade to 0.17.1.** The first worker run adds the stored copies that the array filters read. If the Catalogue still shows *Reindex needed to enable the wave, data maturity, analytic story and data source filters*, run **Reindex catalogue summaries** ([Content Administration](#page-content-administration)). The filters on domain, MITRE id, sourcetype, regulation and quality flag read the same copies. Measured on Splunk Enterprise 10.6.2.5 standalone only (30 Nov 2026, live tests `LiveApiTest` and `LiveProviderNavigationTest`).
 
 ![Catalogue with its filters and the first use cases](images/user-guide/05-catalogue.png)
 
@@ -160,13 +199,13 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 ![Catalogue with an Availability value applied](images/user-guide/08-catalogue-filter-applied.png)
 
-**Table columns.** ID, Use case (with a short description), Domains, Category, Criticality, Difficulty, Sourcetypes (from SPL), MITRE, Review and quality (badges such as `draft`, `unreviewed`, `AI reviewer`), Your selection (**Bookmark** and **Select**).
+**Table columns.** ID, Use case (with a short description), Domains, Category, Criticality, Difficulty, Sourcetypes (from SPL), MITRE, Review and quality (badges such as `draft`, `unreviewed`, `AI reviewer`, and `untranslated` for a Sigma rule that could not be translated), Your selection (**Bookmark** and **Select**).
 
 **Bookmark and Select.** Bookmark marks a use case for you only and does not appear in the Backlog. Select puts it in your Backlog. Both are stored per user and are not changed by a content sync.
 
 **Common mistakes.** Treating review badges as a verdict on readiness. They describe the provider's review of the content, not your environment.
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+Screens: 0.11.0 on Splunk Enterprise 10.4.3, except the filter behaviour described above, which was checked on 0.17.1 as stated.
 
 ---
 
@@ -175,7 +214,7 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 **What it answers.** What does this use case do, can I run it here, and how do I deploy it?
 
-**Top.** Title, provider, id (`fenre:UC-1.1.8`), criticality, difficulty, domains, review badges, the path (provider > category > subcategory) and catalogue version. A **Jump to** line links to Requirements and readiness, SPL and search, Your selection and Plan deployment. Four cards summarize Requirements, Readiness, Deployment and Your selection.
+**Top.** Title, provider, id (`fenre:UC-1.1.8`, `sigma:UC-<rule id>`), criticality, difficulty, domains, review badges, the path (provider > category > subcategory) and catalogue version. A **Jump to** line links to Requirements and readiness, SPL and search, Your selection and Plan deployment. Four cards summarize Requirements, Readiness, Deployment and Your selection.
 
 ![Use case page top with four summary cards](images/user-guide/09-usecase-top.png)
 
@@ -183,17 +222,42 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 ![Requirements and readiness with grouped requirement results](images/user-guide/10-usecase-requirements.png)
 
-**Missing macros (0.17.0).** A requirement that is a search macro the instance lacks appears in a box with **Add macro**. Only a user with the `ucm_admin` role can press it; other users see the reason and the steps under **How to create this macro**. **Add macro** shows a preview first: the exact `macros.conf` stanza, the app it is written into (SUNavigator's own app), the sharing and permissions, every macro of the same name in any app (one such macro refuses the request), the SPL checks and the write-command guard. Confirming sends the preview's digest with the request, so a change between preview and confirm refuses it. Each creation and removal is in the audit trail (`macro.created`, `macro.removed`). **Remove macro** removes only a macro SUNavigator created, and only while its definition is still the one it wrote. An administrator can switch creation off with `[macros] create_enabled = false` in `ucm.conf`; then the buttons are disabled and you create the macro in Splunk. The live suite checks this flow through the API on Splunk Enterprise 10.6.2.5 (standalone, 30 Nov 2026); the browser flow was not walked through for this guide.
+**Missing macros (0.17.0).** A requirement that is a search macro the instance does not define appears in the **Missing macros** box with **Add macro**. Only a user with the `ucm_admin` role can add or remove a macro. Other users see the buttons disabled and the **How to create this macro** steps under each requirement. The box explains what SUNavigator will and will not do: it never overwrites a macro that exists in any app, and it removes only macros it created and nobody changed since. The Readiness page has no Add macro control; open the use case from the list.
 
-**SPL and search.** The primary search (and a CIM search when available), with a **Copy** button.
+[Add macro](#task-add-a-missing-macro) works in three steps: fill in the definition (and argument names if the macro has arguments), **Preview macro**, then tick the review box and **Create macro**. The preview shows exactly what is written: the `macros.conf` stanza, the target app (always SUNavigator's own app), the sharing (all apps, or SUNavigator only), the owner and the read and write permissions. It also lists every macro with the same name in any app (one such macro refuses the request), other argument counts, the SPL checks and the refused commands. **Create macro** is enabled only after a preview and sends the preview's digest with the request, so a change between preview and confirmation refuses it. Each creation and removal is in the audit trail (`macro.created`, `macro.removed`). **Remove macro** and **Confirm removal** remove only a macro SUNavigator created, and only while its definition is still the one it wrote.
+
+An administrator can switch creation off with `[macros] create_enabled = false` in `local/ucm.conf`. Then the buttons are disabled and the macro must be created in Splunk.
+
+![Missing macros: Add macro opened and previewed, with nothing created](images/user-guide/97-usecase-add-macro-preview.png)
+
+The screenshot above was taken on 0.17.1 on the lab. The preview was not confirmed, so nothing was written. The live suite checks create, conflict, remove and refusal through the API on Splunk Enterprise 10.6.2.5 standalone (30 Nov 2026). The browser flow to **Create macro** was not walked through for this guide.
+
+**SPL and search.** The primary search (and a CIM search when available), with a **Copy** button. For a Sigma rule, the search is the translated search: it ends with an `eval` that carries the rule's title, id, author, licence (`DRL 1.1`) and a link to the rule, so every row says where the rule came from. Further searches for other add-ons that carry the same events are shown as **Variant** entries.
 
 ![The SPL and search section](images/user-guide/11-usecase-spl.png)
 
+**Provider fields.** Other values the provider supplied, including a Sigma rule's author, licence, link to the rule and translation status, are in **Other provider fields** at the bottom.
+
 **Parse and sample fields.** Asks Splunk to parse the SPL and samples the fields over a short window. A bounded preview forces a short time window and a result cap. Searches with delete, outputlookup, collect, script or similar commands are refused, and so are searches with map, savedsearch, rest or commands outside the app's read-only list. Field requirements show "Field has not been sampled. Run validation on this use case." until you run it.
 
-![SPL validation after Parse and sample fields](images/user-guide/12-usecase-validation.png)
+**The SPL guard (0.17.0).** Before a search is parsed, SUNavigator expands every macro you can read, in every app, recursively, and checks the expanded text for write commands and for subsearch commands that are not read-only. This closes the gap where a write was hidden inside a macro.
 
-**Run this search.** If the search returns no rows, the status line says so and the button is enabled again (fixed in 0.11.1, issue #43). An interactive search that runs in your browser, as your own Splunk user, through Splunk's search API. The panel warns that it runs outside SUNavigator's guard rails: the bounded-preview rules do not apply, the app cannot audit it and Splunk records it under your account. Nothing runs until you click **Run search**. Choose a time range (Last 15 minutes up to Last 7 days); it is ignored if the SPL sets its own `earliest` or `latest`. The search stops after 120 seconds or when you leave the page, and only the first 100 rows are shown. Results are shown on the page only. Searches with side-effect commands (also inside a map search) or with SPL the page cannot show (`savedsearch`, `loadjob`, `dbxquery`) are not offered. *Not verified on this Splunk*: the refusal itself, because no use case in the imported categories (1 and 9) has a side-effect command in its primary search.
+- If the guard refuses the search, the validation card says **not sent to Splunk's parser**, followed by the reasons and the commands it found. Nothing is sent to Splunk for that search.
+- If a macro cannot be expanded with certainty, the search is refused the same way with *the macros cannot be expanded with certainty*. The limits are ten levels of nested macros, 400 expansions and 400,000 characters of expanded text. Beyond them the guard refuses rather than guesses.
+- A computed macro (one that evaluates code) is expanded only when its definition is one plain string, which is what Splunk's `comment(1)` is. Any other computed macro is refused.
+- A macro hidden by an `eval` that builds a command at search time is not analysed. The guard does not catch that case.
+- The guard was run on a standalone 10.6.2.5 instance (30 Nov 2026). It was not run on a search head cluster in this release.
+
+**Run this search.** If the search returns no rows, the status line says so and the button is enabled again (fixed in 0.11.1, issue #43). An interactive search that runs in your browser, as your own Splunk user, through Splunk's search API. The panel warns that it runs outside SUNavigator's guard rails: the bounded-preview rules do not apply, the app cannot audit it and Splunk records it under your account. Nothing runs until you click **Run search**. Choose a time range (Last 15 minutes up to Last 7 days); it is ignored if the SPL sets its own `earliest` or `latest`. The search stops after 120 seconds or when you leave the page, and only the first 100 rows are shown. Results are shown on the page only.
+
+The panel refuses to run a search, with the reason given on the page, when:
+
+- the search contains side-effect commands, including inside a map search: *Not offered: the search contains side-effect commands (...)*;
+- the search runs SPL or reaches data the text does not show (for example `savedsearch` or `loadjob`): *Not offered: the search runs SPL or reaches data that this text does not show*;
+- the search uses macros and has not been parsed by Splunk, so the macros could hide a command: *Not offered yet: the search uses macros ... Use "Parse and sample fields"*;
+- the search uses commands that are not on the read-only list: *Not offered: the search uses commands that are not on the read-only list (...)*.
+
+The same checks apply to a Sigma use case's translated search as to any other SPL. *Not verified on this Splunk*: the refusal messages on a Sigma use case.
 
 ![The Run this search panel](images/user-guide/13-usecase-run-search-form.png)
 
@@ -205,8 +269,9 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 - Clicking **Run search** to "test" a deployment. It runs as you, not as the scheduler account, so it can succeed while the scheduled run returns nothing (see [access gap](#task-handle-a-blocked-enable)).
 - Reading Data seen as readiness. They are separate.
+- Adding a macro with a definition you have not checked. A macro that is empty or wrong makes its requirement read as met while the search returns nothing.
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+Screens: 0.11.0 on Splunk Enterprise 10.4.3, except the Missing macros box (0.17.1, screenshot 97) and the SPL guard, which is described from the 0.17.0 release record and the unit tests.
 
 ---
 
@@ -223,7 +288,15 @@ Discovery runs under the app's system session. Splunk role restrictions of the p
 
 ![Inventory after discovery](images/user-guide/15-inventory-top.png)
 
-**Tables.** Per kind (sourcetype, index, datamodel, addon) the page shows how many catalogue values are present (for example "15 of 207 catalogue values present"), the first missing ones, and data age. Further sections: Environment health, CIM add-on, Data model summaries, CIM index macros, Indexes without data, Stopped before the window (sources whose newest event is older than the window), Future time stamps, and Sourcetypes no use case names. "Populated" means a data model has events; "data seen" is the readiness-level result of those observations.
+**Tables.** Per kind (sourcetype, index, datamodel, addon) the page shows how many catalogue values are present (for example "15 of 207 catalogue values present"), the first missing ones, and data age. Further sections: Environment health, CIM add-on, Data model summaries, CIM index macros, Indexes without data, Stopped before the window (sources whose newest event is older than the window), Future time stamps, and Sourcetypes no use case names.
+
+**Populated.** For each data model that is installed, discovery records whether it has events in the last 24 hours:
+
+- `yes`: events in the window. The model is met.
+- `no`: installed, with no events in the window. Readiness marks the requirement partial (see [Readiness](#page-readiness)).
+- `unverified`: the check did not run or did not finish (it is switched off with `[discovery] populated_check = false`, the cap on checked models or the time limit was reached, or the data predates the check). It is not a finding.
+
+"Populated" says whether the model holds events; "data seen" is the readiness-level result of those observations.
 
 ![Inventory tables: sourcetypes and indexes with data age](images/user-guide/17-inventory-sourcetypes.png)
 
@@ -240,7 +313,7 @@ Discovery runs under the app's system session. Splunk role restrictions of the p
 - Pushing synthetic Windows events with the source `WinEventLog:Security`. Stock Splunk props rename the sourcetype to `WinEventLog`, so use cases that ask for `WinEventLog:Security` do not find it. Use a different source name (the generator uses `demo:winsec`).
 - Expecting a new index to appear in readiness before running discovery and then **Re-assess all**.
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+Screens: 0.11.0 on Splunk Enterprise 10.4.3. The populated values are described from 0.17.0 (D-093).
 
 ---
 
@@ -258,9 +331,21 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 - *Not ready*: below that.
 - *Blocked*: an unmet critical requirement.
 - *Insufficient evidence*: not enough checks could be made.
-- In this walkthrough Blocked was 0, so I have no Blocked screenshot. *Not verified on this Splunk*: the look of a Blocked use case card.
+- In the walkthrough Blocked was 0, so I have no Blocked screenshot. *Not verified on this Splunk*: the look of a Blocked use case card.
 
 **Requirement statuses.** `met`, `partial`, `not met`, `unknown`, `not verified`, `n/a`. Not verified means the check could not be made yet (for example a field not sampled, or an internal index when discovery skips internal indexes). It is not the same as missing and it is left out of the score.
+
+**Installed but empty data model (0.17.0, D-072 and D-093).** A data model that is installed but holds no events is a **partial** requirement with the reason *model_empty*. The use case page and its readiness card say so, and the requirement row shows a **populated: no** chip:
+
+![Requirement row for an installed data model with no events: partial, populated: no](images/user-guide/98-readiness-empty-model-chip.png)
+
+The screenshot was taken on 0.17.1 on the lab. The lab has no Splunk CIM add-on, so the model was a temporary empty model named `Authentication`, created for the screenshot and removed afterwards. The stored state of that use case was `ready` at score 92 in that run, because the rest of its requirements were met and the model's partial status lowers the score without blocking it. The same model with events scores higher. The live test `LivePopulatedTest.test_populated_yes_no_unverified_and_an_empty_model_scores_lower` checks that on 10.6.2.5 standalone (30 Nov 2026).
+
+- **Installed and populated** (`yes`): met, the text says it was installed and populated in the last 24 hours at discovery.
+- **Installed and empty** (`no`): partial. An empty model is what searches on it read as nothing, so it lowers the score. It is still better than a model that is not installed at all, which is *not met*.
+- **Unverified**: neutral. The requirement is met as before, and the text says that population was not verified, with the reason. It does not change the score.
+
+**Stored results.** A new discovery records the new populated value for each model. A readiness result that was stored earlier keeps its old status and score until the use case is assessed again: use **Re-assess now** on the use case, or **Re-assess all** on the Readiness page.
 
 **Most common unmet requirements** lists required requirements that were checked and not met, with the number of use cases affected (for example an add-on that 40 use cases need). It is a quick way to see which add-on or sourcetype would unlock the most content.
 
@@ -280,11 +365,13 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 ![Readiness card where the data evidence is not current](images/user-guide/26-readiness-card-stale-data.png)
 
-**What changes the score.** A new discovery followed by a re-assessment, installing an add-on, ingesting data, parsing the SPL (which lifts not verified field requirements), and adding a local mapping. **What never changes it:** selecting, bookmarking, deploying or enabling a use case; the review badges; and Data seen, which is reported separately.
+**What changes the score.** A new discovery followed by a re-assessment, installing an add-on, ingesting data into a data model, parsing the SPL (which lifts not verified field requirements), adding a local mapping, and installing a macro (which the next assessment sees). **What never changes it:** selecting, bookmarking, deploying or enabling a use case; the review badges; and Data seen, which is reported separately.
+
+**Sign-in of the scheduled owner.** Readiness reads the scheduled owner's roles from its user record. When that owner signs in through LDAP or SAML, the roles come from a group mapping, and the index-access finding says so: the grant belongs in the group mapping, not in the role. See [the sign-in task](#task-handle-a-blocked-enable).
 
 **Common mistakes.** Treating Ready as proof. The page itself says a state is a judgement from the checks that could be made, not a guarantee that data is present.
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+Screens: 0.11.0 on Splunk Enterprise 10.4.3, except the empty-model chip above (0.17.1).
 
 ---
 
@@ -299,7 +386,7 @@ Lists the use cases you selected or deferred. Bookmarks are not listed. Selectio
 
 ![Backlog with selected and deferred use cases](images/user-guide/28-backlog.png)
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+Screens: 0.11.0 on Splunk Enterprise 10.4.3.
 
 ---
 
@@ -346,7 +433,7 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 **Common mistakes.** Editing the saved search in Splunk instead of creating a revision. The next verify reports drift. Expecting **Enable** to happen on deploy: it never does.
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+Screens: 0.11.0 on Splunk Enterprise 10.4.3.
 
 ---
 
@@ -363,9 +450,9 @@ Fixtures come from the Fenre sample files. I built one file with `python3 tools/
 
 ![Control test details card](images/user-guide/48-control-test-card.png)
 
-In my run the control test for UC-1.1.8 returned `failed`: "positive run returned 0 rows, expected at least 5; field src: no value matched regex `^(10|172|192)\.`". The tested search window came from the fixture timestamps (April 2026), and the fixture hosts are synthetic. Treat a failed test as a question about the search or the fixture, not as proof the deployment is wrong. I report it as a finding.
+In the walkthrough the control test for UC-1.1.8 returned `failed`: "positive run returned 0 rows, expected at least 5; field src: no value matched regex `^(10|172|192)\.`". The tested search window came from the fixture timestamps (April 2026), and the fixture hosts are synthetic. Treat a failed test as a question about the search or the fixture, not as proof the deployment is wrong. I report it as a finding.
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+Screens: 0.11.0 on Splunk Enterprise 10.4.3.
 
 ---
 
@@ -375,6 +462,8 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 **What it answers.** Which techniques, regulations and controls do my use cases cover, and what is missing?
 
 **Top.** Choose a framework (MITRE ATT&CK Enterprise or ICS) and a domain. Counters: In catalogue, Data ready, Deployed, Enabled. A switch adds run status. **Graded coverage** colours each technique by how far the use cases mapped to it have progressed. **Export ATT&CK Navigator layer** downloads a layer file.
+
+MITRE mappings come from the catalogue. A Sigma rule contributes the ATT&CK technique and sub-technique tags in its `tags` list.
 
 ![Coverage top](images/user-guide/68-coverage-top.png)
 
@@ -388,17 +477,21 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 ![Regulations](images/user-guide/71-coverage-regulations.png)
 
-**Control catalogues.** NIST Cybersecurity Framework, SP 800-53, SP 800-171 and CMMC 2.0 Level 2, each with an active version. Counters: Controls, With a mapped use case, Without any mapped use case, Data ready or better, Deployed or better, Enabled, and assessment counts. **No mapped use case** filters the unmapped controls. Open a control family to see its controls.
+**Control catalogues.** NIST Cybersecurity Framework, SP 800-53, SP 800-171 and CMMC 2.0 Level 2, each with an active version. Counters: Controls, With a mapped use case, Without any mapped use case, Data ready or better, Deployed or better and Enabled. **No mapped use case** filters the unmapped controls. Open a control family to see its controls with the best level of any use case mapped to each control.
 
-![Control catalogues](images/user-guide/72-control-catalogues.png)
+The control catalogues show no assessment, score or plan of action. Those pages were retired in 0.14.0 (see below).
 
-![A control family opened](images/user-guide/73-control-family-open.png)
+![Control catalogues on 0.17.1, with counts and the families](images/user-guide/99-coverage-control-catalogues.png)
+
+![One control family opened on 0.17.1](images/user-guide/100-coverage-control-family.png)
 
 **What the app does not do.** It does not certify anything and it does not score a control against a standard. See [limits](#limits).
 
 **Common mistakes.** Reading "covered" as "assessed". Coverage comes from deployed content. Only a person can say a control is met.
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+**Retired pages.** The assessment, CMMC score, plan of action (POA&M) and evidence snapshot pages were retired in 0.14.0 (D-086). The control catalogues, the mapping of use cases to controls and the ATT&CK matrix stay on **Coverage**. Records made earlier are kept; an administrator exports them as JSON with `tools/compliance_export.py` (operator guide, "What changed", 0.14.0). The screenshots of the retired pages are removed from this guide.
+
+Screens: 0.11.0 on Splunk Enterprise 10.4.3, except the two control catalogue images (0.17.1).
 
 ---
 
@@ -425,7 +518,7 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 I created, regenerated and deleted both. The app's `local/data/ui/views` folder was empty afterwards.
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+Screens: 0.11.0 on Splunk Enterprise 10.4.3.
 
 ---
 
@@ -434,33 +527,87 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 **What it answers.** Is the content current, and how do I update it?
 
-**Provider card.** (Titled with the chosen content source.) Configured ref, Allowed refs, Remote sync (available), Last good version, commit and source, Schema version, Last success and last attempt, Selected categories. **Platform card.** Splunk version and capability checks: kvstore, remote content sync, offline import, manage content, run discovery, index/app/datamodel listing, adhoc search and a security content apps line. For a user without the right capability a row shows `unavailable` with the capability name.
+**Provider card.** Titled with the chosen content source. Configured ref, Allowed refs, Remote sync (available), Last good version, commit and source, Schema version, Last success and last attempt, Selected categories. **Platform card.** Splunk version and capability checks: kvstore, remote content sync, offline import, manage content, run discovery, index/app/datamodel listing, adhoc search and a security content apps line. For a user without the right capability a row shows `unavailable` with the capability name.
 
 ![Provider card and platform card](images/user-guide/88-admin-provider-platform.png)
 
-**Catalogue summaries.** Says whether all summaries are current (version 7). **Reindex catalogue summaries** re-derives the searchable summaries and facets from stored records, without any download. Run it after an upgrade that adds filters. The dialog says it takes about 5 seconds per 1,000 use cases and that selections, readiness and deployments are not changed. It needs the `ucm_content_manager` role.
+**Catalogue summaries.** Says whether all summaries are current (version 8 since 0.17.1). **Reindex catalogue summaries** re-derives the searchable summaries and facets from stored records, without any download. The dialog says it takes about 5 seconds per 1,000 use cases and that selections, readiness and deployments are not changed. It needs the `ucm_content_manager` role. After 0.17.1 it is optional (see the [Content Catalogue](#page-catalogue) for the filters).
 
 ![Catalogue summaries and Reindex](images/user-guide/89-admin-catalogue-summaries.png)
 
 ![Reindex confirmation](images/user-guide/92-admin-reindex-confirm.png)
 
-**Remote synchronization.** **Content source** chooses Fenre use cases (MIT) or Splunk ESCU (Apache-2.0); a box shows the source, licence and copyright holder, and the card, categories and history follow the choice. A version pin field (optional) takes a branch or tag, or a commit on one for Fenre, and a release tag such as `v6.11.1` for Splunk ESCU (empty means the latest release). **Check provider for categories** lists the upstream categories with Upstream use cases, Imported locally and Last sync (25 categories here; 2 selected). Tick categories and synchronize. Selecting categories does not re-download records; that is the separate sync option.
+**Remote synchronization.** **Content source** chooses one of three sources. Each option shows its licence in brackets:
 
-![Remote synchronization and offline import](images/user-guide/90-admin-sync-import.png)
+- **Fenre use cases (MIT)**: branch, tag or commit as version pin.
+- **Splunk ESCU (security_content) (Apache-2.0)**: a release tag such as `v6.11.1`; empty means the latest release.
+- **Sigma rules (SigmaHQ) (Detection Rule License 1.1)**: a Sigma release tag such as `r2026-07-01`; empty means the latest release. See [Sigma rules](#sigma-rules).
 
-![Check provider for categories](images/user-guide/91-admin-check-provider.png)
+A box under the drop-down shows the source, licence and copyright holder, and the release note for the source. The card, categories and history follow the choice. A version pin field (optional) takes the form each source needs. **Check provider for categories** lists the upstream categories with Upstream use cases, Imported locally and Last sync. Tick categories and press **Synchronize selected categories**; the job is queued and the background worker starts it within about a minute. Selecting categories does not re-download records by itself.
+
+![Remote synchronization with the Sigma source selected](images/user-guide/96-admin-sigma-source.png)
+
+The drop-down's option text is cut short in a narrow window; the full text is the one above.
 
 **Offline import.** **Import bundle** takes a `ucm-content-bundle` built with `tools/ucm_cli.py build-bundle`. Every record is verified against its git blob hash, validated and normalized like a remote sync. See [the air-gapped task](#task-air-gapped).
 
-**History.** The *Synchronization and import history* table shows each job with Source, Status, Requested by, Version, Commit, Added, Updated, Re-normalized, Unchanged, Withdrawn, Invalid, Errors. In this walkthrough: one manual sync, 401 added, 0 invalid.
+**History.** The *Synchronization and import history* table shows each job with Source, Status, Requested by, Version, Commit, Added, Updated, Re-normalized, Unchanged, Withdrawn, Invalid and Errors.
 
 **Content audit trail** and **Verify audit chain** ([task](#task-verify-the-audit-trail)). **Refused requests** lists governance requests that were refused.
 
-The Platform card also shows a line about Splunk Enterprise Security and ESCU presence. It is a read-only check; the app states that behaviour with Enterprise Security installed is unvalidated.
+The Platform card also shows a line about Splunk Enterprise Security and ESCU presence. It is a read-only check. Enterprise Security 8.8.0 and ESCU 6.11.1 were checked on the search head cluster on 29 Nov 2026 ([cluster section](#search-head-cluster)); on a single instance, behaviour with Enterprise Security installed is unvalidated.
 
 **Common mistakes.** Running a remote sync on a Splunk that cannot reach GitHub. See [troubleshooting](#troubleshooting).
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+Screens: 0.11.0 on Splunk Enterprise 10.4.3, except the Sigma source image (0.17.1).
+
+---
+
+## Sigma rules
+<a id="sigma-rules"></a>
+
+**What Sigma is.** Sigma is an open, vendor-neutral format for detection rules, written as YAML by its authors and published at [SigmaHQ/sigma](https://github.com/SigmaHQ/sigma). A rule names its log source (for example Windows process creation), a detection (the selections and the condition) and metadata: title, id, author, level and references. Sigma does not say how to search for the events in a particular SIEM. SUNavigator adds that step for Splunk.
+
+**What SUNavigator does with a Sigma rule.**
+
+- It reads a release pack that SigmaHQ attaches to a release. The pack is checked against the SHA-256 digest GitHub publishes before it is read. SigmaHQ advises alerting only from release packs, so the `master` branch is not offered.
+- It translates the rule's detection to an SPL search in the app, for the log source's profile. The translation is deterministic: the same rule and release give the same search.
+- It keeps the rule's author, id, licence and a link to the rule in the record, and appends an `eval` to each translated search, so every alert row carries the rule's title, id, author, licence (`DRL 1.1`) and link.
+- It does not run the rule, and it does not change the saved-search description for Sigma.
+
+**Packs.** The pack is set in `local/ucm.conf` under `[provider:sigma]`, key `pack`. The default is `core`. An administrator who wants another pack changes the key and reloads the configuration (see [settings](#settings)).
+
+| Pack | Contents (as SUNavigator names them) |
+|---|---|
+| `core` (default) | Rules with status testing or stable and level high or critical |
+| `core+` | Core, plus level medium |
+| `core++` | Core+, plus status experimental |
+| `all` | All rules of the release |
+| `emerging_threats` | The emerging threats add-on |
+
+**Which rules are translated.** The translator works from the public Sigma specification. What it cannot translate faithfully it refuses rather than guesses. The rule is still listed, with a reason and the flag `untranslated`, and it has no search:
+
+- time windows (`timeframe`), aggregations and other pipe expressions (`aggregation`);
+- correlation rules and other rule types the translator does not handle (`unsupported_rule_type`);
+- the `expand` modifier and other unknown modifiers (`unknown_modifier`), and `wide` without `base64` (`unsupported_modifier`);
+- a regular expression that does not compile, a bad CIDR, conflicting modifiers, and a field name or value that cannot be written safely;
+- a translated search that would be longer than 60,000 characters, or a rule that expands past 4,000 conditions (`too_long`, `too_large`).
+
+A rule whose log source has no profile is not refused. It is listed with the status `no_profile` and the message "No data profile for the log source ... yet; the rule is listed without a search".
+
+**Log-source profiles.** A profile says where a log source lives in Splunk: the sourcetype, an event filter and the field names of the stock add-on. There are 27 profiles in 0.17.1: Sysmon (process creation, image load, network connection, process access, pipe, remote thread, file events, registry, DNS, driver load and more), Windows Security (including event 4688), PowerShell (4103 and 4104), Windows System, Application, Sysmon and Defender, Task Scheduler, AWS CloudTrail and Okta. The stock add-ons are Splunk Add-on for Sysmon, Splunk Add-on for Microsoft Windows (XML rendering), Splunk Add-on for Amazon Web Services and Splunk Add-on for Okta Identity Cloud. The profiles are defaults, not a statement about your environment: the operator's source mappings and the field profile show the difference. If a rule matches several profiles, the first is the primary search and the others become variants when their fields are present.
+
+**Which rules have no profile (measured).** In the regression run recorded in [DECISIONS.md, D-088](DECISIONS.md) (Sigma's own test cases, Sigma `master` at `ddf1d4f`, run outside the repository), 450 cases for 447 rules gave 442 passes, 0 failures, 0 errors and **8 skipped because the log source has no profile**. The log sources named there are AppX deployment, BITS client, Windows Firewall, WMI activity and Mimikatz-named logs. The rules are still listed in the app, without a search.
+
+**Attribution.** Every translated search, and each variant, ends with `| eval sigma_rule=..., sigma_rule_id=..., sigma_author=..., sigma_license="DRL 1.1", sigma_link=...`, with the strings escaped. An author longer than 1,000 characters makes the rule untranslated rather than unattributed. The import notices name the licence. Whether this satisfies the Detection Rule License 1.1 is open question 8 for counsel ([LEGAL_COMPLIANCE_ANALYSIS.md](LEGAL_COMPLIANCE_ANALYSIS.md), section 6). This guide does not give legal advice.
+
+**Flags.** A Sigma rule can carry `experimental_upstream` (status experimental), `deprecated_upstream` (status deprecated or unsupported), `unbounded_index` (the search reads all indexes) and `untranslated`.
+
+**Sigma and ESCU.** Sigma and ESCU are separate providers with separate keys (`sigma:UC-<rule id>`). Identical SPL from the two providers still links as a twin.
+
+**Sigma and the Splunk add-ons.** On the Windows add-ons, every channel is indexed under the sourcetype `XmlWinEventLog` with the channel in `source`. The Sigma Windows profiles select by that `source`, as ESCU's macros do. Version 0.16.0 selected a per-channel sourcetype, which the stock add-ons do not create; 0.16.1 fixed that (D-089).
+
+**Verification.** Unit tests use hand-written rules (`tests/unit/test_sigma_translate.py`, `test_sigma_package.py`, `test_sigma_release.py`). The live suite has `LiveRemoteSigmaTest`. The source drop-down for Sigma was taken on 0.17.1 on the standalone lab (screenshot above). A Sigma sync from GitHub has not been measured on a search head cluster.
 
 ---
 
@@ -473,35 +620,63 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 4. Open a result and read **Requirements and readiness**. The unmet requirement hints say what to install or map.
 5. For a shortlist, open **Home** and read *Recommended next*.
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
-
 ## Task: understand why a use case is not ready
 <a id="task-understand-why-a-use-case-is-not-ready"></a>
 
 1. Open the use case and read the Requirements and readiness section.
-2. Open the **Not Met** group. Each row names the requirement, level (required, recommended, informational), source (provider structured or derived SPL), confidence and evidence. Example: "No installed app matches this add-on by name, label or Splunkbase id." with the hint "Install this add-on from Splunkbase, or map the requirement to the add-on you use."
-3. Open **Not Verified**. These cost nothing in the score; click **Parse and sample fields** to check fields.
-4. If you use a different add-on, add a **local mapping** in the Inventory and **Re-assess now**.
+2. Open the **Not Met** group. Each row names the requirement, level (required, recommended, informational), source (provider structured or derived SPL), confidence and evidence. Example: "No installed app matches this add-on by name, label or Splunk id." with the hint "Install this add-on from Splunkbase, or map the requirement to the add-on you use."
+3. Open **Partially ready** requirements. A data model that is installed but empty is one of them, shown with the **populated: no** chip. Check that the sources feeding that model send data and that their add-ons tag events for it.
+4. Open **Not Verified**. These cost nothing in the score; click **Parse and sample fields** to check fields.
+5. If a requirement is a macro the instance lacks, use [Add macro](#task-add-a-missing-macro), or create it in Splunk.
+6. If you use a different add-on, add a **local mapping** in the Inventory and **Re-assess now**.
 
 ![Requirements and readiness with grouped requirement results](images/user-guide/10-usecase-requirements.png)
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+## Task: add a missing macro
+<a id="task-add-a-missing-macro"></a>
+
+Needs `ucm_admin`, and `[macros] create_enabled` must be true (the default).
+
+1. Open the use case. Under **Missing macros**, click **Add macro** beside the macro.
+2. Fill in the definition: the SPL the macro stands for, for example `index=wineventlog sourcetype=XmlWinEventLog`. If the provider gave a reference definition, it is filled in; replace any index or sourcetype with the ones your data uses. Fill in argument names if the macro has arguments.
+3. Choose the sharing: **All apps** (readiness reads the macro as met) or **SUNavigator only** (readiness reads it as partial, because a scheduled search in another app cannot read it).
+4. Click **Preview macro**. Read the stanza, the target app, the owner, the permissions, any existing macro with the same name (which refuses the request) and the SPL checks.
+5. Tick the review box, then click **Create macro**. Nothing is written before this step.
+6. Run discovery again so readiness sees the macro.
+
+To remove a macro that SUNavigator created: **Remove macro**, then **Confirm removal**. It is refused when the definition or the arguments have changed since creation. A macro that another app defines is never touched.
+
+![The Add macro preview on the use case page, with nothing created](images/user-guide/97-usecase-add-macro-preview.png)
+
+Screen: 0.17.1, preview only (screenshot 97).
+
+## Task: run a Sigma sync
+<a id="task-run-a-sigma-sync"></a>
+
+Needs `ucm_content_manager`. The sync reaches `api.github.com`, `github.com` and `release-assets.githubusercontent.com` from the Splunk instance that runs the background worker. Without that access use [the offline import](#task-air-gapped).
+
+1. Open **Administration**. Under **Remote synchronization**, choose **Sigma rules (SigmaHQ)** in **Content source**. The box shows the Detection Rule License 1.1 and the release note.
+2. Optionally enter a version pin: a Sigma release tag such as `r2026-07-01`. Leave it empty for the latest release. Any other value is refused: *ref must be a Sigma release tag such as r2026-07-01*.
+3. Click **Check provider for categories**. The page lists the categories of the release pack with their upstream counts and what is already imported. The pack is the one set in `[provider:sigma] pack` (default `core`).
+4. Tick the categories to import and click **Synchronize selected categories**. The job is queued and appears in the history.
+5. When the job succeeds, read the counts: Added, Updated, Unchanged and Invalid. A rule that cannot be translated is not invalid; it is added with the `untranslated` flag or as `no_profile`.
+6. Open a Sigma use case and read its SPL and **Other provider fields**.
+
+Changing the pack later: set `pack` under `[provider:sigma]` in `local/ucm.conf` and reload, then run the sync again. Rules that are no longer in the pack are withdrawn by a sync that covers their category.
 
 ## Task: deploy as a team of one
 <a id="task-deploy-as-a-team-of-one"></a>
 
-By default a second person must approve (`require_approval = true`, `allow_self_approval = false`). With one person you have three choices; I verified the refusal and not the changed settings.
+By default a second person must approve (`require_approval = true`, `allow_self_approval = false`). With one person you have three choices; the refusal was verified on 0.11.0 and the changed settings were not.
 
-- Use two accounts with the `ucm_deployment_operator` role (what I did).
+- Use two accounts with the `ucm_deployment_operator` role (what the walkthrough did).
 - Set `allow_self_approval = true` in `local/ucm.conf`. *Not verified on this Splunk.*
 - Set `require_approval = false`. *Not verified on this Splunk.*
-
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 ## Task: deploy as two people
 <a id="task-deploy-as-two-people"></a>
 
-Roles: operator A (`sunguide_operator`) and operator B (`sunguide_operator2`), both `ucm_deployment_operator`. The scheduler owner (`sunguide_scheduler`, role `ucm_scheduler`) is configured in `local/ucm.conf` as `[deployment] scheduled_owner`. See [the access gap task](#task-handle-a-blocked-enable) for why the scheduler account matters.
+Roles: operator A (`sunguide_operator`) and operator B (`sunguide_operator2`), both `ucm_deployment_operator`. The scheduled owner (`sunguide_scheduler`, role `ucm_scheduler`) is configured in `local/ucm.conf` as `[deployment] scheduled_owner`. See [the access gap task](#task-handle-a-blocked-enable) for why the scheduler account matters.
 
 1. **A:** open the use case, click **Plan deployment**, and click **Select**.
 
@@ -553,16 +728,18 @@ Roles: operator A (`sunguide_operator`) and operator B (`sunguide_operator2`), b
 
     ![Run status in the app](images/user-guide/44-deploy-run-status.png)
 
-Alert actions: email and webhook were not exercised because this Splunk has no SMTP server or webhook target. *Not verified on this Splunk.* The default alert mode was used.
+Alert actions: email and webhook were not exercised because the walkthrough Splunk had no SMTP server or webhook target. *Not verified on this Splunk.* The default alert mode was used.
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+Screens: 0.11.0 on Splunk Enterprise 10.4.3.
+
+---
 
 ## Task: handle a blocked enable
 <a id="task-handle-a-blocked-enable"></a>
 
-Two things can stop an enable: readiness `blocked` (setting `block_enable_states`, default `blocked`) and an *access gap*, where the scheduler account cannot read an index the search uses. The use case page says on every use case: "Enabling is blocked while readiness is blocked (an override is audited)." It appears even on a Partially ready use case where nothing is blocked.
+Two things can stop an enable: readiness `blocked` (setting `block_enable_states`, default `blocked`) and an *access gap*, where the scheduler account cannot read an index the search uses. The use case page says on every use case: "Enabling is blocked while readiness is blocked (an override is audited)." It appears even on a Partially ready use case where nothing is blocked; this is a known wording defect (#38).
 
-I produced an access gap on purpose: I gave `sunguide_scheduler` an extra role that disallows the index `os`, then restored it. I did not reproduce a *blocked readiness* gate because no use case was blocked here. *Not verified on this Splunk:* the blocked-readiness gate itself.
+In the walkthrough I produced an access gap on purpose: I gave `sunguide_scheduler` an extra role that disallows the index `os`, then restored it. I did not reproduce a *blocked readiness* gate because no use case was blocked there. *Not verified on this Splunk:* the blocked-readiness gate itself.
 
 1. When submitting, the app warns: "The scheduler account cannot see this search's data. `sunguide_scheduler` cannot search `os` (os: disallowed by 'os'; roles: ...). Grant the index to the role or the search will run blind. You can submit it, but the approver will be told, and enabling will need an override reason. Consider fixing the account's index access first." Choose **Submit anyway** or fix the role.
 
@@ -590,7 +767,7 @@ I produced an access gap on purpose: I gave `sunguide_scheduler` an extra role t
 
 The better fix is to grant the index to the scheduler role. A role limited to `os` that the app does not know about still returns "success" with no events.
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+**If the scheduled owner signs in through LDAP or SAML (0.17.0, D-094).** The owner then has no role of its own: its roles come from a group mapping (Splunk's role map or the directory group). The index-access finding says so, and the fix is in the mapping, not in the role. Checked on 30 Nov 2026 on a standalone 10.6.2.5 lab with OpenLDAP 2.6.10 and Keycloak 26.1.0 as the identity provider; the runbook, the checks and what is not verified (search head clusters, signed requests, HTTPS, other identity providers) are in [AUTH_VERIFICATION.md](AUTH_VERIFICATION.md). The reader was not run against a live SAML owner.
 
 ## Task: tune a noisy search
 <a id="task-tune-a-noisy-search"></a>
@@ -605,8 +782,6 @@ Without a note the app says: "an outcome needs a note saying why (at least 5 cha
 
 ![Saving an outcome without a note is refused](images/user-guide/95-error-outcome-needs-note.png)
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
-
 ## Task: prove a search works with a control test
 <a id="task-control-test"></a>
 
@@ -615,8 +790,6 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 3. Read the result card: it lists each expectation that did not hold.
 
 ![Control test result](images/user-guide/47-control-test-result.png)
-
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 ## Task: see what MITRE techniques I cover
 <a id="task-see-mitre-coverage"></a>
@@ -629,15 +802,6 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 ![MITRE matrix](images/user-guide/69-coverage-mitre-matrix.png)
 
 ![Coverage gaps](images/user-guide/70-coverage-gaps.png)
-
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
-
-## Assessments, plan items and snapshots (retired)
-
-Version 0.14.0 retires the assessment, CMMC score, plan of action (POA&M) and evidence-snapshot pages (D-086). The
-control catalogues, the mapping of use cases to controls and the ATT&CK matrix stay on **Coverage**. Records made
-earlier are kept. An administrator exports them as JSON with `tools/compliance_export.py` (operator guide, "What
-changed", 0.14.0); the screenshots of the retired pages were taken on 0.11.0 and are not shown here.
 
 ## Task: give a colleague read-only access
 <a id="task-give-read-only-access"></a>
@@ -652,77 +816,99 @@ changed", 0.14.0); the screenshots of the retired pages were taken on 0.11.0 and
 
 Note that `ucm_viewer` inherits the Splunk `user` role, so it can run searches in Splunk itself.
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
-
 ## Task: verify the audit trail
 <a id="task-verify-the-audit-trail"></a>
 
 1. **Administration** as a content manager or admin. Scroll to *Content audit trail*.
-2. Click **Verify audit chain**. The message in this run was "The audit chain is intact. 76 of 76 rows are chained. Head ... Record it outside Splunk to also detect removal of the newest rows." Each row carries a hash of itself and of the row before it, so editing a row or removing one from the middle is detected. Removing the newest rows is not detected unless you recorded the head hash.
+2. Click **Verify audit chain**. The message in the walkthrough was "The audit chain is intact. 76 of 76 rows are chained. Head ... Record it outside Splunk to also detect removal of the newest rows." Each row carries a hash of itself and of the row before it, so editing a row or removing one from the middle is detected. Removing the newest rows is not detected unless you recorded the head hash.
 3. *Refused requests* lists governance requests that were refused, with user, route, object, code and message. Repeats are written once per window (`[audit] refusal_window_seconds = 300`) and each user has an hourly limit.
 
 ![Audit trail, chain verification and refused requests](images/user-guide/93-admin-audit-chain-verified.png)
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
-
 ## Task: move a catalogue into an air-gapped Splunk
 <a id="task-air-gapped"></a>
 
-On a connected machine run `python3 tools/ucm_cli.py build-bundle ...` to produce a `ucm-content-bundle` file. On the air-gapped Splunk, **Administration > Import bundle**, choose the file. Maximum size is `[import] max_bundle_mb` (default 50). *Not verified on this Splunk:* a successful import of a real bundle. I verified only the refusals: a 51 MB body returned `bundle exceeds size limit` and a non-JSON body returned `bundle is not valid UTF-8 JSON`.
-
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+On a connected machine run `python3 tools/ucm_cli.py build-bundle ...` to produce a `ucm-content-bundle` file. On the air-gapped Splunk, **Administration > Import bundle**, choose the file. Maximum size is `[import] max_bundle_mb` (default 50). *Not verified on this Splunk:* a successful import of a real bundle. The walkthrough verified only the refusals: a 51 MB body returned `bundle exceeds size limit` and a non-JSON body returned `bundle is not valid UTF-8 JSON`.
 
 ---
 
 ## Roles and permissions
 <a id="roles-and-permissions"></a>
 
-I signed in as one user per role, read each page, and called seven API routes from each session. The routes test a capability without changing data: they return 403 when the capability is missing and 400 (missing id or body) when it is present. This table is what the app did on this Splunk.
+The 0.11.0 walkthrough signed in as one user per role, read each page, and called seven API routes from each session. The routes test a capability without changing data: they return 403 when the capability is missing and 400 (missing id or body) when it is present. The table is the 0.11.0 result, with the macro rule added in 0.17.0.
 
 | Ability | viewer | analyst | content manager | operator | scheduler | admin |
-|---|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|
 | See every page and the catalogue | yes | yes | yes | yes | yes | yes |
 | Bookmark, select, defer | yes | yes | yes | yes | yes | yes |
 | Run discovery, validate SPL, preview, start a draft | no | yes | yes | yes | no | yes |
 | Fetch the provider manifest, sync, import, reindex | no | no | yes | no | no | yes |
 | Enable, approve, deploy (`ucm_deploy`) | no | no | no | yes | no | yes |
 | Verify the audit chain | no | no | yes | no | no | yes |
+| Add or remove a macro (0.17.0) | no | no | no | no | no | yes |
 
-Notes from the run:
+Notes from the walkthrough:
 
 - The menu is identical for all roles: Home, Overview, Content Catalogue, Data Inventory, Readiness, Backlog, Deployments, Coverage, Dashboards, Administration. A viewer sees no limited menu.
-- Buttons are also shown to roles that cannot use them. A viewer sees **Run discovery**, **Save local mapping**, **Import bundle**, **Reindex catalogue summaries** and **Check provider for categories**. I clicked **Check provider for categories** as a viewer: the API answered 403 `missing capability ucm_manage_content` and the page said "The provider could not be reached." I did not click the other buttons as a viewer; the API refused the equivalent calls with 403.
-- Refusal message format: `missing capability ucm_manage_content`; for drafts `missing capability ucm_deploy or ucm_run_discovery`; for the audit chain `missing capability ucm_admin`, although a content manager is allowed to verify it.
+- Buttons are also shown to roles that cannot use them. A viewer sees **Run discovery**, **Save local mapping**, **Import bundle**, **Reindex catalogue summaries** and **Check provider for categories**. Clicking **Check provider for categories** as a viewer gave an API answer of 403 `missing capability ucm_manage_content`, and the page said "The provider could not be reached." (#34). The other buttons were not clicked as a viewer; the API refused the equivalent calls with 403.
+- Refusal message format: `missing capability ucm_manage_content`; for drafts `missing capability ucm_deploy or ucm_run_discovery`; for the audit chain `missing capability ucm_admin`, although a content manager is allowed to verify it (#35).
 - The analyst can start a draft but cannot enable, approve or deploy.
 - `ucm_scheduler` has only Splunk search and schedule capabilities and no app capabilities.
-- The Dashboards page offered **Preview** and **Create or regenerate** to every role. Creating needs the deployment capability. I created dashboards as an operator only; the refusal for other roles is *Not verified on this Splunk*.
+- The Dashboards page offered **Preview** and **Create or regenerate** to every role. Creating needs the deployment capability. Creating dashboards was done as an operator only; the refusal for other roles is *Not verified on this Splunk*.
+- The macro routes (preview, create, remove) require `ucm_admin` or `admin`. The system session reads every user's macros for the conflict check; the caller's own session makes the Splunk write.
 
 ![A viewer clicks Check provider: the page says the provider could not be reached](images/user-guide/94-viewer-refused-check-provider.png)
-
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 ---
 
 ## Settings an administrator may change
 <a id="settings"></a>
 
-Settings live in `local/ucm.conf` in the app (never edit `default`). The full list is in `README/ucm.conf.spec`. Only what I tried is described as verified.
+Settings live in `local/ucm.conf` in the app (never edit `default`). The full list is in `README/ucm.conf.spec`. After changing `local/ucm.conf`, reload with `POST /services/configs/conf-ucm/_reload` or restart Splunk.
 
 | Setting | Default | What it does | Seen |
 |---|---|---|---|
-| `[deployment] scheduled_owner` | empty | The account that owns deployed saved searches. Without it Overview says "No scheduled owner is configured" | Set to `sunguide_scheduler`. After editing the file by hand the app kept the old answer until `POST /services/configs/conf-ucm/_reload`; no restart was needed |
+| `[deployment] scheduled_owner` | empty | The account that owns deployed saved searches. Without it Overview says "No scheduled owner is configured" | Set to `sunguide_scheduler`. After editing the file by hand the app kept the old answer until the `_reload` endpoint; no restart was needed (0.11.0) |
 | `[deployment] allow_self_approval` | false | Lets the submitter approve | Default behaviour seen (refused). Changing it: not verified |
 | `[deployment] override_second_person` | true | An override needs a second person | Default behaviour seen |
 | `[deployment] override_days` | 14 | Override lifetime | Dialog says 14 days |
 | `[deployment] block_enable_states` | blocked | Readiness states that block enabling | Not changed; not verified |
-| `[audit] refusals`, `refusal_window_seconds` | true, 300 | Writes refused requests to the audit trail | Seen in the Refused requests table |
+| `[discovery] populated_check` | true | Checks whether installed data models have events. `false` makes every model `unverified` | `LivePopulatedTest` covers yes, no and unverified on 10.6.2.5 (30 Nov 2026). Its switched-off case writes a local setting and runs only with `UCM_LIVE_CONF_WRITE=1` |
+| `[discovery] populated_max_models`, `populated_timeout_seconds` | 30, 30 | Cap and time limit of the populated check | Defaults |
+| `[macros] create_enabled` | true | Lets a `ucm_admin` add a missing macro from SUNavigator. `false` disables the buttons and the route | Refusal tested in unit tests (`tests/unit/test_macros.py`); not in the live suite |
+| `[provider:sigma] pack` | core | The Sigma release pack to read: `core`, `core+`, `core++`, `all` or `emerging_threats` | Default; other packs not measured on the lab |
+| `[provider:sigma] remote_sync_enabled` | true | Allows a Sigma sync from the Administration page | Default |
+| `[audit] refusals`, `refusal_window_seconds` | true, 300 | Writes refused requests to the audit trail | Seen in the Refused requests table (0.11.0) |
 | `[interactive_search] enabled` | true | Offers **Run search** on use case pages | Seen enabled; disabling not verified |
 | `[import] max_bundle_mb` | 50 | Largest offline bundle | The limit message quoted the 52428800 bytes |
-| `[controltest] index` | `ucm_controltest` | Index for control test fixtures | Seen |
+| `[controltest] index` | `ucm_controltest` | Index for control test fixtures | Seen (0.11.0) |
 
-After changing `local/ucm.conf`, reload with the `_reload` endpoint above or restart Splunk.
+---
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+## Search head cluster
+<a id="search-head-cluster"></a>
+
+This section records what was validated on a search head cluster and when. It does not describe a cluster you have now.
+
+**What was validated (29 Nov 2026, SUNavigator 0.16.1, Splunk Enterprise 10.6.2.5).** The lab had three search head cluster members with a deployer, a three-peer indexer cluster (replication factor 3, search factor 2), Enterprise Security 8.8.0, ESCU 6.11.1 and the Windows, Sysmon, AWS and Okta add-ons. That lab ran on AWS and has been decommissioned. The validation found and fixed five defects (D-089):
+
+- discovery lists indexes that exist only on the peers;
+- deployment health ignores the captain's delegation lines;
+- Sigma Windows searches use the add-on's sourcetype and source;
+- the Sigma source panel shows its own description;
+- a control test message names a missing test index on the search heads.
+
+Also checked: KV data written through one member read back identically on the others; a sync queued through one member ran once, on the captain; after `splunk transfer shcluster-captain` the new captain ran the worker and no job ran twice; a rolling restart completed and the app came back on every member; a scheduled run ran on one member as `ucm_scheduler` with status `success`; the Content source drop-down on a non-captain member; and the Enterprise Security 8.8 content-management link for ESCU use cases.
+
+**Install.** The package goes on the deployer under `etc/shcluster/apps/sunavigator` (no `local/` folder) and is pushed with `splunk apply shcluster-bundle`. A push that adds a `conf_replication_include` for `ucm.conf` does not activate it until a restart, and the operator guide says to restart after the first install (§3.7). After a restart the KV Store took about eight minutes to report `ready`; the app showed it as unavailable and recovered without action.
+
+**Not validated on a cluster:**
+
+- Add macro. Macro replication and the ACL on the other members were not checked (D-092).
+- The SPL guard. It was not run on a cluster in 0.17.0 (D-091).
+- 0.17.1 array-field filters. The element measurements were made on a standalone instance (D-095).
+- The populated check and the empty-model finding (D-093).
+- LDAP and SAML sign-in. Role mapping and the authentication settings were set on one standalone instance; whether an IdP certificate replicates to the other members was not tested (D-094).
 
 ---
 
@@ -732,46 +918,56 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 | Symptom | Cause | Fix | Exact message |
 |---|---|---|---|
 | Overview says no scheduled owner after you set it | The app cached the old config | `POST /services/configs/conf-ucm/_reload` or restart | "No scheduled owner is configured" |
-| A viewer clicks **Check provider for categories** and sees a provider error | The request was refused for lack of permission; the page reports it as a provider problem | Use a content manager account | Page: "The provider could not be reached." API: `missing capability ucm_manage_content` |
-| Sync with a bad ref | The ref is not in `allowed_refs` | Use an allowed ref (default `main`) or add it to `allowed_refs` | `ref is not in allowed_refs` (details list `allowed_refs`) |
+| A viewer clicks **Check provider for categories** and sees a provider error | The request was refused for lack of permission; the page reports it as a provider problem (#34) | Use a content manager account | Page: "The provider could not be reached." API: `missing capability ucm_manage_content` |
+| Sync with a bad ref | The ref is not in `allowed_refs` (Fenre, ESCU) | Use an allowed ref or add it to `allowed_refs` | `ref is not in allowed_refs` |
+| Sigma sync with a bad pin | The pin is not a Sigma release tag | Use a tag such as `r2026-07-01`, or leave it empty | "ref must be a Sigma release tag such as r2026-07-01" |
+| Sigma sync with an unknown pack | `[provider:sigma] pack` is not one of the five packs | Correct the key and reload | "unknown Sigma pack" |
+| Sync cannot reach GitHub | No outbound access to the three GitHub hosts from the worker | Allow the hosts, or use the offline bundle | "The provider could not be reached." Previously imported content remains available |
+| A Sigma rule shows `untranslated` | A refused construct (timeframe, aggregation, correlation, `expand`, bad regex, and others) | Read the translation reason on the use case page; do not expect a search | The reason code, for example `timeframe` |
+| A Sigma rule has no search | Its log source has no profile | Use a rule for a supported log source, or write the search yourself | "No data profile for the log source ... yet; the rule is listed without a search." |
 | Sync with a ref containing odd characters | Refs may use letters, digits and `. _ / -` only | Correct the ref | `invalid ref` |
 | Import is too large | Larger than `max_bundle_mb` | Raise the limit or split the bundle | `bundle exceeds size limit` (limit_bytes 52428800) |
 | Import is not a bundle | The file is not valid UTF-8 JSON | Build it with `build-bundle` | `bundle is not valid UTF-8 JSON` |
+| Parse refused by the guard | The expanded search would write, send or run an unlisted command, or macros cannot be expanded | Remove the command, or check the macro that hides it | "not sent to Splunk's parser: ..." with the commands listed. Nothing was sent |
+| Add macro refused: switched off | `[macros] create_enabled = false` | Create the macro in Splunk, or enable creation | "creating macros is switched off ([macros] create_enabled in ucm.conf)" |
+| Add macro refused: conflict | A macro of that name exists in another app | Use the existing macro. SUNavigator never overwrites a macro | "Existing: <name> in <app>" in the preview |
 | Save outcome refused | Note shorter than 5 characters | Write a reason | "an outcome needs a note saying why (at least 5 characters)" |
 | Approve refused | You submitted it | Ask another operator | "Needs the ucm_deploy capability and a person other than the one who submitted it (self-approval is off)." |
 | Enable refused because the scheduler cannot read the index | Access gap | Grant the index to the scheduler role, or enter an override | "The scheduler account cannot see this search's data" |
 | Deployed search runs but never fires | Scheduler account has no access, or the data is missing | Check Overview's scheduler card and the Inventory | Run status shows no events |
+| Requirement shows *populated: no* | The model is installed and has no events in the last 24 hours | Check the feeding sources and the add-ons' tags | "Data model definition is installed but holds no events" |
+| Requirement shows *populated: unverified* | The check did not run or did not finish | Run discovery again; check `[discovery]` limits | "populated: unverified" with its reason |
+| Catalogue says *Reindex needed* after an upgrade | Summaries from before version 8 | Let the first worker run finish; if the box stays, run **Reindex catalogue summaries** | "Reindex needed to enable the wave, data maturity, analytic story and data source filters" |
 | Synthetic Windows events not found by use cases | Splunk renamed the sourcetype `WinEventLog:Security` to `WinEventLog` | Use another source name for test data | - |
-| KV Store not ready | The app cannot read its collections | Check `splunk show kvstore-status` as an admin. *Not verified on this Splunk:* I did not break the KV Store, so I could not check the exact message | - |
+| KV Store not ready | The app cannot read its collections; after a restart it can take minutes | Check `splunk show kvstore-status` as an admin. *Not verified on this Splunk:* the exact message of an outage | "KV Store is initializing" (HTTP 503) for a short time after a restart |
 | Platform card shows kvstore as unknown | The caller cannot read `kvstore/status` | Check as an admin | "kvstore/status not readable by caller" (seen as content manager and viewer) |
 | Search with a side-effect command | Use case SPL has `outputlookup`, `collect`, `delete` etc. | The preview and the run panel refuse | *Not verified on this Splunk*: no shipped use case in the imported categories triggers it |
-
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 ---
 
 ## Limits
 <a id="limits"></a>
 
-Known small defects found while writing this guide are filed as issues: a refused **Check provider for categories** is reported as "could not be reached" (#34), the audit-chain refusal names only `ucm_admin` (#35), buttons are shown to roles that cannot use them (#36), the Platform card shows kvstore as unknown to some roles (#37), the enable note is shown on every use case (#38), deleting a local mapping has no confirmation (#39), and control-test fixtures can be imported only through the REST API (#40). Two more, **Run search** staying disabled after a zero-row result (#43) and the POA&M banner saying "meets threshold" while the system security plan is missing (#45), are fixed in 0.11.1. The full feature list is in [FEATURE_STATUS.md](FEATURE_STATUS.md) and the roadmap in [ROADMAP.md](ROADMAP.md).
+Known small defects are filed as issues. The status of each is in [ISSUES_PENDING.md](ISSUES_PENDING.md): a refused **Check provider for categories** reported as "could not be reached" (#34), the audit-chain refusal naming only `ucm_admin` (#35), buttons shown to roles that cannot use them (#36), the Platform card showing kvstore as unknown to some roles (#37), the enable note shown on every use case (#38), deleting a local mapping without confirmation (#39), and control-test fixtures importable only through the REST API (#40). #43 and #45 were fixed in 0.11.1. The full feature list is in [FEATURE_STATUS.md](FEATURE_STATUS.md) and the roadmap in [ROADMAP.md](ROADMAP.md).
 
-- No Enterprise Security output mode. The Platform card says behaviour with ES installed is unvalidated (no ES lab).
-- Not validated on Splunk Cloud or on a search head cluster. This guide covers a single Splunk Enterprise instance.
-- Add macro (0.17.0) and LDAP or SAML sign-in were checked on a standalone 10.6.2.5 lab only ([AUTH_VERIFICATION.md](AUTH_VERIFICATION.md) for sign-in). Not checked on a search head cluster.
+- No Enterprise Security output mode. The Platform card says behaviour with ES installed is unvalidated. ES 8.8.0 was checked on the decommissioned cluster only (29 Nov 2026).
+- Not validated on Splunk Cloud. Not validated on a search head cluster for 0.17.x (see [the cluster section](#search-head-cluster)).
+- Splunk 10.2.9 and other Splunk versions were not measured for the 0.17.1 array-field filters.
 - Not a CMMC status tool and not a certification tool. The assessment, CMMC score, POA&M and snapshot features were retired in 0.14.0.
 - Searches are advice, not proof. Readiness says what could be checked. A deployed search can run and return nothing.
 - Inventory is not per user: discovery runs under the app's system session.
-- Email and webhook alert actions, SP 800-171 Rev. 3 objective results, a Blocked use case, side-effect refusals, a real bundle import and a KV Store outage were not verified.
-- Remote sync was run once, for categories 1 and 9. Other categories were not imported.
-
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+- Sigma translation is a translation, not a review. Translated searches depend on the stock add-on field names of the profile; the regression run in D-088 skipped 8 cases for lack of a profile. Whether the attribution satisfies the Detection Rule License is open for counsel.
+- A field-presence check, and the tagging and acceleration checks for data models, are not built (issue #31). Readiness reads only whether a model is installed and populated.
+- Add macro is limited to a missing macro that a use case requires; it creates a macro only in SUNavigator's own app. It was not run on a search head cluster.
+- Email and webhook alert actions, SP 800-171 Rev. 3 objective results, a Blocked use case, a real bundle import and a KV Store outage were not verified.
+- The walkthrough ran once, for categories 1 and 9. Other categories were not imported for the walkthrough.
 
 ---
 
-## Appendix: demo walkthrough
+## Appendix: sample data generator and demo walkthrough
 <a id="appendix-demo-walkthrough"></a>
 
-This reproduces the screenshots. Use a test Splunk, not a production one.
+**Written for 0.11.0 and not re-run on 0.17.1.** The steps reproduce the 0.11.0 screenshots on a test Splunk, not a production one. The generator and the users are unchanged; the screens may differ in 0.17.1.
 
 1. Install the app and load content (categories 1 and 9).
 2. Create indexes `os`, `sun_demo` and `ucm_controltest`.
@@ -788,4 +984,4 @@ Cleanup on the test Splunk, when you are done:
 - Delete the indexes `sun_demo` and `ucm_controltest`, and the index `os` if you created it only for this walkthrough. Deleting an index deletes its data.
 - Remove the line `scheduled_owner` from `local/ucm.conf` and reload.
 
-Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
+Screens and steps: 0.11.0 on Splunk Enterprise 10.4.3.
