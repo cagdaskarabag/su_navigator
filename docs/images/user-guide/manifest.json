@@ -490,76 +490,6 @@
   "guide_section": "page-coverage"
  },
  {
-  "file": "72-control-catalogues.png",
-  "view": "/en-US/app/sunavigator/ucm_coverage",
-  "role": "sunguide_assessor",
-  "shows": "Control catalogues with mapped and unmapped controls.",
-  "guide_section": "page-coverage"
- },
- {
-  "file": "73-control-family-open.png",
-  "view": "/en-US/app/sunavigator/ucm_coverage",
-  "role": "sunguide_assessor",
-  "shows": "A control family opened with its controls.",
-  "guide_section": "page-coverage"
- },
- {
-  "file": "74-assessment-form.png",
-  "view": "/en-US/app/sunavigator/ucm_coverage",
-  "role": "sunguide_assessor",
-  "shows": "The assessment form for one control.",
-  "guide_section": "task-record-an-assessment-and-poam-item"
- },
- {
-  "file": "75-assessment-form-filled.png",
-  "view": "/en-US/app/sunavigator/ucm_coverage",
-  "role": "sunguide_assessor",
-  "shows": "The assessment form filled in.",
-  "guide_section": "task-record-an-assessment-and-poam-item"
- },
- {
-  "file": "76-cmmc-score-after-assessing.png",
-  "view": "/en-US/app/sunavigator/ucm_coverage",
-  "role": "sunguide_assessor",
-  "shows": "CMMC Level 2 score after three assessments.",
-  "guide_section": "task-record-an-assessment-and-poam-item"
- },
- {
-  "file": "77-poam-form-filled.png",
-  "view": "/en-US/app/sunavigator/ucm_coverage",
-  "role": "sunguide_assessor",
-  "shows": "The plan item form filled in.",
-  "guide_section": "task-record-an-assessment-and-poam-item"
- },
- {
-  "file": "78-poam-item-eligibility.png",
-  "view": "/en-US/app/sunavigator/ucm_coverage",
-  "role": "sunguide_assessor",
-  "shows": "A plan item with the eligibility note.",
-  "guide_section": "task-record-an-assessment-and-poam-item"
- },
- {
-  "file": "79-snapshot-dialog.png",
-  "view": "/en-US/app/sunavigator/ucm_coverage",
-  "role": "sunguide_assessor",
-  "shows": "Take a snapshot dialog.",
-  "guide_section": "task-take-an-evidence-snapshot"
- },
- {
-  "file": "80-snapshot-list.png",
-  "view": "/en-US/app/sunavigator/ucm_coverage",
-  "role": "sunguide_assessor",
-  "shows": "The list of evidence snapshots.",
-  "guide_section": "task-take-an-evidence-snapshot"
- },
- {
-  "file": "81-snapshot-integrity-check.png",
-  "view": "/en-US/app/sunavigator/ucm_coverage",
-  "role": "sunguide_assessor",
-  "shows": "Download shows Integrity check passed with the SHA-256.",
-  "guide_section": "task-take-an-evidence-snapshot"
- },
- {
   "file": "82-domain-dashboard.png",
   "view": "/en-US/app/sunavigator/ucm_domain",
   "role": "sunguide_operator",
@@ -656,5 +586,40 @@
   "role": "sunguide_operator",
   "shows": "Saving an outcome without a note is refused.",
   "guide_section": "troubleshooting"
+ },
+ {
+  "file": "96-admin-sigma-source.png",
+  "view": "/en-US/app/sunavigator/ucm_content_admin",
+  "role": "admin",
+  "shows": "Administration, Remote synchronization with Content source set to Sigma: the source, licence, copyright and release note.",
+  "guide_section": "page-content-administration"
+ },
+ {
+  "file": "97-usecase-add-macro-preview.png",
+  "view": "/en-US/app/sunavigator/ucm_usecase",
+  "role": "admin",
+  "shows": "Missing macros: Add macro opened and previewed (nothing created); the stanza, target app, sharing and permissions.",
+  "guide_section": "page-use-case"
+ },
+ {
+  "file": "98-readiness-empty-model-chip.png",
+  "view": "/en-US/app/sunavigator/ucm_usecase",
+  "role": "admin",
+  "shows": "Requirement row for an installed data model with no events: status partial, populated: no chip.",
+  "guide_section": "task-understand-why-a-use-case-is-not-ready"
+ },
+ {
+  "file": "99-coverage-control-catalogues.png",
+  "view": "/en-US/app/sunavigator/ucm_coverage",
+  "role": "admin",
+  "shows": "Control catalogues (CMMC 2.0 Level 2) with counts; no assessment block (the assessment was retired in 0.14.0).",
+  "guide_section": "page-coverage"
+ },
+ {
+  "file": "100-coverage-control-family.png",
+  "view": "/en-US/app/sunavigator/ucm_coverage",
+  "role": "admin",
+  "shows": "One control family opened with mapping status per control.",
+  "guide_section": "page-coverage"
  }
 ]
