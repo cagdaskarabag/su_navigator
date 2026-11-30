@@ -76,6 +76,22 @@ class FakeMacros(SplunkdTransport):
         raise AssertionError("unexpected %s %s" % (method, path))
 
 
+class FlakyStore(InMemoryStore):
+    """Refuses the n-th write to uc_macros, as a KV Store that is still initialising does."""
+
+    def __init__(self, fail_on):
+        super().__init__()
+        self.fail_on = fail_on
+        self.writes = 0
+
+    def upsert(self, collection, doc):
+        if collection == C.MACROS:
+            self.writes += 1
+            if self.writes == self.fail_on:
+                raise StorageError("KV Store is initializing. Please try again later.", 503)
+        return super().upsert(collection, doc)
+
+
 def service(macros=(), enabled=True):
     t = FakeMacros(macros)
     store = InMemoryStore()
@@ -258,6 +274,21 @@ class CreateTest(unittest.TestCase):
             self.assertEqual(t.macros, [], broken)
             self.assertEqual(store.count(C.MACROS), 0)
             self.assertEqual(store.query(C.AUDIT, {"action": "macro.created"}), [])
+
+    def test_a_kv_store_that_cannot_record_the_macro_leaves_nothing_in_splunk(self):
+        """Live finding on 10.6.2.5: right after a restart the KV Store refused the record after splunkd had
+        written the macro, which left a macro the app could not remove."""
+        for failing_write in (1, 2):
+            t = FakeMacros()
+            store = FlakyStore(failing_write)
+            svc = MacroService(store, AuditService(store), MacroClient(t, t))
+            digest = svc.preview(body())["confirm"]
+            with self.assertRaises(StorageError):
+                svc.create("ann", body(confirm=digest))
+            self.assertEqual(t.macros, [], failing_write)
+            self.assertEqual(store.count(C.MACROS), 0, failing_write)
+            if failing_write == 1:
+                self.assertEqual([c for c in t.calls if c[0] != "GET"], [], "nothing is sent to splunkd")
 
     def test_client_refuses_any_other_app(self):
         t = FakeMacros()

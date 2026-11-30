@@ -16,6 +16,7 @@ import os
 import time
 import unittest
 import uuid
+from urllib.parse import quote
 
 import helpers
 from splunk_ucm import conf
@@ -1849,7 +1850,7 @@ class LivePopulatedTest(unittest.TestCase):
         self.assertEqual(len(rows), 1, rows)
         return doc, rows[0]
 
-    def test_populated_yes_no_unverified_and_readiness_unchanged(self):
+    def test_populated_yes_no_unverified_and_an_empty_model_scores_lower(self):
         self.map(self.YES)
         self.map(self.NO)
         job = _wait_discovery(self.admin, include_internal=True, earliest="-15m")
@@ -1888,8 +1889,130 @@ class LivePopulatedTest(unittest.TestCase):
             self.assertFalse(job["totals"]["populated"]["enabled"])
             doc = self.model_doc(self.YES)
             self.assertEqual((doc["populated"], doc["populated_reason"]), ("unverified", "check_disabled"), doc)
+            _, res = self.cim_result()
+            self.assertEqual((res["status"], res["code"], res["populated"]), ("met", "model_present", "unverified"), res)
+            self.assertIn("switched off", res["detail"])
         finally:
             set_conf_value(self.admin, "discovery", "populated_check", old or "true")
+
+
+@unittest.skipUnless(LIVE, "set UCM_LIVE_SPLUNK=1 to run against a real Splunk instance")
+class LiveMacroTest(unittest.TestCase):
+    """D-092 / issue #10: Add macro through the app's REST on a real splunkd. Everything created is removed."""
+
+    TAG = uuid.uuid4().hex[:6]
+    NAME = "sun_live_macro_" + TAG
+    PRIVATE = "sun_live_private_" + TAG
+    OTHER = "ucm_test_macro_user_" + TAG
+    OTHER_PW = "T3st!" + uuid.uuid4().hex
+    VIEWER = "ucm_test_macro_viewer_" + TAG
+
+    @classmethod
+    def setUpClass(cls):
+        cls.admin = transport()
+        for _ in range(60):
+            status, content = cls.admin.request("GET", "/services/kvstore/status", {"output_mode": "json"})
+            if status == 200 and (json.loads(content)["entry"][0]["content"].get("current") or {}).get("status") == "ready":
+                break
+            time.sleep(2)
+        for name, roles in ((cls.OTHER, "user"), (cls.VIEWER, "ucm_viewer")):
+            status, _ = cls.admin.request("POST", "/services/authentication/users",
+                                          form={"name": name, "password": cls.OTHER_PW, "roles": roles})
+            assert status in (200, 201), status
+        cls.other = transport(cls.OTHER, cls.OTHER_PW)
+        cls.viewer = transport(cls.VIEWER, cls.OTHER_PW)
+        status, content = cls.other.request("POST", "/servicesNS/%s/search/configs/conf-macros" % cls.OTHER, None, None,
+                                            form={"name": cls.PRIVATE, "definition": "index=private_one"})
+        assert status in (200, 201), (status, content[:200])
+
+    @classmethod
+    def tearDownClass(cls):
+        for name in (cls.NAME, cls.NAME + "(1)"):
+            cls.admin.request("DELETE", "/servicesNS/nobody/sunavigator/configs/conf-macros/" + quote(name, safe=""))
+        cls.admin.request("DELETE", "/servicesNS/%s/search/configs/conf-macros/%s" % (cls.OTHER, cls.PRIVATE))
+        for name in (cls.OTHER, cls.VIEWER):
+            cls.admin.request("DELETE", "/services/authentication/users/" + name)
+
+    def macro(self, stanza):
+        status, content = self.admin.request("GET", "/servicesNS/nobody/sunavigator/configs/conf-macros/"
+                                             + quote(stanza, safe=""), {"output_mode": "json"})
+        if status == 404:
+            return None
+        self.assertEqual(status, 200)
+        entries = [e for e in json.loads(content)["entry"] if e["acl"]["app"] == "sunavigator"]
+        return entries[0] if entries else None
+
+    def test_preview_create_and_remove(self):
+        body = {"name": self.NAME + "(1)", "args": ["user"], "definition": "index=_internal user=$user$",
+                "sharing": "global", "use_case": "fenre:UC-9.1.1"}
+        status, prev = api(self.admin, "POST", "macros/preview", body=body)
+        self.assertEqual(status, 200, prev)
+        self.assertTrue(prev["ok"], prev["problems"])
+        self.assertEqual((prev["app"], prev["owner"]), ("sunavigator", "nobody"))
+        self.assertIsNone(self.macro(self.NAME + "(1)"), "a preview writes nothing")
+        status, out = api(self.admin, "POST", "macros/create", body=dict(body, confirm="0" * 64))
+        self.assertEqual(status, 409, out)
+        status, out = api(self.admin, "POST", "macros/create", body=dict(body, confirm=prev["confirm"]))
+        self.assertEqual(status, 200, out)
+        live = self.macro(self.NAME + "(1)")
+        self.assertEqual((live["content"]["definition"], live["content"]["args"]), ("index=_internal user=$user$", "user"))
+        self.assertEqual((live["acl"]["app"], live["acl"]["sharing"], live["acl"]["owner"]), ("sunavigator", "global", "nobody"))
+        self.assertEqual((sorted(live["acl"]["perms"]["read"]), sorted(live["acl"]["perms"]["write"])),
+                         (["*"], ["admin", "sc_admin"]))
+        status, again = api(self.admin, "POST", "macros/preview", body=body)
+        self.assertFalse(again["ok"])
+        self.assertTrue(any("never overwrites" in p for p in again["problems"]), again)
+        status, listed = api(self.admin, "GET", "macros")
+        self.assertIn(self.NAME + "(1)", [m["stanza"] for m in listed["macros"]])
+        status, out = api(self.admin, "POST", "macros/remove", body={"name": self.NAME + "(1)"})
+        self.assertEqual((status, out.get("removed")), (200, True), out)
+        self.assertIsNone(self.macro(self.NAME + "(1)"))
+        status, audit = api(self.admin, "GET", "audit", {"count": "50"})
+        actions = [(e["action"], e["object_id"]) for e in audit["events"]]
+        self.assertIn(("macro.created", self.NAME + "(1)"), actions)
+        self.assertIn(("macro.removed", self.NAME + "(1)"), actions)
+
+    def test_another_users_private_macro_is_a_conflict(self):
+        status, prev = api(self.admin, "POST", "macros/preview",
+                           body={"name": self.PRIVATE.upper(), "definition": "index=a", "sharing": "global"})
+        self.assertEqual(status, 200, prev)
+        self.assertFalse(prev["ok"])
+        self.assertEqual([(c["app"], c["sharing"], c["owner"]) for c in prev["conflicts"]], [("search", "user", self.OTHER)])
+
+    def test_write_commands_are_refused_and_nothing_is_written(self):
+        for definition in ("index=a | outputlookup sun_live_macro.csv", "index=a [ | makeresults | Collect index=main ]"):
+            status, prev = api(self.admin, "POST", "macros/preview",
+                               body={"name": self.NAME, "definition": definition, "sharing": "app"})
+            self.assertEqual(status, 200, prev)
+            self.assertFalse(prev["ok"], definition)
+            status, out = api(self.admin, "POST", "macros/create",
+                              body={"name": self.NAME, "definition": definition, "sharing": "app", "confirm": "x"})
+            self.assertEqual(status, 409, out)
+        self.assertIsNone(self.macro(self.NAME))
+
+    def test_a_changed_macro_is_not_removed(self):
+        body = {"name": self.NAME, "definition": "index=_internal", "sharing": "app"}
+        try:
+            status, prev = api(self.admin, "POST", "macros/preview", body=body)
+            status, out = api(self.admin, "POST", "macros/create", body=dict(body, confirm=prev["confirm"]))
+            self.assertEqual(status, 200, out)
+            self.assertEqual(self.macro(self.NAME)["acl"]["sharing"], "app")
+            status, _ = self.admin.request("POST", "/servicesNS/nobody/sunavigator/configs/conf-macros/" + self.NAME,
+                                           None, None, form={"definition": "index=edited"})
+            self.assertEqual(status, 200)
+            status, out = api(self.admin, "POST", "macros/remove", body={"name": self.NAME})
+            self.assertEqual(status, 409, out)
+            self.assertIsNotNone(self.macro(self.NAME))
+        finally:
+            self.admin.request("DELETE", "/servicesNS/nobody/sunavigator/configs/conf-macros/" + self.NAME)
+            api(self.admin, "POST", "macros/remove", body={"name": self.NAME})
+
+    def test_non_admin_cannot_use_any_macro_route(self):
+        for method, path in (("GET", "macros"), ("POST", "macros/preview"), ("POST", "macros/create")):
+            status, _ = api(self.viewer, method, path, body={"name": self.NAME, "definition": "index=a"}
+                            if method == "POST" else None)
+            self.assertEqual(status, 403, path)
+        self.assertIsNone(self.macro(self.NAME))
 
 
 class LiveDispatchHealthTest(unittest.TestCase):

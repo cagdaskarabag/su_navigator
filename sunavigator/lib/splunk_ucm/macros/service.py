@@ -229,7 +229,7 @@ class MacroService:
 
     def list(self) -> List[Dict[str, Any]]:
         return self.store.query(C.MACROS, None, sort=[("created_at", -1)], limit=500,
-                                fields=["stanza", "name", "args", "definition", "app", "sharing", "use_case",
+                                fields=["stanza", "state", "name", "args", "definition", "app", "sharing", "use_case",
                                         "created_at", "created_by", "definition_sha256"])
 
     def _client(self) -> MacroClient:
@@ -300,30 +300,46 @@ class MacroService:
             raise ConflictError("the preview was not confirmed or has changed since; preview again and confirm",
                                 {"code": "confirm_mismatch"})
         spec = request_spec(body)
-        client.create(spec)
+        now = utc_now_iso()
+        record = {"_key": safe_key("macro", spec["stanza"].lower()), "doc_schema": DOC_SCHEMA, "state": "pending",
+                  "stanza": spec["stanza"], "name": spec["name"], "args": spec["args"],
+                  "definition": spec["definition"], "definition_sha256": sha256_text(spec["definition"]),
+                  "app": self.app, "sharing": spec["sharing"], "use_case": spec["use_case"],
+                  "created_at": now, "created_by": actor}
+        # Recorded before the write, so a KV Store that cannot take the record stops the request before Splunk
+        # holds a macro the app could not remove later.
+        self.store.upsert(C.MACROS, record)
+        try:
+            client.create(spec)
+        except Exception:
+            self._forget(record)
+            raise
         try:
             client.set_acl(spec["stanza"], spec["sharing"])
             live = client.get(spec["stanza"])
             if live is None or _norm(live["definition"]) != _norm(spec["definition"]) \
                     or live["args"] != spec["args"] or live["sharing"] != spec["sharing"]:
                 raise StorageError("the macro read back from Splunk does not match what was written")
+            record["state"] = "created"
+            self.store.upsert(C.MACROS, record)
         except Exception:
             try:
                 client.delete(spec["stanza"])
             except Exception:  # noqa: BLE001
                 log.exception("macro rollback failed", extra={"macro": spec["stanza"]})
+            else:
+                self._forget(record)
             raise
-        now = utc_now_iso()
-        record = {"_key": safe_key("macro", spec["stanza"].lower()), "doc_schema": DOC_SCHEMA,
-                  "stanza": spec["stanza"], "name": spec["name"], "args": spec["args"],
-                  "definition": spec["definition"], "definition_sha256": sha256_text(spec["definition"]),
-                  "app": self.app, "sharing": spec["sharing"], "use_case": spec["use_case"],
-                  "created_at": now, "created_by": actor}
-        self.store.upsert(C.MACROS, record)
         self.audit.record(actor, "macro.created", "macro", spec["stanza"], details={
             "app": self.app, "sharing": spec["sharing"], "args": spec["args"],
             "definition_sha256": record["definition_sha256"], "use_case": spec["use_case"]})
         return record
+
+    def _forget(self, record: Dict[str, Any]) -> None:
+        try:
+            self.store.delete(C.MACROS, record["_key"])
+        except Exception:  # noqa: BLE001
+            log.exception("macro record cleanup failed", extra={"macro": record.get("stanza")})
 
     def remove(self, actor: str, stanza: str) -> Dict[str, Any]:
         client = self._client()
