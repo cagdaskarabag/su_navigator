@@ -738,7 +738,7 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
         }
         if (p.hasMacros && !(v && v.parse_ok)) {
             return { ok: false, warnings: [], reason: isPrimary
-                ? "Not offered yet: the search uses macros, and macros could hide side-effect commands. Use \"Parse and sample fields\" so Splunk expands them and the result can be checked."
+                ? "Not offered yet: the search uses macros, and macros could hide side-effect commands. Use \"Parse and sample fields\" so the server expands them and the result can be checked."
                 : "Not offered: the search uses macros, and the macro check is only available for the primary search." };
         }
         /* The server's list is authoritative when Splunk parsed the search: it knows [spl] extra_safe_commands and
