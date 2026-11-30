@@ -1141,14 +1141,20 @@ on the search head cluster only; the indexer peers do not need it.
    removed an app restarted every member in turn. Wait until `splunk show shcluster-status` lists every member
    as `Up` with the new version.
 3. **After the first install, run a rolling restart** from the captain (`splunk rolling-restart shcluster-members`).
-   The app's `server.conf` adds `conf_replication_include.ucm = true` so that `ucm.conf` (the settings saved on
-   Administration) replicates. A deployer push does not activate that setting on members that are already running
-   (Splunk 10.6.2.5), so until the restart a setting saved on one member stays on that member. Instead of the
-   restart you can `POST /servicesNS/nobody/sunavigator/replication/configuration/whitelist-reload` on every member.
+   The app never writes `ucm.conf`; it only reads it. Settings are changed in the file. On a cluster, change
+   `default/ucm.conf` in the deployer's copy of the app before the push (step 1 keeps `local/` out of the bundle).
+   Upgrades replace `default/ucm.conf`, so reapply those changes after an upgrade. The app's `server.conf` sets
+   `conf_replication_include.ucm = true`, which asks Splunk to replicate changes made to `ucm.conf` through its
+   configuration endpoints. The app itself never makes such a change. Only the live test suite does: it sets
+   `[deployment] scheduled_owner` and some `[actions]` keys on the instance it tests, and `[discovery] populated_check`
+   only with `UCM_LIVE_CONF_WRITE=1`. Do not run it against a cluster you do not own. In the lab (D-089, Splunk 10.6.2.5),
+   a change written to `ucm.conf` on one member reached the others only after a rolling restart, and a deployer push did
+   not activate the include setting on members that were already running. Instead of the restart you can
+   `POST /servicesNS/nobody/sunavigator/replication/configuration/whitelist-reload` on every member.
 4. Check the KV Store on every member (§3.5). After a restart the lab's members reported `ready` only after about
    eight minutes; Administration shows `kvstore/status: unavailable` until then and recovers without action.
-5. Create the scheduler account and set `[deployment] scheduled_owner` (§3.5a) on any member; users, roles and
-   `ucm.conf` replicate (after step 3).
+5. Create the scheduler account and set `[deployment] scheduled_owner` (§3.5a) on any member. Users and roles
+   replicate through the cluster; `ucm.conf` changes reach each member as step 3 describes.
 6. Splunk Web caches the app's JavaScript under a path that contains the app's build number
    (`/static/@<splunk build>-<app build>/app/sunavigator/...`). Released packages always carry a new build number.
    If you reinstall a package with the same build number (a rebuilt test package, for example), open

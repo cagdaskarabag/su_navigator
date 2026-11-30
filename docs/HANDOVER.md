@@ -61,7 +61,7 @@ These are decisions, not preferences. Each is recorded in `docs/DECISIONS.md`; b
 2. **Upstream content is untrusted data** (D-006, D-007). Size limits, JSON or restricted-YAML parsing, schema and safety validation, HTML-escaped rendering. Imported SPL is never dispatched by the content subsystem.
 3. **No dynamic SPL execution for discovery, catalogue or readiness** (D-020, D-026). Discovery uses constructed `tstats` templates and metadata REST calls.
 4. **State lives in the KV Store** (D-004). Filesystem caches do not replicate across a search head cluster.
-5. **Calls run with the caller's session** (D-011). D-011 says the system token is used for exactly two things: appending to `uc_audit` and reading the GitHub token. **The code uses the system token for more than that**; see the list in section 8 and the open item in section 18. Writes also check an app capability.
+5. **Calls run with the caller's session** (D-011). D-011 once said the system token is used for exactly two things. D-096 (0.17.1) records the actual uses; see the list in section 8 and the open item in section 18. Writes also check an app capability.
 6. **Disabled first** (D-003). A deployed saved search is created disabled, enabled only through a gated, audited step, and owned by a dedicated scheduler account (D-051).
 7. **Beta honesty.** Readiness and coverage are aids for review, not an audit or a CMMC status determination. Keep that wording.
 8. **Never touch Splunk Security Essentials (SSE)** content, saved searches or configuration. `tests/unit/test_no_sse.py` guards it. Reading ES and ESCU state is allowed; writing ES configuration is not.
@@ -233,16 +233,7 @@ Defence in depth: collection ACLs plus capability checks in the handlers; a serv
 
 Four-eyes settings in `[deployment]`: `require_approval`, `allow_self_approval`, `enable_second_person`, `override_second_person`, `enable_request_hours`, `override_days`, `override_expiry_action`, `block_enable_states` (see `ucm.conf` and `routes_deployment.py`).
 
-Where the system token is used. D-011 says exactly two uses (audit append and the GitHub token). The code also uses it for:
-
-- selection writes, after the handler's capability check (`api/app.py`, D-062);
-- workflow records in `uc_deployments`, which only the admin write path may change (`api/app.py`);
-- saved-search and dashboard writes after the capability check (`deployment/savedsearch.py`, `dashboards/service.py`);
-- job documents (`storage/jobs.py`);
-- reading the index access of a scheduled-search owner (`readiness/principal.py`) and other apps' saved searches for the ES and ESCU checks (`platform/security_content.py`);
-- the macro list across all apps and the conflict check before a create (`macros/service.py`, `api/app.py`, D-092). A same-name macro in any app, private ones included, blocks a create, which a caller's session cannot see.
-
-`restmap.conf` repeats the D-011 wording. The decision record and the comment are out of date; see section 18.
+Where the system token is used. D-011 once said exactly two uses (audit append and the GitHub token). D-096 (0.17.1) lists the actual uses: the audit trail, the record store behind most handlers, saved-search and view writes after their capability checks, scheduler and ES/ESCU reads, the macro conflict check across all apps, and the GitHub token. `docs/SECURITY.md` has the same list, and `restmap.conf` says the same.
 
 Macros (D-092). Only a `ucm_admin` holder reaches the macro routes. Creating a macro: preview, then a reviewed confirmation with a digest check, then the record is written first in `uc_macros` as pending, then the definition is written to `configs/conf-macros` with the caller's session, with the ACL owner `nobody`, read `*` and write `admin` and `sc_admin`, then read back. Conflicts are refused, never overwritten. Creates and removals are audited (`macro.created`, `macro.removed`). `[macros] create_enabled` (default `true`) switches creation off; `can_create` is `enabled and is_admin`.
 
@@ -264,7 +255,7 @@ Rules, all enforced by tests or CI:
 
 Defaults are in `default/ucm.conf`, documented in `README/ucm.conf.spec` and in the operator guide (section 7). Sections in `default/ucm.conf`: `[provider:fenre]`, `[provider:escu]`, `[provider:sigma]`, `[sync]`, `[import]`, `[controltest]`, `[catalog]`, `[interactive_search]`, `[discovery]`, `[readiness]`, `[validation]`, `[spl]`, `[deployment]`, `[actions]`, `[macros]`, `[audit]`, `[retention]`.
 
-Settings are read from `ucm.conf` (the default file, overridden by `local/`). **The app does not write them**: no route saves `ucm.conf`. An operator edits the file in `local/` (or through the usual Splunk configuration tooling) and restarts or reloads. The operator guide's §3.7 says settings "saved on Administration" replicate; that sentence is wrong for 0.17.1 and is an open item (section 18).
+Settings are read from `ucm.conf` (the default file, overridden by `local/`). **The app does not write them**: no route saves `ucm.conf`. The only REST writes to `configs/conf-ucm` are in the live test harness. On a standalone instance, an operator edits `local/ucm.conf` and restarts. On a cluster, change the deployer's `default/ucm.conf` and push the bundle (operator guide §3.7). There is no settings page that saves to the file.
 
 Settings worth knowing:
 
@@ -275,7 +266,7 @@ Settings worth knowing:
 - `[spl] extra_safe_commands`: read-only commands an administrator trusts for the guard.
 - `[actions] enabled` is `true` by default, but the `email_domains` and `webhook_hosts` allowlists are empty, so no alert action can reach a destination until an administrator lists it.
 
-`server.conf` sets `conf_replication_include.ucm = true` so that `ucm.conf` replicates in a search head cluster (see section 15). Never put credentials in conf.
+`server.conf` sets `conf_replication_include.ucm = true`, which asks Splunk to replicate changes to `ucm.conf` made through its configuration endpoints in a search head cluster (see section 15). The app itself makes no such change. Never put credentials in conf.
 
 ## 11. Set up a development environment
 
@@ -374,7 +365,7 @@ What was validated, and where the evidence lives. Read `docs/FEATURE_STATUS.md` 
 
 How to install on a cluster (operator guide section 3.7): unpack the package into `etc/shcluster/apps/sunavigator` on the deployer, with no `local/` folder and no secrets; push the bundle with `splunk apply shcluster-bundle`; run a rolling restart from the captain after the first install; check `splunk show kvstore-status` on every member and wait until each reports `ready`; create the scheduler account and set `[deployment] scheduled_owner` (operator guide section 3.5a). The app is not needed on the indexers. Any index a test needs must exist on the peers.
 
-Cluster behaviour: the worker acts only on the captain; KV Store content replicates; `ucm.conf` replicates when `conf_replication_include` is active on the members (a deployer push does not activate it on running members; restart or reload, §3.7); REST-created objects such as users and test fixtures may exist on one member only.
+Cluster behaviour: the worker acts only on the captain; KV Store content replicates; a `ucm.conf` change reaches every member only after a rolling restart or `whitelist-reload`, as measured in D-089 (operator guide §3.7); REST-created objects such as users and test fixtures may exist on one member only.
 
 Splunk Cloud, ES 8 output modes and more compliance frameworks are not planned (D-078). Do not start them without a decision record.
 
@@ -457,18 +448,15 @@ Authoritative lists: `docs/ISSUES_PENDING.md`, `docs/ROADMAP.md`, `docs/FEATURE_
 
 1. **Element-match behaviour not measured** on Splunk 10.2.9, on a search head cluster, or on other Splunk versions. Measure it before claiming the N-15 fix there. The unit tests pin the measured standalone 10.6.2.5 truth table.
 2. **Search head cluster re-run.** Re-validate on a cluster after any change that touches captain gating or KV replication. The cluster used for 0.16.1 is decommissioned.
-3. **Availability test (`test_availability_filter_matches_readiness_counts`).** One failure on the 0.17.0 GitHub-off run; passes on three isolated repeats and in both 0.17.1 runs. Not reproduced and not attributed. Reproduce it before calling it flaky (the project's evidence rule).
-4. **System token and D-011.** The code uses the system token for more than D-011 allows (section 8), and `restmap.conf` repeats the narrower wording. Either a new decision record narrows the code or amends D-011.
-5. **Operator guide §3.7** says `ucm.conf` settings "saved on Administration" replicate. No code path writes `ucm.conf`; settings are edited in the file. Correct §3.7 step 3.
-6. **Changelog corrections.** The 0.17.0 entry gives "72 passed, 5 failed, 9 skipped" and "three of them also fail on 0.16.1". The measured numbers are in section 17; the 0.17.1 entry corrects them. Build numbers of 0.14.0 and 0.15.0 are both 29; check `app.conf` history and correct the changelog.
-7. **Stale docstring.** `tools/security_content.py` says "the app never reads YAML". Since 0.16.0 the Sigma reader does (section 2, rule 1).
-8. **Field-presence check (#31)** is unbuilt. The populated check only says whether a data model has events in the last 24 hours.
-9. **Empty model can make a use case ready.** On the lab, UC-9.1.1 went from `partially_ready` at 83 (model missing) to `ready` at 92 (installed, empty). An empty model is partial, which weighs more than not met. D-093 left scoring unchanged. Decide whether `model_empty` should cap the state, and measure it on a populated model before changing the scoring.
-10. **Sigma attribution question for counsel**: `docs/LEGAL_COMPLIANCE_ANALYSIS.md` section 6.
-11. **LDAP and SAML** on a cluster: replication of IdP settings and certificates, signed AuthnRequests, HTTPS and other identity providers (`docs/AUTH_VERIFICATION.md` section 2).
-12. **Scale and usability items**: counts above the KV row bound (#24 in GitHub, N-08 in `ISSUES_PENDING.md`); hide controls a role cannot use (#36), confirmation before deleting a local mapping (#39), the fixture import control (#40); in-app help (`docs/IN_APP_HELP_PLAN.md`).
-13. **A human security review** (#32) of the paths listed in `docs/SECURITY.md`. Do not describe the app as reviewed.
-14. **Browser smoke test in CI** for the Splunk Web pages (#15).
+3. **Availability test (`test_availability_filter_matches_readiness_counts`).** Not reproduced in 10 isolated runs on 0.17.1 (30 Nov 2026, standalone 10.6.2.5). One failure on the 0.17.0 GitHub-off full run (`5 != 6 : partially_ready`) is not explained. Recorded under N-15 in `docs/ISSUES_PENDING.md`. Reopen if it recurs.
+4. **System token and D-011.** Recorded as D-096 (0.17.1): the uses are listed, and `restmap.conf` and `docs/SECURITY.md` match them. The code is unchanged, so the token is still used for more than D-011 says. Narrowing the uses would be a separate decision.
+5. **Field-presence check (#31)** is unbuilt. The populated check only says whether a data model has events in the last 24 hours.
+6. **Empty model can make a use case ready.** On the lab, UC-9.1.1 went from `partially_ready` at 83 (model missing) to `ready` at 92 (installed, empty). An empty model is partial, which weighs more than not met. D-093 left scoring unchanged. Decide whether `model_empty` should cap the state, and measure it on a populated model before changing the scoring.
+7. **Sigma attribution question for counsel**: `docs/LEGAL_COMPLIANCE_ANALYSIS.md` section 6.
+8. **LDAP and SAML** on a cluster: replication of IdP settings and certificates, signed AuthnRequests, HTTPS and other identity providers (`docs/AUTH_VERIFICATION.md` section 2).
+9. **Scale and usability items**: counts above the KV row bound (#24 in GitHub, N-08 in `ISSUES_PENDING.md`); hide controls a role cannot use (#36), confirmation before deleting a local mapping (#39), the fixture import control (#40); in-app help (`docs/IN_APP_HELP_PLAN.md`).
+10. **A human security review** (#32) of the paths listed in `docs/SECURITY.md`. Do not describe the app as reviewed.
+11. **Browser smoke test in CI** for the Splunk Web pages (#15).
 
 Explicitly not planned unless there is demand: Splunk Cloud (#3, D-078), an ES 8 findings or risk output mode (#4), more compliance frameworks, AI-generated SPL, CMMC conditional status. Do not start these without a decision record.
 
