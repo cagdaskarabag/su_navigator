@@ -2758,3 +2758,122 @@ as drift.
 * **Tests.** `tests/unit/test_discovery.py`, `test_frameworks.py`, `test_sigma_package.py`, `test_sigma_release.py`,
   `test_sigma_regression_tool.py`, `test_security_content.py`, `test_controltest.py`; `tests/js/test_admin.js`,
   `test_handoff.js`; `tests/live/test_live_splunk.py`.
+
+## D-090 Owner decisions for 0.17.0: macro creation, empty data models, the SPL guard, external sign-in
+*0.17.0.*
+
+* **Context.** The owner decommissioned the AWS lab that validated 0.16.1 (D-089). No decommissioned host was used
+  for this release. Every live check ran on a throwaway Splunk Enterprise 10.6.2.5 standalone instance on the build VM,
+  in its own directory on non-default ports, with OpenLDAP and Keycloak 26.1.0 beside it for external sign-in. The
+  instance under `/opt` was not touched. Splunk Cloud is out of scope and not validated (D-078); issue #3 is not
+  planned.
+* **Decisions, by owner item.**
+  1. Issue #10, Add macro: a reviewed, audited, conflict-safe write path with a setting to switch creation off (D-092).
+  2. Issue #13, empty data models: an empty model stays partial as D-072 set it, unverified changes nothing, the
+     wording now says so, and the opt-in field-presence check stays with issue #31 (D-093).
+  3. D-083, the full fix: macros are expanded before anything reaches Splunk's parser, and the guard fails closed
+     (D-091). This closes the known limit recorded in D-083 and D-089.
+  4. External sign-in: LDAP and SAML verified on the throwaway instance, time-boxed, with a runbook and a checklist
+     in `docs/AUTH_VERIFICATION.md`; the readiness wording for external owners follows from it (D-094).
+  5. Documentation sweep, licence and community files, a CHANGELOG reconstructed from the decision records and git
+     history, and the 0.17.0 release (build 31).
+* **Rules kept.** No credential was committed, printed or written to the repository; lab passwords sit in mode 600
+  files outside it. No release tag was created. Splunk Security Essentials was not touched.
+* **Release state.** The release is not tagged. Tagging stays the maintainer's decision.
+* **Owner actions.** Close issues #10 and #13 after reading D-092 and D-093. Close issue #3 as not planned. Decide
+  on issue #31 (the field-presence check) and on the open findings listed in `ISSUES_PENDING.md`, including N-15 (KV
+  Store element matching on the standalone lab).
+
+## D-091 SPL guard: macros are expanded before the parser, computed string macros included (closes the D-083 limit)
+*0.17.0.*
+
+* **Context.** D-083 (0.12.1) refused a subsearch that writes when the write is in the text. A write hidden in a macro
+  reached Splunk's parser first, and D-089 recorded that as still open.
+* **Built.** `spl/expand.py` expands every macro the caller can read, in every app and at every sharing level, with the
+  arguments substituted, recursively, up to the depth and size limits. The guard (`spl/parser.py`) checks the expanded
+  text, the map strings and the subsearch command names before any parse or search is sent. A macro it cannot expand
+  with certainty fails closed, as does a macro list it cannot read. A refused search still lists the commands its
+  macros hide. The live macro probe now writes nothing (the D-083 wait for the parse-time write is gone).
+* **Found on the live run and fixed.** Splunk's `comment(1)` is `iseval = 1` with the definition `""`, and catalogue
+  SPL uses it, so the first version of the guard refused every search that used a comment. A computed definition that
+  is one plain string literal evaluates to that text, and the guard now expands it; any other computed definition stays
+  opaque (commit `d63a866`). The fix is covered by `ExpandTest.test_computed_string_literal_expands_to_its_text`,
+  `GuardTest.test_computed_string_literal_that_writes_is_refused` and
+  `ParseGuardTest.test_comment_macro_as_splunk_ships_it_is_sent`.
+* **Evidence.** Unit: `tests/unit/test_parse_guard.py`, `test_spl_guard_parity.py`, `test_spl_policy.py` (104 tests
+  passed before the release bump). Live, 30 Nov 2026, 10.6.2.5 standalone: `LiveOneshotContractTest` (both tests),
+  `LiveMacroTest.test_write_commands_are_refused_and_nothing_is_written`: ok.
+* **Limits.** The guard sees the macros the calling identity can read. A computed macro other than one string literal
+  is refused, not checked. Expansion is textual; a command built at search time by `eval` is not analysed.
+* **Not validated.** The guard was not run on a search head cluster in this release.
+
+## D-092 Add macro: a reviewed, audited, conflict-safe macro for a use case (issue #10)
+*0.17.0.*
+
+* **Context.** Since D-072 a use case that needs a macro the instance lacks only names it. Issue #10 asked whether to
+  offer an Add macro action; the owner chose a write path with preview, confirmation, audit, undo and a setting.
+* **Built.** The use-case page lists each missing macro. Users with `ucm_admin` see Add macro; the others see it
+  disabled. Preview (`POST ucm/macros/preview`) shows the exact `macros.conf` stanza, the target app (always SUNavigator's
+  own), the sharing and permissions, every macro with the same name in any app or sharing level, the other arities,
+  the refused and opaque commands and the lint findings. Creation (`POST ucm/macros/create`) needs the preview's digest
+  and the review tick. Then the record is written first to `uc_macros` as `pending`, the macro goes to splunkd with the
+  caller's session, the ACL is set (owner `nobody`, read `*`, write `admin` and `sc_admin`), the result is read back and
+  compared with the preview, and the record becomes `created`. Any failure removes the splunkd macro and the record.
+  Nothing is overwritten. Removal (`POST ucm/macros/remove`) refuses when the definition or the arguments changed since
+  creation. Each create and remove is audited (`macro.created`, `macro.removed`); a refusal is audited as
+  `refused.macros.create`. `[macros] create_enabled` (default `true`) turns creation off.
+* **Access.** Every macro route requires `ucm_admin` (or `admin`). The system token reads every user's macros for the
+  conflict check and writes the `uc_macros` record; the caller's session performs the splunkd write.
+* **Evidence.** Unit: `tests/unit/test_macros.py` (27 tests), `tests/unit/test_js_logic.py`, `test_hardening.py`.
+  JS: `tests/js/test_usecase.js` (macro cases), `test_handoff.js`. Live, 30 Nov 2026, 10.6.2.5 standalone: `LiveMacroTest`
+  (preview, create and remove; a conflict with another user's private macro; write commands refused with nothing
+  written; a changed macro not removed; a viewer denied on every route): five tests ok.
+* **The first live run found** a record written after the splunkd write. A KV Store that was still starting refused the
+  record, which left a macro the app could no longer remove. The record now goes first (commit `b746b17`).
+* **Limits.** Not run on a search head cluster: macro replication and the ACL on the other members are unchecked. Macros
+  are created in SUNavigator's app only; a macro that another app already defines with the same name is a conflict,
+  never an overwrite.
+
+## D-093 Empty data models: what the populated check says, and what it does not (issue #13)
+*0.17.0.*
+
+* **Context.** D-067 (0.9.1) stored `populated` as `yes`, `no` or `unverified` for each checked model. D-072 made an
+  installed model with no events in the last 24 hours partial. The check's own text still said the check never changed
+  a status, which was wrong for `no` and misleading for the rest.
+* **Decision.** An empty model lowers the requirement to partial (D-072, kept). `unverified` changes nothing: the check
+  did not run or did not finish, and the score stays as it was. With `[discovery] populated_check = false` every model
+  is `unverified` with the reason `check_disabled`, and readiness says so.
+* **Built.** The docstring of `discovery/populated.py`, the populated badge and the summary line on the use-case page
+  state those rules. Tests: `tests/unit/test_populated.py` (`test_check_switched_off_keeps_met_and_says_so`),
+  `tests/js/test_handoff.js` (the populated chip title).
+* **Scores.** The scoring engine is unchanged, so no stored assessment needs rescoring. The populated value in the stored
+  discovery data refreshes on the next discovery run.
+* **Not built.** The field-presence check (opt-in) and the tagging and acceleration checks stay in issue #31, which is
+  the follow-up for the unbuilt part of #13.
+* **Evidence.** Live, 30 Nov 2026, 10.6.2.5 standalone: `LivePopulatedTest.test_populated_yes_no_unverified_and_an_empty_model_scores_lower`
+  ok. The switched-off test writes a local `[discovery]` setting, so it runs only with `UCM_LIVE_CONF_WRITE=1`; its
+  result is in the 0.17.0 release notes.
+* **Migration.** None needed for scores. An operator who sets `populated_check = false` will see `unverified` for every
+  model; the operator guide's discovery section says what that means.
+
+## D-094 External sign-in: owner roles are explained through the group mapping; LDAP and SAML verified on a throwaway instance
+*0.17.0.*
+
+* **Context.** An owner whose roles come from LDAP or SAML gets no role of its own. A finding that says "grant the index to
+  the role" sends the operator to the wrong place. The 0.16.1 readiness reader did not record how the owner signed in.
+* **Built.** `readiness/principal.py` reads `type` from the user record (`Splunk`, `LDAP`, `SAML`). For an external owner the
+  index-access finding and the unavailable-index hint say that the grant belongs in the group mapping (Splunk's role map
+  or the directory group), not in the role. Tests: `tests/unit/test_principal.py`
+  (`test_auth_type_comes_from_the_user_record`, `test_external_roles_say_the_mapping_is_the_fix`).
+* **Verified, 30 Nov 2026, Splunk Enterprise 10.6.2.5 standalone, a throwaway instance on non-default ports.**
+  - LDAP: OpenLDAP 2.6.10 with three users and two groups. Splunk's LDAP strategy signs the three users in with type `LDAP`
+    and the roles mapped from their groups (`splunk-admins` to `admin`; `splunk-analysts` to `ucm_viewer` and `user`).
+  - SAML: Keycloak 26.1.0 as the identity provider. The browser-style sign-in ran end to end for the same three users.
+    Splunk created them with type `SAML`, username `<name>@sun.lab` and the same role mapping.
+  - Recorded reads: `ldap_reads.json` and `saml_reads.json` on the build VM (outside the repository).
+  - Runbook, checklist, the problems found (the fixed role-map name `roleMap_SAML`, the unsigned request setting, the
+    single active `authType`) and the limits are in `docs/AUTH_VERIFICATION.md`.
+* **Not verified.** A search head cluster with either provider; signed requests, encrypted assertions, single logout;
+  HTTPS; a second identity provider; the readiness reader against a live SAML owner.
+* **Owner question.** Which identity provider and which sign-in method the production scheduled-search owner uses
+  (`docs/AUTH_VERIFICATION.md` §6).

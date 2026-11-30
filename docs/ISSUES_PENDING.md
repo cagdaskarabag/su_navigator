@@ -1,5 +1,7 @@
 # Issues: what to close, what stays open, what to file
 
+*Update at 0.17.0 (2026-11-30, D-090 to D-094): #10 is built (D-092) and #13 is done (D-093); close both after review. #3 is not planned (D-078). The D-083 known limit (macros hiding write commands) is closed by D-091. External sign-in is verified on a throwaway instance (D-094, `docs/AUTH_VERIFICATION.md`). New draft N-15 records a KV Store element-matching finding on the standalone lab; five live tests fail there with the 0.16.1 code too.*
+
 *Update at 0.16.1 (2026-11-29, D-089): a lab exists after all (Splunk 10.6.2.5, three-member search head cluster with a deployer, three-peer indexer cluster RF 3 / SF 2, ES 8.8.0, ESCU 6.11.1). #2 is validated (deployer install, captain-only jobs and captain transfer, KV visibility, rolling restarts, peer indexes) and can be closed as completed once the owner has read D-089. N-02 / #18 is answered for the search head cluster (viewer 403 on the user read, system token succeeds); the Splunk Cloud half stays open with #3. N-11 / #27 is validated on ES 8.8.0 except for a detection enabled in ES, which was not enabled because the validation did not change ES configuration. #4 (ES output mode) stays a design question. Five defects were found and fixed in 0.16.1 (D-089). Nothing was posted to GitHub.*
 
 *Update at 0.9.5 (D-072): #10 is decided (macro help, no Add Macro button), #13 is decided (an empty model is partial), #20 stays documented in this repository and is not sent upstream, and #28 is built (email and webhook actions). Close #10, #13 and #28 after review; keep #20 as the record of the findings.*
@@ -248,10 +250,10 @@ Closing comment (if closing):
 | # | Title | Status at 0.9.1 | Next step |
 |---|---|---|---|
 | #2 | Validate SHC with a deployer and indexer peers | **Validated in 0.16.1 (D-089)** on Splunk 10.6.2.5: deployer install, captain-only jobs (one run, moved after a captain transfer), KV data the same on every member, rolling restarts recover without action, peer indexes listed by discovery (fixed), scheduler role reads (N-02), live suite on the captain and on another member. | Close as completed after review. The operator guide §3.7 has the install steps. |
-| #3 | Validate on Splunk Cloud | The package passes AppInspect with the cloud tags; runtime on a Cloud stack is unvalidated (managed `limits.conf`, no file access, vetting). | Needs a Cloud stack and the vetting submission. Include N-02. |
+| #3 | Validate on Splunk Cloud | **Not planned (D-078, D-090).** The package passes AppInspect with the cloud tags; runtime on a Cloud stack is unvalidated (managed `limits.conf`, no file access, vetting). | Close as not planned. The Cloud wording stays "not validated, not planned". N-02 is the remaining platform gap. |
 | #4 | ES 8 findings/risk output mode | **Not built.** The read-only hand-off (D-067) was validated on ES 8.8.0 with ESCU 6.11.1 in 0.16.1 (D-089): detection, stanza state, Content Management link, parallel-copy warning. | Design the output mode against the ES 8.8 lab if the owner wants one; the hand-off stays the behaviour until then. |
-| #10 | Decide whether to offer macro assistance (Add Macro) | Unchanged: macros are listed by name; no write path. | Needs the owner's decision (option 0, 1 or 2 in the issue). |
-| #13 | Readiness treats an installed CIM data model as met without checking it is populated | **Partly done in 0.9.1 (D-067).** Discovery checks each selected model with `tstats count from datamodel=<m> where earliest=-24h` and stores `populated: yes/no/unverified`; it is shown as a separate chip, in the readiness explanation and in the recommendation reasons. Scores and `met` are unchanged. Setting `[discovery] populated_check`. The lab has no CIM add-on, so only temporary models were checked live. | Needs the owner's decision on scoring (should `no` ever lower a score?); then field presence and acceleration-freshness checks. The issue's first acceptance criterion (installed-only becomes partial) was deliberately not done. Post the status comment below. |
+| #10 | Decide whether to offer macro assistance (Add Macro) | **Built in 0.17.0 (D-092).** Preview, reviewed create, conflict check, audit, undo and the `[macros] create_enabled` switch. Live: `LiveMacroTest` ok on a 10.6.2.5 standalone instance (30 Nov 2026). Not run on a search head cluster. | Close after the owner reads D-092. |
+| #13 | Readiness treats an installed CIM data model as met without checking it is populated | **Done in 0.17.0 (D-093).** The populated check (D-067) stores `yes`, `no` or `unverified` per model. An empty model is partial (D-072); unverified changes nothing; `[discovery] populated_check = false` makes every model unverified. Scores are unchanged. Live: `LivePopulatedTest` ok on a 10.6.2.5 standalone instance (30 Nov 2026). | Close after the owner reads D-093. Field presence, tagging and acceleration checks are issue #31 (draft N-14). |
 | #14 | Catalogue and scans silently bounded (see §1) | Catalogue part done. | Close and file N-08, or keep open. |
 | #15 | Add automated tests for UI JavaScript | Mostly done: `tests/js/` has 11 Node suites with a fake DOM that throws on `innerHTML`, run inside the unit suite when Node exists; 0.9.1 adds a static test over every view script. Not done: a Playwright smoke script, an explicit Node step in CI. | Add the CI step and the optional smoke script, then close. README now documents how to run the tests. |
 | #16 | Tracking: open items after T-01..T-25 | Umbrella. | Update the checklist: tick #5, #6, #7, #8, #9, #11, #12 and #14 (catalogue part) once closed; add N-xx links as they are filed. |
@@ -732,6 +734,30 @@ detection enabled in ES (enabling one changes ES configuration, which the valida
 > - [ ] Each new rule has a positive and a negative unit test, a lab probe recorded in `docs/DECISIONS.md`, and a corpus
 >   measurement with 0 false positives against the parser where Splunk rejects the SPL.
 > - [ ] The lint stays advisory: no score, approval, gate or refusal changes.
+
+### N-15 KV Store queries do not match an element of an array field on the 10.6.2.5 standalone lab
+
+*Labels: platform, validation.*
+
+On the throwaway standalone instance (Splunk Enterprise 10.6.2.5, KV Store `ready`, storage engine `wiredTiger`,
+30 Nov 2026), a query on an array field matches only the whole array. A document with `tags: ["x", "y"]` is returned by
+`{"tags": ["x", "y"]}` but not by `{"tags": "x"}` or `{"tags": {"$in": ["x"]}}`. The app declares its multi-valued
+fields as `string` with `enforceTypes = false` (`default/collections.conf`, the comment on top of that file) and relies on
+element matching for catalogue filters on tags, MITRE ids, regulations and stories, for the twin links, and for the KV
+parity test.
+
+Five live tests fail on that instance: `LiveKVStoreParityTest.test_operators_match_in_memory_semantics`,
+`LiveApiTest.test_facets_match_filters`, `LiveApiTest.test_offline_import_and_read_paths`,
+`LiveProviderNavigationTest.test_twin_links_both_ways_with_and_without_the_twin` and
+`LiveProviderNavigationTest.test_wave_story_and_data_source_facets_equal_filter_totals`. Three of them (operators, facets,
+offline import) fail the same way with the 0.16.1 code (`7fda31c`) on the same instance, so those three are not caused by
+0.17.0. The other two were not run on 0.16.1. Whether the search head cluster in D-089 behaves the same way is not known:
+the cluster is no longer available.
+
+Next step: run the element probe (insert one document with an array field, query by one element) on a search head
+cluster member and on a fresh standalone install, record the KV Store version, and decide between a query form that
+works on every instance and a documented requirement. Until then, catalogue filters on array fields can return
+nothing on this kind of instance.
 
 ## 4. Issues filed after the 10.4.3 walkthrough
 
