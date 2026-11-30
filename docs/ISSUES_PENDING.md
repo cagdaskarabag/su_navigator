@@ -16,7 +16,7 @@
 
 *Update at 0.10.0 (2026-11-25, D-078): Sprints 13 to 20 are built and merged. Issues #5 to #14 and #28 are closed (completed). Issues #2, #3, #4, #18 and #27 are dropped for lack of a lab and are to be closed as not planned. The CIM field reference and the unbuilt part of #13 are filed as #31 (draft N-14). Issue #23 is skipped and to be closed as not planned (D-079); the four Sprint 20 limits stay as they are. The full account is in `docs/FINAL_REPORT.md`. The automation that wrote the code can read and create issues but cannot comment on, edit, label or close them.*
 
-Status at **0.9.1** (Sprint 12). This file exists because the automation that wrote the code
+Original text, status at **0.9.1** (Sprint 12); section 2 gives the state at 0.17.2. This file exists because the automation that wrote the code
 can read GitHub issues but cannot comment on, edit, close or create them. Everything below is
 text to paste. Each statement was checked against the code and the decision records on the
 branch that carries this file; the tests named are in the repository.
