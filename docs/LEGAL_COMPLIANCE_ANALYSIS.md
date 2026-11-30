@@ -149,7 +149,7 @@ into the repository.
 | Data protection (L6) | What personal data does the app hold (user names in the audit log, assessment authors), where, for how long, and what leaves the instance (outbound requests to GitHub and the provider hosts)? | A one-page data map from `docs/SECURITY.md` section on data; the app has no telemetry |
 | Security disclosure | Vulnerability reporting route exists; private vulnerability reporting is a repository setting (#47). | ROADMAP.md |
 | Export controls | The app contains no encryption of its own; it uses SHA-256 hashing. Counsel to confirm nothing further is needed. | L5 |
-| Splunkbase listing | Splunkbase requires an app licence statement, AppInspect results and acceptance of its developer terms. | A later step; AppInspect is clean today (0 failures, 0 errors on 0.12.1) |
+| Splunkbase listing | Splunkbase requires an app licence statement, AppInspect results and acceptance of its developer terms. | A later step. AppInspect precert on 0.17.2 has 0 errors and 0 failures with the plain tag and with the `cloud` tag. That is a packaging check, not Splunkbase certification. |
 
 ## 5. Work plan
 
