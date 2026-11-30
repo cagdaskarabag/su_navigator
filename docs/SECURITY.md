@@ -152,9 +152,10 @@ Controls that remain, and their limits:
   capability from a role remains the per-role control.
 * SPL with macros is refused until a stored server-side parse of the current
   content (`source_hash` equal) shows that no side-effect command is hidden in
-  the expanded pipeline. The parse is stored by the existing
-  **Parse and sample fields** action, so a user who never ran it sees a reason,
-  not a search.
+  the expanded pipeline. The app expands the macros itself before that parse
+  (D-091), so a hidden command is refused before Splunk's parser sees it. The
+  parse is stored by the existing **Parse and sample fields** action, so a user
+  who never ran it sees a reason, not a search.
 * The static split treats a backtick as the start of a macro, so it sees no
   command after an unpaired backtick. Splunk refuses such a search (missing
   closing tick mark), and preview, submit and deployment require Splunk's parse
@@ -463,7 +464,7 @@ remove power or add a refusal.
 | Finding | What changed |
 |---|---|
 | Splunk's parser runs subsearches | A search with a side-effect command (`outputlookup`, `collect`, `sendemail`, `delete`, `script` ...) inside a `[ ... ]` subsearch is no longer sent to `search/parser`. Before, validation and deployment wrote the lookup or sent the mail during the parse, as the signed-in user (found on Splunk 10.4.3). Not an escalation: the job ran with that user's rights. |
-| Still open | A macro whose body holds such a subsearch is expanded by Splunk during the parse and runs. The policy then refuses the use case, but the write has happened. Macros are created by administrators. |
+| Still open (closed in 0.17.0, D-091) | A macro whose body holds such a subsearch was expanded by Splunk during the parse and ran. The policy then refused the use case, but the write had happened. 0.17.0 expands macros before the parse, so the write is refused first. |
 | Correction | The 0.12.0 note that the item 6 live test "runs nothing" was wrong for subsearches; the test now asserts the refusal. |
 
 ## Patch 0.12.2 (D-084)
@@ -513,3 +514,25 @@ collections `uc_assessments`, `uc_poam` and `uc_assessment_snapshots` are kept, 
 administrator-only read ACL from 0.12.2. `tools/compliance_export.py` reads them for an administrator and checks each
 snapshot's SHA-256. `tests/unit/test_retirement.py` fails if any part of the module comes back. Retirement is not a
 security control on the records: someone with `admin_all_objects` can still read the collections directly.
+
+## Patch 0.17.0 (D-090 to D-094)
+
+| Area | What changed and what it protects |
+|---|---|
+| Search macros (D-092) | Only the `ucm_admin` role can preview, create or remove a macro, and only in SUNavigator's own app, after a preview whose digest the create request must repeat. Creation never overwrites: a same-name macro in any app or sharing level is a conflict. The write goes to splunkd with the caller's session; the macro's ACL is set to owner `nobody`, read `*`, write `admin` and `sc_admin`. If the write, the ACL or the read-back fails, the app deletes the macro again; if that delete also fails, the `uc_macros` record stays so that removal can retry. Each create and removal is audited as `macro.created` or `macro.removed`; a refused request is audited as `refused.<route>` under the D-080 limits. Removal deletes a macro only while its definition and arguments are still the ones SUNavigator wrote. `uc_macros` is readable by `admin`, `sc_admin` and `ucm_admin` and writable by `admin` and `sc_admin` (`metadata/default.meta`). |
+| SPL guard (D-091) | The app expands every macro the caller can read before any parse, and refuses a side-effect command (for example `outputlookup`, `collect`, `sendemail`, `delete`, `script`) found in the expanded search, subsearches included. A computed macro that is not a plain string cannot be checked, so the search is refused and nothing is sent to Splunk. This closes the D-083 limit: a write hidden in a macro no longer reaches Splunk's parser. |
+| Empty data models (D-093) | No change to access. The populated values say what they measure; `unverified` does not change a score. |
+| External sign-in (D-094) | The index-access finding for an LDAP or SAML owner points at the group mapping, which is where the grant belongs. No new credential handling. Runbook and checklist: [AUTH_VERIFICATION.md](AUTH_VERIFICATION.md). |
+
+Remaining limits:
+
+- The guard expands the macros in the catalogue it reads for the signed-in user. A macro that the catalogue does not
+  list is left for Splunk's parse to resolve, and a catalogue that cannot be read refuses the search. A computed macro
+  other than one plain string is refused, not evaluated.
+- The lab used for the SAML check runs the identity provider and Splunk over HTTP on localhost, with unsigned
+  AuthnRequests (`signAuthnRequest = 0`) and the Splunk setting `sslVerifyServerCert` at its default. None of that is
+  a production configuration. Production SAML needs HTTPS, the identity provider's certificate pinned in `idpCertPath`,
+  and a decision about signed requests.
+- Macro creation and the guard were not run on a search head cluster in this release.
+- The live suite creates test users, macros and KV Store records on the instance it runs against. Do not run it against
+  production.

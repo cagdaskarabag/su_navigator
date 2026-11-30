@@ -183,6 +183,8 @@ Verified on: SUNavigator 0.11.0, Splunk Enterprise 10.4.3, 2026-11-25
 
 ![Requirements and readiness with grouped requirement results](images/user-guide/10-usecase-requirements.png)
 
+**Missing macros (0.17.0).** A requirement that is a search macro the instance lacks appears in a box with **Add macro**. Only a user with the `ucm_admin` role can press it; other users see the reason and the steps under **How to create this macro**. **Add macro** shows a preview first: the exact `macros.conf` stanza, the app it is written into (SUNavigator's own app), the sharing and permissions, every macro of the same name in any app (one such macro refuses the request), the SPL checks and the write-command guard. Confirming sends the preview's digest with the request, so a change between preview and confirm refuses it. Each creation and removal is in the audit trail (`macro.created`, `macro.removed`). **Remove macro** removes only a macro SUNavigator created, and only while its definition is still the one it wrote. An administrator can switch creation off with `[macros] create_enabled = false` in `ucm.conf`; then the buttons are disabled and you create the macro in Splunk. The live suite checks this flow through the API on Splunk Enterprise 10.6.2.5 (standalone, 30 Nov 2026); the browser flow was not walked through for this guide.
+
 **SPL and search.** The primary search (and a CIM search when available), with a **Copy** button.
 
 ![The SPL and search section](images/user-guide/11-usecase-spl.png)
@@ -755,6 +757,7 @@ Known small defects found while writing this guide are filed as issues: a refuse
 
 - No Enterprise Security output mode. The Platform card says behaviour with ES installed is unvalidated (no ES lab).
 - Not validated on Splunk Cloud or on a search head cluster. This guide covers a single Splunk Enterprise instance.
+- Add macro (0.17.0) and LDAP or SAML sign-in were checked on a standalone 10.6.2.5 lab only ([AUTH_VERIFICATION.md](AUTH_VERIFICATION.md) for sign-in). Not checked on a search head cluster.
 - Not a CMMC status tool and not a certification tool. The assessment, CMMC score, POA&M and snapshot features were retired in 0.14.0.
 - Searches are advice, not proof. Readiness says what could be checked. A deployed search can run and return nothing.
 - Inventory is not per user: discovery runs under the app's system session.

@@ -42,6 +42,8 @@ Steps:
    interface answers.
 4. Live suite without GitHub:
    `cd tests && PYTHONPATH=.:live:../tools python3 -m unittest live.test_live_splunk`
+   On the standalone Splunk 10.6.2.5 lab, five tests fail in the KV Store element-match group (N-15 in
+   `docs/ISSUES_PENDING.md`). Report them with the assertion text; they are not flaky, and the fix is not to weaken them.
 5. Live suite with GitHub (remote manifest and a real ESCU import of one
    category, then the repeat that must report unchanged with no new download):
    `UCM_LIVE_REMOTE=1 UCM_LIVE_REMOTE_SYNC=1 PYTHONPATH=.:live:../tools python3 -m unittest live.test_live_splunk.LiveRemoteEscuTest`
@@ -58,8 +60,8 @@ Steps:
    the reference label change with the source (a release tag for ESCU, a
    branch or tag for Fenre). Report what you saw.
 8. Package and inspect: `tools/package.sh`, then
-   `splunk-appinspect inspect dist/sunavigator-<version>.tar.gz --mode precert`.
-   Expect zero errors and zero failures.
+   `splunk-appinspect inspect dist/sunavigator-<version>.tar.gz --mode precert`,
+   and the same with `--included-tags cloud`. Expect zero errors and zero failures in both.
 9. Sigma regression check (once the Sigma release exists): translate the rules
    that have regression data, index the regression events into a throwaway
    index on the lab, run each translated search, and compare the match counts

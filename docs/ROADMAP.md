@@ -1,6 +1,13 @@
 # Roadmap
 
-Status: 0.12.1 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.
+Status: 0.17.0 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.
+
+## Where things stand at 0.17.0 (30 Nov 2026)
+
+- Built in 0.17.0 and waiting for the owner's review before the issue is closed: Add macro ([#10](https://github.com/cagdaskarabag/su_navigator/issues/10), D-092) and the empty-data-model rules ([#13](https://github.com/cagdaskarabag/su_navigator/issues/13), D-093).
+- LDAP and SAML sign-in checked on a standalone Splunk 10.6.2.5 lab (D-094, [AUTH_VERIFICATION.md](AUTH_VERIFICATION.md)).
+- Not planned: Splunk Cloud ([#3](https://github.com/cagdaskarabag/su_navigator/issues/3), D-078, D-090).
+- Open: five live-suite KV Store element-match failures on the standalone lab (N-15 in `docs/ISSUES_PENDING.md`), the field checks for #13 ([#31](https://github.com/cagdaskarabag/su_navigator/issues/31)), and the remaining checks under Coverage and validation.
 
 What the beta is for: finding out which parts people use (readiness and governed deployment; the compliance pages were retired in 0.14.0),
 and what breaks on their Splunk. Feedback goes through the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).
@@ -68,8 +75,8 @@ The defects of the external code review and the small fixes #43 to #45 are fixed
 ## Coverage and validation
 
 - Run the live suite on Splunk 10.4.x ([#42](https://github.com/cagdaskarabag/su_navigator/issues/42)).
-- Splunk Cloud validation ([#3](https://github.com/cagdaskarabag/su_navigator/issues/3)). Needs a trial stack.
-- Search head cluster with a deployer ([#2](https://github.com/cagdaskarabag/su_navigator/issues/2)). Needs a lab.
+- Splunk Cloud: not validated and not planned ([#3](https://github.com/cagdaskarabag/su_navigator/issues/3), D-078, D-090).
+- Search head cluster with a deployer ([#2](https://github.com/cagdaskarabag/su_navigator/issues/2)): validated in 0.16.1 (D-089). Add macro and external sign-in are not tested on a cluster yet.
 - Re-run the control-test campaign with the add-ons installed ([#23](https://github.com/cagdaskarabag/su_navigator/issues/23)). Not planned (D-079).
 - Read the CIM field reference ([#31](https://github.com/cagdaskarabag/su_navigator/issues/31)).
 
@@ -87,5 +94,5 @@ The defects of the external code review and the small fixes #43 to #45 are fixed
 
 ## Documentation housekeeping
 
-- Move the "Since 0.x" history in the README into a changelog.
+- The "Since 0.x" history moved into [CHANGELOG.md](../CHANGELOG.md) in 0.17.0.
 - Keep `docs/FEATURE_STATUS.md` in step with each issue above.

@@ -1,0 +1,208 @@
+# Changelog
+
+All releases of SUNavigator, newest first. The app was called Splunk Use Case Manager before 0.7.1; see the
+migration note in the [operator guide](docs/OPERATOR_GUIDE.md#migrating-from-splunk-use-case-manager-070).
+
+How this file was written: every entry is taken from the headings and version lines of
+[docs/DECISIONS.md](docs/DECISIONS.md), from the release commits in the git history (the commit that set the
+version in `sunavigator/default/app.conf`), and from the operator guide's "What changed" sections. Where a release has
+no decision record, its entry names its commit. Nothing here is a summary of unrecorded work. Builds are the `build`
+value in `app.conf` at the release commit. Git tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only (created before
+this changelog); no tag exists for 0.12.0 and later, and none was created for 0.17.0. Tagging is the maintainer's decision.
+
+## 0.17.0 (build 31), 30 Nov 2026
+
+Decisions D-090 to D-094. Release commit: see the git log for "Version 0.17.0 (build 31)".
+
+- **Add macro (issue #10, D-092).** A `ucm_admin` user can create a search macro that a use case requires and the
+  instance lacks, after a preview, a review and a digest check. The macro is created in SUNavigator's app only; a
+  same-name macro in any app is a conflict, never an overwrite. Creates and removals are audited. `[macros]
+  create_enabled` switches creation off.
+- **SPL guard expands macros before the parser (D-091; closes the D-083 limit).** Macros the user can read are expanded,
+  recursively, and the expanded search is checked for write commands and non-read-only subsearch commands before any
+  parse. A computed macro is expanded only when its definition is one plain string (Splunk's `comment(1)`).
+- **Empty data models (issue #13, D-093).** The populated check's text now says what `yes`, `no` and `unverified` do to
+  a score. Scoring is unchanged. The field-presence check stays open as issue #31.
+- **External sign-in (D-094).** For an owner whose roles come from LDAP or SAML, the index-access finding says the
+  grant belongs in the group mapping. LDAP and SAML were checked on a standalone instance; the runbook and checklist
+  are in [docs/AUTH_VERIFICATION.md](docs/AUTH_VERIFICATION.md).
+- **Documents.** This changelog, the licence and community files, and the decision and issue records.
+- **Tests.** Unit suite: 1262 tests, OK. Live suite on a standalone Splunk Enterprise 10.6.2.5 instance, 30 Nov 2026:
+  one run of 86 tests (72 passed, 5 failed, 9 skipped) and a second run of 11 tests (all passed, including the
+  populated, ESCU and Sigma tests with GitHub enabled). The five failures are the KV Store element-match group; three of
+  them also fail on the 0.16.1 code on the same instance (N-15 in `docs/ISSUES_PENDING.md`).
+
+## 0.16.1 (build 30), 30 Nov 2026
+
+Release commit `7fda31c`; decision D-089.
+
+- **Search head cluster, indexer peers and Enterprise Security 8.8 validated (D-089).** Splunk Enterprise 10.6.2.5: three
+  search head cluster members with a deployer, a three-peer indexer cluster (replication factor 3, search factor 2),
+  ES 8.8.0 and ESCU 6.11.1. Five defects fixed: discovery now lists indexes that exist only on the indexer peers,
+  deployment health ignores the captain's delegation lines, Sigma Windows searches use the add-on sourcetype and
+  source, the Sigma source panel shows its own description, and control-test messages name a missing test index.
+
+## 0.16.0 (build 29), 29 Nov 2026
+
+Release commit `f1914c3`; decision D-088.
+
+- **Sigma as a content source: in-app translator, release packs, attribution in the search.** A third source in the
+  Content source drop-down. The app reads Sigma release packs, digest-checked, and translates the rules to SPL in the app.
+
+## 0.15.0 (build 29 as in `app.conf`), 29 Nov 2026
+
+Release commit `f6e657d` (remote ESCU sync from the GitHub release package, Content source drop-down, provider-neutral
+plumbing). Decision D-087: content-source drop-down and remote ESCU synchronization (release package).
+
+## 0.14.0 (build 29), 28 Nov 2026
+
+Release commit `c125bb3`; decision D-086: compliance module retired (assessments, CMMC score, POA&M and evidence
+snapshots).
+
+## 0.13.0 (build 28), 28 Nov 2026
+
+Release commit `e1c8e19`; decision D-085: compliance module off by default (`[features] compliance`), API handlers split
+by domain.
+
+## 0.12.2 (build 27), 28 Nov 2026
+
+Release commit `234e9e5`; decision D-084: close the confirmed review items, name the scheduler reach, background
+Reindex, never touch Splunk Security Essentials (SSE).
+
+## 0.12.1 (build 26), 27 Nov 2026
+
+Release commit `ec87059`; decision D-083: subsearches that write are not parsed; control-test sourcetype note; lint
+rule L006. Macro-hidden writes were not covered; that limit was closed in 0.17.0 (D-091).
+
+## 0.12.0 (build 25), 27 Nov 2026
+
+Release commit `75d9330`; decision D-082: hardening release, the eleven low-severity items of the external review (#51).
+
+## 0.11.1 (build 24), 27 Nov 2026
+
+Release commit `6fa487c`; decision D-081: redirects, drift coverage, control-test scoping and three small fixes (#43,
+#44, #45, #48, #49, #50 from the beta and external reviews).
+
+## 0.11.0 (build 23), 25 Nov 2026
+
+Release commit `ae8dc0e` (Sprint 21); decision D-080: stabilisation. The browser guard fails closed, access gaps and
+overrides need a second look, refusals are audited.
+
+## 0.10.0 (build 22), 25 Nov 2026
+
+Release commit `9ad193c` (Sprint 20). Decisions D-077 (assessed state, objectives, POA&M, evidence snapshots, CMMC score;
+retired in 0.14.0), D-078 (platforms without a lab are not validated and not planned) and D-079 (delivery scope).
+
+## 0.9.9 (build 21), 25 Nov 2026
+
+Release commit `7136a3e` (Sprint 19); decision D-076: `ucm.framework/2` control catalogues (NIST 800-53, 800-171, CSF 2.0)
+and unmapped controls made visible.
+
+## 0.9.8 (build 20), 25 Nov 2026
+
+Release commit `5509f5c` (Sprint 18); decision D-075: lifecycle refinements and a tamper-evident audit trail.
+
+## 0.9.7 (build 19), 25 Nov 2026
+
+Release commit `9e15134` (Sprint 17); decision D-074: brownfield and navigation (graded coverage, data maturity,
+detections that already run).
+
+## 0.9.6 (build 18), 25 Nov 2026
+
+Release commit `6c2d7c7`; decision D-073: ESCU depth (enrichment from security_content, event-level data check).
+
+## 0.9.5 (build 17), 25 Nov 2026
+
+Release commit `6d75ac8`; decision D-072: owner decisions of 25 Nov 2026. No data lowers the score; macro help; email and
+webhook actions; Fenre findings.
+
+## 0.9.4 (build 16), 25 Nov 2026
+
+Release commit `5897ef8` (Sprint 15). Decisions D-070 (data evidence beside readiness, 30-day freshness, the environment
+health panel and the summary check) and D-071 (Apache License 2.0 for SUNavigator's own code, content and documentation).
+
+## 0.9.3 (build 15), 25 Nov 2026
+
+Release commit `456425c` (Sprint 14); decision D-069: operational health (dispatch failures, health and schedule advisories,
+cron jitter).
+
+## 0.9.2 (build 14), 25 Nov 2026
+
+Release commit `bd0c8ad` (Sprint 13); decision D-068: leading command names in the SPL guard, a scheduler role that
+cannot write, acceleration read from the listing.
+
+## 0.9.1 (build 13), 24 Nov 2026
+
+Release commit `33f2e01`; decision D-067: ES and ESCU read-only hand-off, and the populated check for CIM data models.
+
+## 0.9.0 (build 12), 24 Nov 2026
+
+Release commit `e6b7f56` (Sprint 11); decision D-066: provider-aware navigation, twin lineage, quality-aware discovery and
+the Plan deployment step.
+
+## 0.8.9 (build 11), 24 Nov 2026
+
+Release commit `91585aa`; decision D-065: advisory SPL lint, bounded-total warning and the documentation pass.
+
+## 0.8.8 (build 10), 24 Nov 2026
+
+Release commit `a54957c`; decision D-064: control-test precision and the 94-fixture campaign.
+
+## 0.8.7 (build 9), 24 Nov 2026
+
+Release commit `33abf9e`; decision D-063: scheduler-principal visibility, scheduled-run proof and the Settings listing.
+
+## 0.8.6, 24 Nov 2026
+
+Commit `8149285` (S7); decision D-062: nested-SPL guard, interactive-search switch and handler-only selection writes.
+
+## 0.8.5, 24 Nov 2026
+
+Commit `f2833e0` (S6); decision D-061: requirement result counts, wording, and selections as shared metadata.
+
+## 0.8.4 (build 6), 24 Nov 2026
+
+Commit `3bcc120` (S5); decision D-060: recommended next use cases.
+
+## 0.8.3, 24 Nov 2026
+
+Commit `aad6dec` (S4); decision D-059: catalogue facets, bookmarks, readiness availability and KPI cards.
+
+## 0.8.2, 24 Nov 2026
+
+Commit `2056a7b` (S3); decision D-058: use-case page summary, interactive search under the user's permissions.
+
+## 0.8.1, 24 Nov 2026
+
+Commit `16325c3` (S2); decision D-057: Home page as the default landing view.
+
+## 0.8.0, 24 Nov 2026
+
+Commit `104a82b` (S1); decision D-056: select-all for categories, readiness glossary and cache busting. A Splunk Lantern
+import on the `cursor/lantern-provider` branch was not part of this line; the main line dropped it on 23 Nov 2026
+(commit `647a90f`).
+
+## 0.7.3, 24 Nov 2026
+
+Commit `b1dfe8c` (sourcetype any-of groups). Decisions D-040 to D-055 are marked 0.7.3+ in the decision record; each
+names its own task (T-05 to T-25).
+
+## 0.7.2, 24 Nov 2026
+
+Release commit `7ed74bb`. Decisions D-037 (oneshot result contract), D-038 (SPL execution policy) and D-039 (evidence and job
+collections written with the system token).
+
+## 0.7.1, 20 Nov 2026
+
+Commit `3ffca28` (rename the app to SUNavigator and release 0.7.1). The tag `v0.7.1` points at `647a90f`, the commit
+that restored the 0.7.1 state of the main line.
+
+## 0.7.0, 20 Nov 2026
+
+Commit `1b241a1` (WP7: hardening and 0.7.0 release); operator guide in `48ef754`.
+
+## Earlier work, 19 to 20 Nov 2026
+
+Work packages WP0 to WP6 (commits `7ac493a` to `d46e2e7`): app skeleton, Fenre content provider, sync engine, searchable
+catalogue, readiness engine, selection backlog, guided deployment, framework coverage and run status. Decisions before
+D-037 are recorded in `docs/DECISIONS.md`.

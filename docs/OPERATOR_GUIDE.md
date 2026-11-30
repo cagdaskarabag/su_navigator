@@ -1,13 +1,15 @@
-# SUNavigator 0.16.1 — operator guide
+# SUNavigator 0.17.0 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.16.1**. It is written for a single Splunk Enterprise instance
+0.17.0**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install, and says where a search head cluster with a
 deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0, D-089).
-Splunk Cloud is **not** validated and not planned (no lab; D-078).
+Splunk Cloud is **not** validated and not planned (D-078, D-090).
+Sign-in through LDAP or SAML was checked on a standalone instance (D-094; runbook and checklist in
+[AUTH_VERIFICATION.md](AUTH_VERIFICATION.md)).
 
 Related documents (design, not how-to):
 
@@ -24,10 +26,38 @@ Related documents (design, not how-to):
 
 ---
 
-## What changed in 0.9.x to 0.16
+## What changed in 0.9.x to 0.17
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.17.0
+
+0.17.0 (build 31) adds a reviewed way to create a missing search macro, closes the gap in the SPL guard that let a
+macro hide a write command, states what an empty data model does to a score, and records how external sign-in was
+checked. Migration: no action is required for the first install; the notes below say what to check after an upgrade.
+
+- **Add macro (issue #10, D-092).** A user with `ucm_admin` sees **Add macro** next to a macro a use case needs and the
+  instance lacks (§6.2c). Preview shows the exact `macros.conf` stanza, the app it goes into (always SUNavigator's own),
+  the sharing and permissions, every macro of the same name in any app, and what the SPL guard finds in it. Creating
+  needs the preview's digest and a review tick. Nothing is overwritten. Each create and removal is audited. Removal
+  refuses a macro that was changed after it was created. `[macros] create_enabled = false` switches creation off (§7).
+- **The SPL guard expands macros before the parser (D-083 limit closed, D-091).** Before a search reaches Splunk's
+  parser, the app expands every macro the signed-in user can read, in every app and sharing level, recursively, and
+  refuses a search that contains a write command or a subsearch command that is not on the read-only list. A macro it
+  cannot read, or cannot expand with certainty, fails closed. A computed macro whose definition is one plain string, such as Splunk's
+  `comment(1)`, expands to that string; any other computed definition fails closed. After
+  an upgrade, a use case whose macros hide a write command is refused at validation and the refusal names the command.
+  Fix the macro; the guard does not change to allow it.
+- **Empty data models (issue #13, D-093).** Scoring is unchanged: a model with no events in the last 24 hours still makes
+  its requirement partial (D-072). The text now says what each populated value does: `yes` and `no` are measured,
+  `unverified` (the check did not run or did not finish) changes nothing, and `[discovery] populated_check = false`
+  makes every model `unverified`. Run **Data Inventory → Run discovery** once after the upgrade to refresh the
+  populated values. The field-presence check is issue #31.
+- **External sign-in (D-094).** When the scheduled-search owner signs in through LDAP or SAML, its roles come from the
+  group mapping. The index-access finding and its hint now say so (§3.5a, §4). The runbook and checklist are in
+  [AUTH_VERIFICATION.md](AUTH_VERIFICATION.md).
+- **Documents.** [CHANGELOG.md](../CHANGELOG.md) lists every release from the decision records and the git history.
 
 ### 0.16.1
 
@@ -962,7 +992,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.16.1.tar.gz
+# writes dist/sunavigator-0.17.0.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -980,11 +1010,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.16.1.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.17.0.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.16.1.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.17.0.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -1055,6 +1085,11 @@ instance. Before the first deployment:
 
 Search filters (`srchFilter`) on the role narrow the events further. A site that wants no index narrowing at all can
 keep `*`; the card then keeps the note so the choice stays visible.
+
+If the scheduled-search account signs in through LDAP or SAML, its roles come from the group mapping. Grant the index
+through Splunk's role mapping or the directory group, not by editing the role in Settings. Readiness says so for an
+external owner (D-094). The sign-in checks are in
+[AUTH_VERIFICATION.md](AUTH_VERIFICATION.md).
 
 ### 3.6 Optional GitHub token
 
@@ -1659,9 +1694,9 @@ Deployment tile states which readiness states block enabling.
     side-effect command (`outputlookup`, `collect`, `delete`, `fit … into`, …),
     also inside a `map search="..."` string, or when your role lacks the Splunk
     `search` capability. If the SPL uses macros, the button stays disabled until
-    **Parse and sample fields** has parsed the current content: Splunk then
-    expands the macros and the stored result shows whether a side-effect command
-    is hidden in them.
+    **Parse and sample fields** has checked the current content: the app expands
+    the macros itself before any parse (D-091), and the stored result shows whether
+    a side-effect command is hidden in them.
   - It is also disabled for SPL that this page cannot show: `savedsearch`,
     `loadjob`, `dbxquery`, the `savedsearch:` dataset, a `map` whose search is
     not a readable quoted string, a macro inside a `map` string and `map`
@@ -1710,6 +1745,30 @@ Over the Fenre `0e21f019` corpus the lint flags 141 of 19,771 searches (L001 80,
 L003 1, L004 3, L005 1, L006 2; L006 only adds findings to searches that L004 already flagged) and none of the 2,214 ESCU detections. The lists, and why the
 counts differ from the first estimate of 51 and 54, are in
 `docs/upstream/SPL_LINT_CORPUS.md`.
+
+### 6.2c Add macro (D-092)
+
+A use case can need a search macro that this instance does not define. The use-case page lists it in the requirements
+(box `ucm-macros`), with the reason. Only **`ucm_admin`** (and `admin`) can create one; other users see **Add macro**
+disabled.
+
+1. Press **Add macro** next to the missing macro. Fill in the argument inputs (the macro's arguments, if it takes any),
+   the definition (at most 10,000 characters, no control characters) and the sharing (`global` by default, or `app`).
+2. Press **Preview**. It shows the exact `macros.conf` stanza, the target app (always SUNavigator's own), the
+   permissions (read for everyone, write for `admin` and `sc_admin`), every macro with the same name in any app or
+   sharing level, the other argument counts, and any problem: a refused command, a computed (`iseval`) or indirect
+   expansion, a side effect, or an argument used as a command. A conflict or a refused command stops creation.
+3. Tick the review box. **Create** is enabled only when the preview is clean and the box is ticked.
+4. Creation writes a `pending` record to `uc_macros`, creates the macro in splunkd with your session, sets its ACL,
+   reads it back and compares it with the preview, and then marks the record `created`. If any step fails, the macro
+   and the record are removed again.
+5. **Remove** on the same box deletes a macro SUNavigator created. It refuses when the definition or the arguments
+   changed after creation, and says so. Nothing else is removed.
+
+Nothing is overwritten: a same-name macro in any app or sharing level is a conflict. Every create and removal is
+audited (`macro.created`, `macro.removed`); a refused request is audited as `refused.macros.create`. The setting
+`[macros] create_enabled = false` (§7) disables the Add macro buttons; removal of an existing macro is not switched off by
+it. Not validated on a search head cluster (§12).
 
 ### 6.3 Data Inventory
 
@@ -2145,6 +2204,7 @@ Common stanzas:
 | `[sync] max_invalid_ratio` | `0.2` | Category is not updated if more than this share of records fail validation. |
 | `[discovery] earliest` | `-7d` | Inventory window. |
 | `[discovery] populated_check` | `true` | `false` stops the per-model populated search (§6.4). `populated_max_models` (30) and `populated_timeout_seconds` (30) bound it. |
+| `[macros] create_enabled` | `true` | `false` disables the **Add macro** buttons (§6.2c). Removing a macro SUNavigator created still works. |
 | `[readiness] ready_threshold` | `90` | What “Ready” means. |
 | `[readiness] stale_hours` | `24` | When discovered data is treated as stale. |
 | `[deployment] require_approval` | `true` | `false` skips four-eyes (submit auto-approves). |
@@ -2197,7 +2257,7 @@ app. Do the steps in this order:
    $SPLUNK_HOME/bin/splunk restart
    ```
 
-4. **Install SUNavigator 0.16.1** as in §3.2. The first install omits
+4. **Install SUNavigator 0.17.0** as in §3.2. The first install omits
    `-update`, because `sunavigator` is a new app ID.
 5. **Re-create the GitHub token** if you use one (§3.6). It must be stored in
    realm `sunavigator`. The 0.7.0 token in realm `splunk_use_case_manager` is
@@ -2578,7 +2638,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.16.1)
+## 12. Known limitations (0.17.0)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -2589,11 +2649,16 @@ by design.
 - Search head clustering is validated on Splunk 10.6.2.5 with three members, a deployer and a three-peer indexer
   cluster (D-089, issue #2): deployer install, captain-only jobs and captain transfer, KV data across members,
   rolling restarts, peer indexes. After the first deployer install a rolling restart is needed before `ucm.conf`
-  replicates (§3.7). Other Splunk versions with a cluster, and roles mapped from LDAP or SAML, were not tested.
+  replicates (§3.7). Other Splunk versions with a cluster were not tested. Roles mapped from LDAP or SAML were checked
+  on a standalone 10.6.2.5 instance only (D-094, [AUTH_VERIFICATION.md](AUTH_VERIFICATION.md)); not on a cluster, and
+  SAML only with Keycloak 26.1.0 over HTTP on localhost.
   Earlier builds ran captain-only jobs on every member (fixed, D-055), and before 0.16.1 discovery missed indexes
   defined only on the peers and deployment health counted the captain's delegation lines (D-089).
 - Splunk Cloud is unvalidated (managed `limits.conf`, no file access, vetting) and not planned: no lab
-  (D-078, issue #3 dropped).
+  (D-078; issue #3 is closed as not planned, D-090).
+- On the standalone 10.6.2.5 instance used for 0.17.0, a KV Store query matches an array field only as a whole array,
+  so a filter on one tag, MITRE id, regulation or story returns nothing there. Five live tests fail for that reason, and
+  the 0.16.1 code fails three of them the same way on the same instance. Not known on a cluster (N-15, `docs/ISSUES_PENDING.md`).
 - Splunk Enterprise Security 8 output (findings or risk instead of Triggered Alerts)
   is not implemented and not planned (D-078, issues #4 and #27 dropped). ESCU is supported as a content source
   (§5.2a). Since 0.9.1 the app reads whether ES and ESCU are installed and the state of ESCU's
@@ -2643,14 +2708,15 @@ by design.
   unverified, §6.4); it is shown beside the requirement and never changes a score or state.
   It does not check fields, acceleration freshness or CIM tagging, and it is a snapshot from
   the last discovery. Models nothing references, models beyond the cap and models whose search
-  timed out are `unverified`. Whether a `no` should ever lower a score is an open product
-  decision (issue #13 stays open for it and for the field checks).
+  timed out are `unverified`. A `no` makes the requirement partial (D-072, D-093); the field
+  checks are issue #31.
 - **Scheduler index access (0.8.7, D-063):** the check reads index access only. It does
   not evaluate search filters (`srchFilter`), time-window limits or quotas, and it
   cannot see inside macros, data models, tags, event types, `index=*`, `map`,
   `savedsearch` or `loadjob`; those are reported as not verified, never as met. A role
   change does not mark stored assessments stale: press **Assess**. Role reads were validated on a search head cluster
-  with local roles (D-089, N-02); roles mapped from LDAP or SAML and Splunk Cloud were not tested (#17 is open).
+  with local roles (D-089, N-02). Roles mapped from LDAP or SAML were checked on a standalone instance (D-094), not on a
+  cluster; Splunk Cloud was not tested (#17 is open).
 - Discovery scans internal indexes only with `[discovery] include_internal = true`
   (§6.4); until then requirements on internal indexes stay `unverified` (#19).
 - Recommended next (D-060) is an ordering heuristic with starting weights that are
@@ -2659,11 +2725,11 @@ by design.
 
 **SPL checks**
 
-- A macro whose body holds a subsearch with a side-effect command is not seen before the parse: Splunk expands the
-  macro and runs the subsearch while it parses (the live test `test_policy_sees_commands_in_macros_inside_subsearches`
-  shows it). The policy still names the command from the parsed pipeline and refuses to deploy, preview or enable it,
-  but the write has happened by then, as the user who pressed Validate. Macros are server configuration that an
-  administrator creates, which is why this is a known limit and not a closed gap (D-083).
+- Macros are expanded before the parse, so a write command hidden in a macro is refused before Splunk's parser sees
+  it (D-091; the D-083 limit is closed). Two limits remain. The guard expands only the macros the signed-in user can
+  read; if it cannot read them it refuses the search. A computed macro (`iseval`) is refused unless its definition is
+  one plain string, because the guard does not evaluate expressions. Live: `test_policy_sees_commands_in_macros_inside_subsearches`
+  and `test_write_commands_are_refused_and_nothing_is_written`.
 - The SPL lint (§6.2b) is advice and covers six rules shown wrong on 10.2.9. It does
   not expand macros. A clean result is not proof of correct SPL. More rules only with evidence from the lab
   (#29).
@@ -2698,8 +2764,9 @@ by design.
   recommendations use `deployed_revision`, not that field. No issue.
 - Settings → Searches lists only your own searches by default; set Owner to All to see
   `SUN - …` searches (§9.14). Explained, not a defect (issue #9).
-- No "Add Macro" action exists; macros are listed by name. This is a product decision
-  that is still open: issue #10.
+- **Add macro** (§6.2c) creates a macro in SUNavigator's own app only and never overwrites one. Creation is not
+  validated on a search head cluster, where macro replication and the ACL on the other members are unchecked (D-092).
+  Issue #10 closes after the owner reviews D-092.
 
 **Control tests (§6.6a)**
 
@@ -2731,7 +2798,7 @@ by design.
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.16.1.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.17.0.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**

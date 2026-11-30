@@ -1,6 +1,6 @@
 # In-app help plan
 
-Status: plan only. Nothing here is implemented; the owner decided to stop changing the app until feedback has been collected. The plan is the starting point for the next release, which adds "how to use" help inside the app.
+Status: plan only, not built. The roadmap builds it only if beta feedback shows people get lost ([ROADMAP.md](ROADMAP.md)).
 
 Source: the walkthrough in [USER_GUIDE.md](USER_GUIDE.md) (Splunk 10.4.3, 94 screenshots in `images/user-guide/`, described in `images/user-guide/manifest.json`).
 

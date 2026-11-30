@@ -1,13 +1,13 @@
 # SUNavigator
 
-> **Beta.** SUNavigator 0.16.1 is prepared for public testing. It is validated on Splunk Enterprise 10.2.9 (single instance) and on Splunk Enterprise 10.6.2.5 (search head cluster with a deployer, indexer cluster, Enterprise Security 8.8.0), and was walked through on 10.4.3 (see the [User Guide](docs/USER_GUIDE.md)). Expect rough edges: the known issues are listed in [FEATURE_STATUS.md](docs/FEATURE_STATUS.md), the open work in [ROADMAP.md](docs/ROADMAP.md). Send feedback with the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).
+> **Beta.** SUNavigator 0.17.0 (build 31) is prepared for public testing. It is validated on Splunk Enterprise 10.2.9 (single instance) and on Splunk Enterprise 10.6.2.5 (search head cluster with a deployer, indexer cluster, Enterprise Security 8.8.0), and was walked through on 10.4.3 (see the [User Guide](docs/USER_GUIDE.md)). Expect rough edges: the known issues are listed in [FEATURE_STATUS.md](docs/FEATURE_STATUS.md), the open work in [ROADMAP.md](docs/ROADMAP.md). Send feedback with the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).
 >
 > SUNavigator is an aid for your own review. Its readiness and coverage results are not an audit and not a CMMC status determination. See the [Trademark notice](#trademark-notice) and [Licence](#licence-and-third-party-attributions).
 
-[![Version](https://img.shields.io/badge/version-0.16.x-blue.svg)](docs/OPERATOR_GUIDE.md#what-changed-in-09x-to-016)
+[![Version](https://img.shields.io/badge/version-0.17.x-blue.svg)](docs/OPERATOR_GUIDE.md#what-changed-in-09x-to-017)
 [![Splunk Compatibility](https://img.shields.io/badge/splunk-Enterprise%2010.x%2C%20SHC%2C%20ES%208.8%20%7C%20Cloud%3A%20not%20validated-orange.svg)](docs/OPERATOR_GUIDE.md#2-requirements)
 [![Python Support](https://img.shields.io/badge/python-3.9%20%7C%203.13-brightgreen.svg)](docs/DECISIONS.md#d-005-stdlib-only-python-compatible-with-39313)
-[![Tests](https://img.shields.io/badge/unit%20tests-1194%20passed-success.svg)](tests/)
+[![Tests](https://img.shields.io/badge/unit%20tests-1262%20passed-success.svg)](tests/)
 [![AppInspect](https://img.shields.io/badge/Splunk%20AppInspect-Clean-brightgreen.svg)](docs/DECISIONS.md#d-019-packaging-constraints-from-appinspect)
 
 **SUNavigator** is a native Splunk application for Splunk Enterprise (the package passes AppInspect; it is validated on a single instance and on a search head cluster with a deployer and Enterprise Security 8.8, not on Splunk Cloud; see [Support statement](#support-statement)) that bridges the gap between external security detection catalogues and live production environments. It empowers SOC and detection engineering teams to **discover**, **assess**, **backlog**, **validate**, and **safely deploy** monitoring use cases with built-in four-eyes governance.
@@ -132,7 +132,7 @@ Package the production `.tar.gz` bundle from this repository:
 git clone https://github.com/cagdaskarabag/su_navigator.git
 cd su_navigator
 ./tools/package.sh
-# Output: dist/sunavigator-0.16.1.tar.gz
+# Output: dist/sunavigator-0.17.0.tar.gz
 ```
 
 ### CLI Installation (Recommended)
@@ -140,7 +140,7 @@ cd su_navigator
 Splunk Web's UI upload times out on packages over standard browser HTTP limits. Install via the Splunk CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app dist/sunavigator-0.16.1.tar.gz \
+$SPLUNK_HOME/bin/splunk install app dist/sunavigator-0.17.0.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -241,8 +241,10 @@ SUNavigator is validated on two labs (lab results in
 
 Not validated:
 
-- **Splunk Cloud.** The package passes AppInspect with the `cloud` tag, but nothing has been run on a Cloud stack
-  and the vetting submission has not been made (no lab, D-078).
+- **Splunk Cloud.** Not validated and not planned. The package passes AppInspect with the `cloud` tag, but nothing has
+  been run on a Cloud stack and the vetting submission has not been made (D-078, D-090).
+- **External sign-in (LDAP, SAML).** Checked on a standalone Splunk 10.6.2.5 instance with OpenLDAP and Keycloak 26.1.0
+  (D-094). Not checked on a cluster. The runbook and checklist are in [AUTH_VERIFICATION.md](docs/AUTH_VERIFICATION.md).
 - **Enterprise Security output.** SUNavigator has no ES output mode (findings, notable events, risk); with ES
   installed it reads ES and ESCU state and hands off to ES Content Management. That hand-off was checked on ES 8.8.0;
   other ES releases are reported as unverified. ESCU as a content source is supported.
@@ -262,7 +264,9 @@ If you run SUNavigator on Splunk Cloud, treat it as untested and check the resul
 | 🔒 **[Security & RBAC Model](docs/SECURITY.md)** | Detailed trust boundaries, Splunk capability definitions, and credential handling. |
 | 🧾 **[Final report](docs/FINAL_REPORT.md)** | What was delivered in 0.9.2 to 0.11.0, what was not done and why, what the lab validated, and what is open. |
 | 🗂️ **[Pending issues](docs/ISSUES_PENDING.md)** | Which GitHub issues the code resolves (with ready closing comments), which stay open, and drafts of new issues. |
-| 📜 **[Architecture Decision Records (ADRs)](docs/DECISIONS.md)** | Recorded technical decisions and trade-offs (D-001 through D-080). |
+| 📜 **[Architecture Decision Records (ADRs)](docs/DECISIONS.md)** | Recorded technical decisions and trade-offs (D-001 through D-094). |
+| 🔐 **[External sign-in verification](docs/AUTH_VERIFICATION.md)** | LDAP and SAML checks on a throwaway instance (D-094): what was verified, the runbook, the checklist and the limits. |
+| 🗒️ **[Changelog](CHANGELOG.md)** | Release history, reconstructed from the decision records and the git history. |
 | 📋 **[Implementation Plan](docs/IMPLEMENTATION_PLAN.md)** | Work package breakdown (WP0–WP9), what is deferred or dropped and why, and validation test matrices. |
 
 ---
@@ -285,7 +289,7 @@ su_navigator/
 │   └── appserver/static/         # Simple XML JS modules and styles
 ├── tools/                        # Development, packaging, and bundle CLI tools
 ├── tests/                        # Automated test suites
-│   ├── unit/                     # 1194 mocked unit tests (runs without Splunk)
+│   ├── unit/                     # 1262 mocked unit tests (runs without Splunk)
 │   ├── js/                       # Node tests of the browser modules (run by the unit suite when Node is present)
 │   ├── fixtures/readiness/       # Readiness regression corpus and its baseline
 │   └── live/                     # Integration tests against live Splunk instances

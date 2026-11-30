@@ -1,4 +1,64 @@
-# Final report: Sprints 13 to 21 (0.9.2 to 0.11.0)
+# Final report
+
+## 0. Release 0.17.0 (build 31, 30 Nov 2026)
+
+Decisions D-090 to D-094. The 0.11.0 sprint report follows in section "Sprints 13 to 21" and is not updated.
+
+| Check | Result |
+|---|---|
+| Unit suite, `cd tests && python3 -m unittest discover -s unit -t .` | `OK`, 1262 tests |
+| JavaScript suites, every `tests/js/test_*.js` with `node` | 22 files, all exit 0, no FAIL line |
+| Live suite, standalone Splunk Enterprise 10.6.2.5 (30 Nov 2026), run A (all tests, GitHub off) | 86 tests: 72 passed, 5 failed, 9 skipped |
+| Live suite, same instance, run B (GitHub on, conf write on) | 11 tests: all passed (populated yes/no/unverified and switched off, ESCU refuse and manifest, ESCU sync with repeat unchanged, Sigma provider list, Sigma sync, Sigma pin refusal, Sigma manifest, remote manifest) |
+| AppInspect precert, plain | 0 errors, 0 failures, 5 warnings, 144 success |
+| AppInspect precert, `--included-tags cloud` | 0 errors, 0 failures, 4 warnings, 141 success |
+| Tags | None created |
+
+The five failures in run A are `LiveKVStoreParityTest.test_operators_match_in_memory_semantics`,
+`LiveApiTest.test_facets_match_filters`, `LiveApiTest.test_offline_import_and_read_paths`,
+`LiveProviderNavigationTest.test_twin_links_both_ways_with_and_without_the_twin` and
+`LiveProviderNavigationTest.test_wave_story_and_data_source_facets_equal_filter_totals`. Their first assertion
+messages: facets `Tuples differ: (200, 0) != (200, 1)`; offline import `False is not true`; operators
+`Lists differ: [] != ['a']`; twin links `False is not true : 0`; wave story `0 != 1 : ('story', {'id': 'Brute Force',
+'count': 1})`. Three of them (operators, facets, offline import) were also run on the 0.16.1 code (`7fda31c`) on the
+same instance and failed the same way; the other two were not run on 0.16.1 (N-15 in `docs/ISSUES_PENDING.md`). They are
+reported as failures, not as flaky tests.
+
+### Decisions
+
+| Decision | Built | Evidence |
+|---|---|---|
+| D-092, issue #10: Add macro | Preview, digest-confirmed create, same-name conflict refusal, rollback, audit, removal of created macros only, `[macros] create_enabled` | `tests/unit/test_macros.py` (27 tests); live `LiveMacroTest` (five tests, in run A) |
+| D-091: SPL guard expands macros before the parse; closes the D-083 limit | Recursive expansion, fail-closed on unreadable or computed macros, plain-string `comment(1)` | `tests/unit/test_parse_guard.py` (41 tests, including `test_comment_macro_as_splunk_ships_it_is_sent`); live `test_write_commands_are_refused_and_nothing_is_written` ok in run A |
+| D-093, issue #13: empty data models | Populated check text and tests; an empty model stays partial (D-072); field checks left to #31 | `tests/unit/test_populated.py`; live `LivePopulatedTest` in run B (ok, including the switched-off run) |
+| D-094: external sign-in | Owner type read from the user record; group-mapping wording for LDAP and SAML owners | `tests/unit/test_principal.py` (71 tests); LDAP and SAML sign-in checked on the lab, see `docs/AUTH_VERIFICATION.md` |
+
+### LDAP and SAML
+
+Both were checked on a throwaway standalone Splunk 10.6.2.5 in its own directory, on non-default ports, with OpenLDAP
+2.6.10 and Keycloak 26.1.0. LDAP signed in three users with type `LDAP` and the roles mapped from their groups. SAML
+signed in the same three users with type `SAML`, with usernames `<name>@sun.lab` and the same roles. The problems found
+(the role-map stanza name `roleMap_SAML`, the unsigned AuthnRequest setting, the single active `authType`, and
+`sslVerifyServerCert` at its default) and the limits are in `docs/AUTH_VERIFICATION.md`, which also holds the LDAP
+runbook and the SAML checklist. Recorded reads (no secrets) are outside the repository.
+
+### Open items
+
+- N-15: KV Store does not match an element of an array field on the 10.6.2.5 standalone lab; five live tests fail.
+  Not known on a search head cluster. The D-089 cluster is no longer available.
+- #31: field and acceleration checks for #13 are not built.
+- Add macro and external sign-in are not tested on a search head cluster.
+- Splunk Cloud: not validated and not planned (D-078, D-090). Issue #3 to be closed as not planned by the owner.
+- Issues #10 and #13 to be closed by the owner after review of D-092 and D-093.
+
+### Owner questions
+
+1. Which identity provider and sign-in method does the production scheduled-search owner use?
+2. Should SAML and Add macro be validated on a search head cluster before the next announcement?
+
+---
+
+## Sprints 13 to 21 (0.9.2 to 0.11.0)
 
 *Status at 0.11.0, build 23, 2026-11-25. Everything below was checked against `main` and the lab results
 recorded in `docs/IMPLEMENTATION_PLAN.md`.*

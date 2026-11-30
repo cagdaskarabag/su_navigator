@@ -171,8 +171,8 @@ Deferred at 0.9.1, and what became of each by 0.10.0:
 | ES output mode (findings, notable events, risk) and ES-installed validation | **Dropped**: no ES lab, not planned (D-078) | issues #4, #27 |
 | Alert action profiles (email, webhook) | Built in 0.9.5 (D-072) | #28 closed |
 | Counts beyond the catalogue marked at the 50,000 bound; join scan paged | Catalogue part done; paged counts remain | #14 closed, #24 open |
-| Macro assistance ("Add Macro") | Decided: help section, no button (D-072) | #10 closed |
-| Field and acceleration checks behind `populated`; scoring decision | Scoring decided (an empty model is partial, D-072); field reference, field presence and acceleration freshness not built | #13 closed, remainder in #31 |
+| Macro assistance ("Add Macro") | Help section decided in 0.9.5 (D-072); built with preview, audit and a setting in 0.17.0 (D-092) | #10 open until the owner reviews D-092 |
+| Field and acceleration checks behind `populated`; scoring decision | Scoring decided (an empty model is partial, D-072, D-093); field reference, field presence and acceleration freshness not built | #13 open until the owner reviews D-093; remainder in #31 |
 | Background Reindex | Not built; not simple with the existing job mechanism | #25 open |
 | Browser tests | Node logic tests exist; Splunk Web is checked by hand | #15 open |
 
