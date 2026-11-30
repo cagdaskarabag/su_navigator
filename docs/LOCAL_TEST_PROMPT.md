@@ -42,8 +42,8 @@ Steps:
    interface answers.
 4. Live suite without GitHub:
    `cd tests && PYTHONPATH=.:live:../tools python3 -m unittest live.test_live_splunk`
-   On the standalone Splunk 10.6.2.5 lab, five tests fail in the KV Store element-match group (N-15 in
-   `docs/ISSUES_PENDING.md`). Report them with the assertion text; they are not flaky, and the fix is not to weaken them.
+   Five tests in the KV Store element-match group (N-15, fixed in 0.17.1, D-095) failed on the standalone 10.6.2.5 lab before
+   0.17.1 and pass on it now. A failure there is new: report it with the assertion text; do not weaken the test.
 5. Live suite with GitHub (remote manifest and a real ESCU import of one
    category, then the repeat that must report unchanged with no new download):
    `UCM_LIVE_REMOTE=1 UCM_LIVE_REMOTE_SYNC=1 PYTHONPATH=.:live:../tools python3 -m unittest live.test_live_splunk.LiveRemoteEscuTest`

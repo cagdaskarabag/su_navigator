@@ -193,6 +193,16 @@ migration `0004_catalog_facets_v3` writes only the facets document, which report
 rewrites the summaries, sets the derived flags and stores the facets. Until then a filter on a
 field an old summary lacks skips those documents, never errors.
 
+**Array fields and KV Store (0.17.1, D-095, N-15).** On Splunk 10.6.2.5 standalone (measured 30 Nov 2026) KV Store
+compares an array of strings as a whole value: `{"domains": "security"}` does not match `["security", "identity"]`, and
+`$in` or `$regex` do not look inside the array. Each array a filter uses (`domains`, `sourcetypes`, `mitre_ids`,
+`frameworks`, `quality_flags`, `analytic_stories`, `data_sources`) is therefore stored a second time as `<field>_m` =
+`[{"v": value}, ...]` (`storage/elements.py`), and filters query the dotted path `<field>_m.v`, which KV Store matches
+element by element. Every catalogue summary is built with the copies, and every change to `quality_flags` refreshes
+them (`refresh_element_fields`). Migration `0007_catalog_element_copies` adds them to summaries older than version 8
+without changing their version. KV Store refuses `$nin`, `$exists`, `$all`, `$size`, `$elemMatch` and a list argument
+to `$in` with HTTP 400, and `storage/kvstore.py` (`check_query`) refuses them the same way in the in-memory store.
+
 App state (`uc_sync_state`, D-033):
 
 | Key | `doc_type` | Contents |

@@ -1,5 +1,52 @@
 # Final report
 
+## 0. Release 0.17.1 (build 32, 30 Nov 2026)
+
+Decision D-095 (N-15). The five live tests that failed on 0.16.1 and on 0.17.0 now pass on the same standalone instance.
+The 0.17.0 section below is kept as it was written.
+
+| Check | Result |
+|---|---|
+| Unit suite, `cd tests && python3 -m unittest discover -s unit -t .` | `OK`, 1278 tests |
+| JavaScript, every `tests/js/test_*.js` with `node` | 19 files, all exit 0 |
+| Live suite, standalone Splunk Enterprise 10.6.2.5, run A (GitHub off) | 87 tests, OK, 78 passed, 9 skipped |
+| Live suite, same instance, run B (GitHub, remote sync, conf write on) | 87 tests, OK, 84 passed, 3 skipped |
+| AppInspect precert, plain | 0 errors, 0 failures, 5 warnings, 144 success |
+| AppInspect precert, `--included-tags cloud` | 0 errors, 0 failures, 4 warnings, 141 success |
+| Tags | None created |
+
+**N-15 before and after, same instance.** Five tests, with the first assertion line of each failure:
+
+| Test | 0.16.1 (`7fda31c`) | 0.17.0 (`201ec8c`) | 0.17.1 |
+|---|---|---|---|
+| `LiveKVStoreParityTest.test_operators_match_in_memory_semantics` | FAIL `Lists differ: [] != ['a']` | FAIL, same | ok |
+| `LiveApiTest.test_facets_match_filters` | FAIL `Tuples differ: (200, 0) != (200, 1)` | FAIL, same | ok |
+| `LiveApiTest.test_offline_import_and_read_paths` | FAIL `False is not true` | FAIL, same | ok |
+| `LiveProviderNavigationTest.test_twin_links_both_ways_with_and_without_the_twin` | FAIL `False is not true : 0` | FAIL, same | ok |
+| `LiveProviderNavigationTest.test_wave_story_and_data_source_facets_equal_filter_totals` | FAIL `0 != 1 : ('story', ...)` | FAIL, same | ok |
+
+Command (the same for each commit; the password is read from `UCM_SPLUNK_PASSWORD` and is not written to any file):
+`cd tests && UCM_LIVE_SPLUNK=1 UCM_SPLUNK_URL=<management URL> UCM_SPLUNK_USER=admin UCM_SPLUNK_VERIFY_TLS=0 PYTHONPATH=.:live:../tools python3 -m unittest -v live.test_live_splunk.LiveKVStoreParityTest.test_operators_match_in_memory_semantics live.test_live_splunk.LiveApiTest.test_facets_match_filters live.test_live_splunk.LiveApiTest.test_offline_import_and_read_paths live.test_live_splunk.LiveProviderNavigationTest.test_twin_links_both_ways_with_and_without_the_twin live.test_live_splunk.LiveProviderNavigationTest.test_wave_story_and_data_source_facets_equal_filter_totals`.
+
+**Root cause.** KV Store compares an array of strings as a whole value; only a dotted path into an array of objects matches
+element by element (measured, 30 Nov 2026). The app and the in-memory test store both assumed element matching. Fixed by
+element copies queried as `<field>_m.v` (D-095). The in-memory store now refuses what KV Store refuses.
+
+**Other results in the runs.** Run A on 0.17.0 also failed `LiveApiTest.test_availability_filter_matches_readiness_counts`
+once (`5 != 6 : partially_ready`). The same test passed three times in a row on the same lab state, and the cause is not
+known. It compares two separate API calls, so a readiness change between them would explain it; not reproduced, not
+attributed. It passed in both final runs.
+
+**Upgrade check on the lab.** The lab catalogue was put back to summary version 7 without copies, and the migration
+`0007_catalog_element_copies` ran on the worker's next cycle: 1250 summaries, no mismatches between an array and its
+copy, and the domain and MITRE filters returned the counts of a Python scan (3 and 6). The summaries stay at version 7 until
+Reindex.
+
+**Not measured.** Splunk 10.2.9, a search head cluster and other versions. The cluster used for 0.16.1 is no longer
+available.
+
+---
+
 ## 0. Release 0.17.0 (build 31, 30 Nov 2026)
 
 Decisions D-090 to D-094. The 0.11.0 sprint report follows in section "Sprints 13 to 21" and is not updated.

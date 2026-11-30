@@ -1,11 +1,13 @@
-# SUNavigator 0.17.0: feature status
+# SUNavigator 0.17.1: feature status
 
-**Beta.** Version 0.17.0, build 31. Tagging is the maintainer's. The open work is in [ROADMAP.md](ROADMAP.md).
+**Beta.** Version 0.17.1, build 32. Tagging is the maintainer's. The open work is in [ROADMAP.md](ROADMAP.md).
 Validated on Splunk Enterprise 10.2.9, single instance, and on **Splunk Enterprise 10.6.2.5 with a three-member search
 head cluster and a deployer, a three-peer indexer cluster (replication factor 3, search factor 2) and Enterprise
 Security 8.8.0** with ESCU 6.11.1 (0.16.1, D-089). Splunk Cloud is **not validated and not planned** (D-078, D-090).
 Sign-in with LDAP and with SAML was checked on a standalone **Splunk Enterprise 10.6.2.5** lab on 30 Nov 2026 (0.17.0,
 D-094, [AUTH_VERIFICATION.md](AUTH_VERIFICATION.md)); not on a search head cluster.
+Catalogue and readiness filters on array fields (domain, MITRE id, sourcetype, regulation, quality flag, story, data
+source) were fixed for the same standalone 10.6.2.5 instance in 0.17.1 (N-15, D-095); not measured on a cluster or other versions.
 
 A full walkthrough of every page, by role, was also run on Splunk Enterprise 10.4.3 (macOS, arm64) and is written up in
 [USER_GUIDE.md](USER_GUIDE.md). It worked, with the small defects below. The live test suite has not been run on 10.4.x (issue #42).
@@ -45,8 +47,8 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Roles | Viewer, analyst, content manager, deployment operator, scheduler, admin; denied actions return 403 | §4 |
 | Search head cluster | Splunk 10.6.2.5: three members and a deployer, three indexer peers (RF 3, SF 2), ES 8.8.0. Deployer install, jobs on the captain only (move after a captain transfer, no duplicates), KV data the same on every member, rolling restart without manual action, indexes on the peers listed by discovery, scheduler role reads, live suite on the captain and on another member | §3.7, D-089 |
 | ES 8.8 hand-off | ES 8.8.0 and ESCU 6.11.1 detected; the state of ESCU's shipped search is read; the Content Management link (`ess_content_management`) verified; parallel-copy warning shown | §5.2b, D-089 |
-| Packaging | AppInspect precert, 0.17.0: plain 0 errors, 0 failures (5 warnings); `cloud` tag 0 errors, 0 failures (4 warnings) | D-019, D-090 |
-| Tests | 1262 unit tests and Node tests of the browser code (0.17.0); lab live suite on 10.6.2.5 standalone, see [FINAL_REPORT.md](FINAL_REPORT.md) §0.17.0 | `docs/IMPLEMENTATION_PLAN.md` |
+| Packaging | AppInspect precert, 0.17.1: plain 0 errors, 0 failures (5 warnings, 144 success); `cloud` tag 0 errors, 0 failures (4 warnings, 141 success) | D-019, D-095 |
+| Tests | 1278 unit tests (0.17.1); 19 Node test files for the browser code, all exit 0; lab live suite on 10.6.2.5 standalone: 87 tests, OK, in both configurations, see [FINAL_REPORT.md](FINAL_REPORT.md) §0.17.1 | `docs/IMPLEMENTATION_PLAN.md` |
 
 ## Built, limited
 

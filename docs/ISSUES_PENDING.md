@@ -1,5 +1,8 @@
 # Issues: what to close, what stays open, what to file
 
+*Update at 0.17.1 (2026-11-30, D-095): N-15 is fixed for the standalone 10.6.2.5 instance; its five live tests pass on the
+0.17.1 code. The cluster and other Splunk versions are not measured. Nothing was posted to GitHub.*
+
 *Update at 0.17.0 (2026-11-30, D-090 to D-094): #10 is built (D-092) and #13 is done (D-093); close both after review. #3 is not planned (D-078). The D-083 known limit (macros hiding write commands) is closed by D-091. External sign-in is verified on a throwaway instance (D-094, `docs/AUTH_VERIFICATION.md`). New draft N-15 records a KV Store element-matching finding on the standalone lab; five live tests fail there with the 0.16.1 code too.*
 
 *Update at 0.16.1 (2026-11-29, D-089): a lab exists after all (Splunk 10.6.2.5, three-member search head cluster with a deployer, three-peer indexer cluster RF 3 / SF 2, ES 8.8.0, ESCU 6.11.1). #2 is validated (deployer install, captain-only jobs and captain transfer, KV visibility, rolling restarts, peer indexes) and can be closed as completed once the owner has read D-089. N-02 / #18 is answered for the search head cluster (viewer 403 on the user read, system token succeeds); the Splunk Cloud half stays open with #3. N-11 / #27 is validated on ES 8.8.0 except for a detection enabled in ES, which was not enabled because the validation did not change ES configuration. #4 (ES output mode) stays a design question. Five defects were found and fixed in 0.16.1 (D-089). Nothing was posted to GitHub.*
@@ -735,29 +738,30 @@ detection enabled in ES (enabling one changes ES configuration, which the valida
 >   measurement with 0 false positives against the parser where Splunk rejects the SPL.
 > - [ ] The lint stays advisory: no score, approval, gate or refusal changes.
 
-### N-15 KV Store queries do not match an element of an array field on the 10.6.2.5 standalone lab
+### N-15 KV Store queries do not match an element of an array field on the 10.6.2.5 standalone lab (fixed in 0.17.1, D-095)
 
 *Labels: platform, validation.*
 
-On the throwaway standalone instance (Splunk Enterprise 10.6.2.5, KV Store `ready`, storage engine `wiredTiger`,
-30 Nov 2026), a query on an array field matches only the whole array. A document with `tags: ["x", "y"]` is returned by
-`{"tags": ["x", "y"]}` but not by `{"tags": "x"}` or `{"tags": {"$in": ["x"]}}`. The app declares its multi-valued
-fields as `string` with `enforceTypes = false` (`default/collections.conf`, the comment on top of that file) and relies on
-element matching for catalogue filters on tags, MITRE ids, regulations and stories, for the twin links, and for the KV
-parity test.
+**Status: fixed for the standalone instance (Splunk Enterprise 10.6.2.5, KV Store `ready`, `wiredTiger`, 30 Nov 2026).
+Not measured on other Splunk versions or on a search head cluster.**
 
-Five live tests fail on that instance: `LiveKVStoreParityTest.test_operators_match_in_memory_semantics`,
-`LiveApiTest.test_facets_match_filters`, `LiveApiTest.test_offline_import_and_read_paths`,
-`LiveProviderNavigationTest.test_twin_links_both_ways_with_and_without_the_twin` and
-`LiveProviderNavigationTest.test_wave_story_and_data_source_facets_equal_filter_totals`. Three of them (operators, facets,
-offline import) fail the same way with the 0.16.1 code (`7fda31c`) on the same instance, so those three are not caused by
-0.17.0. The other two were not run on 0.16.1. Whether the search head cluster in D-089 behaves the same way is not known:
-the cluster is no longer available.
+*Root cause.* KV Store compares an array of strings as a whole value. `{"tags": "x"}` and `{"tags": {"$in": ["x"]}}` do not
+match `["x", "y"]`; `$regex`, `$gt` and `$ne` do not look inside it either. A dotted path into an array of objects does
+match element by element. The app queried the array fields as if KV Store matched elements, and the in-memory store used by
+the unit tests matched elements too, so the unit suite passed. It is not a 0.17.0 regression: the same five tests fail on
+0.16.1 (`7fda31c`) with the same assertion text.
 
-Next step: run the element probe (insert one document with an array field, query by one element) on a search head
-cluster member and on a fresh standalone install, record the KV Store version, and decide between a query form that
-works on every instance and a documented requirement. Until then, catalogue filters on array fields can return
-nothing on this kind of instance.
+*Fix (0.17.1, D-095).* Each array a filter uses is stored a second time as `<field>_m` = `[{"v": value}]` and queried as
+`<field>_m.v`. The in-memory store now follows the measured rules, and refuses the forms KV Store refuses
+(`$nin`, `$exists`, `$all`, `$size`, `$elemMatch`, a list argument to `$in`) with HTTP 400. Existing catalogues get the
+copies from migration `0007_catalog_element_copies` on the first worker run after the upgrade. The measured truth table is
+`tests/unit/test_kv_semantics.py`; the live parity test checks the same table against the live store
+(`LiveKVStoreParityTest`).
+
+*Evidence.* The five tests, before and after, on the standalone instance: see D-095 and `CHANGELOG.md` 0.17.1.
+
+*Still open.* A search head cluster member and Splunk 10.2.9 were not probed with the element forms. Before relying on the
+catalogue filters on a cluster, run `LiveKVStoreParityTest` there; a different result is a new issue.
 
 ## 4. Issues filed after the 10.4.3 walkthrough
 

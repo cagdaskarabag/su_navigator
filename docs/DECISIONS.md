@@ -2877,3 +2877,41 @@ as drift.
   HTTPS; a second identity provider; the readiness reader against a live SAML owner.
 * **Owner question.** Which identity provider and which sign-in method the production scheduled-search owner uses
   (`docs/AUTH_VERIFICATION.md` §6).
+
+## D-095 KV Store array fields: element copies for catalogue filters, and an in-memory store that matches KV Store (issue N-15)
+*0.17.1.*
+
+* **Context.** Five live tests failed on the standalone Splunk Enterprise 10.6.2.5 instance (N-15 in
+  `docs/ISSUES_PENDING.md`): `LiveKVStoreParityTest.test_operators_match_in_memory_semantics`, `LiveApiTest.test_facets_match_filters`,
+  `LiveApiTest.test_offline_import_and_read_paths`, `LiveProviderNavigationTest.test_twin_links_both_ways_with_and_without_the_twin`,
+  `LiveProviderNavigationTest.test_wave_story_and_data_source_facets_equal_filter_totals`. The 0.16.1 code (`7fda31c`) fails the same
+  five with the same assertion text, so 0.17.0 did not cause them.
+* **Cause (measured, 30 Nov 2026, 10.6.2.5 standalone, `enforceTypes` true and false alike).** KV Store compares an array of strings
+  as a whole value: `{"tags": "x"}` and `{"tags": {"$in": ["x"]}}` do not match `["x","y"]`; `$regex`, `$gt` and `$ne` compare the
+  whole value too. A dotted path into an array of objects matches element by element (`to.v` with `$in`, `$regex`, `$ne`, equality).
+  `$elemMatch`, `$all`, `$size`, `$exists`, `$nin`, a list argument to `$in` and a dict used as an equality value return HTTP 400.
+  The in-memory store used by the unit tests matched elements, so the unit suite passed while the live suite failed.
+* **Decision.** Each array a filter uses (`domains`, `sourcetypes`, `mitre_ids`, `frameworks`, `quality_flags`, `analytic_stories`,
+  `data_sources`) is stored a second time as `<field>_m` = `[{"v": value}, ...]` (`storage/elements.py`). The catalogue query
+  (`catalog/query.py`), the framework coverage domain filter (`frameworks/coverage.py`) and the readiness quality-flag filter
+  (`readiness/recommend.py`) query `<field>_m.v`. `SUMMARY_VERSION` becomes 8. Every writer of a catalogue summary, and both places
+  that change `quality_flags` after the summary (`catalog/derived.py`), refresh the copy. The in-memory store implements the measured
+  rules and refuses the forms above with HTTP 400, before it reads any document (`check_query`).
+* **Migration.** `0007_catalog_element_copies` (appended, never reordered) adds the copies to every summary below version 8 from the
+  arrays it already holds. It does not change `summary_version`, so the outdated-summary count stays until Reindex. Reindex is
+  optional for the filters.
+* **Tests.** `tests/unit/test_kv_semantics.py` holds the measured truth table (every row of the probe) and checks the in-memory store
+  against it; the refusal rules; the element-copy helper; the migration with paging; the duplicate-flag refresh; and every array facet
+  against a Python-side count over the stored documents. `LiveKVStoreParityTest` checks the same table against the live store and
+  `LiveKVStoreParityTest.test_paging_and_boolean_operators` covers paging on a private `doc_type`.
+* **Evidence.** Before (lab, 0.17.0 at `201ec8c`, worktree): full live run with GitHub, remote sync and conf write, 86 tests, 5 failed
+  (the N-15 five), 3 skipped (run B); default run, 86 tests, 6 failed (the N-15 five, and
+  `test_availability_filter_matches_readiness_counts`, which passed in three isolated repeats and is not attributed), 9 skipped (run A).
+  Before, 0.16.1 (`7fda31c`): the five tests, all FAIL. After (0.17.1 build 32, the same lab): the five tests pass (`5 tests, OK`); full
+  run B (GitHub, remote sync, conf write on): 87 tests, OK, 3 skipped (84 passed); full run A (GitHub off): 87 tests, OK, 9 skipped
+  (78 passed). The 3 and 9 skips are the ESCU, Sigma and external-match tests, which need ESCU installed and are not on this lab. Migration 0007 was observed on the lab: 1250 summaries put back to version 7
+  without copies, the worker recorded `0007_catalog_element_copies`, and the domain and MITRE filters returned the counts a Python
+  scan of the stored arrays gives (3 and 6).
+* **Not verified.** Splunk 10.2.9, a search head cluster, and any other Splunk version. The search head cluster used for 0.16.1 is
+  no longer available. Run `LiveKVStoreParityTest` on any new instance before relying on the catalogue filters there.
+* **Upgrade.** Install as usual. The worker adds the copies within a minute. Press Reindex once to clear the "Reindex needed" hint.

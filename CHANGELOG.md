@@ -10,6 +10,25 @@ no decision record, its entry names its commit. Nothing here is a summary of unr
 value in `app.conf` at the release commit. Git tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only (created before
 this changelog); no tag exists for 0.12.0 and later, and none was created for 0.17.0. Tagging is the maintainer's decision.
 
+## 0.17.1 (build 32), 30 Nov 2026
+
+Decision D-095 (issue N-15). Release commit: see the git log for "Version 0.17.1 (build 32)".
+
+- **Array fields in KV Store (N-15, D-095).** On the standalone Splunk Enterprise 10.6.2.5 instance, KV Store compares an
+  array of strings as a whole value, so a catalogue filter on one domain, MITRE id, sourcetype, regulation, quality flag,
+  analytic story or data source returned nothing or the wrong records, and so did the readiness quality-flag filter. Each
+  such array is now also stored as a list of objects (`<field>_m`) and queried as `<field>_m.v`. Migration
+  `0007_catalog_element_copies` adds the copies to existing summaries on the first worker run after the upgrade. The
+  in-memory store used by the unit tests now follows KV Store's rules and refuses the forms KV Store refuses (`$nin`,
+  `$exists`, `$all`, `$size`, `$elemMatch`, a list argument to `$in`). Summaries move to version 8; Reindex is optional
+  for the filters and clears the "Reindex needed" hint.
+- **Tests.** The five live tests of N-15 failed on 0.16.1 (`7fda31c`) and on 0.17.0 (`201ec8c`) on the same instance, with
+  the same assertion text, and pass on this release. New unit tests (`tests/unit/test_kv_semantics.py`) hold the measured
+  truth table. Unit suite: 1278 tests, OK. Live suite, the same standalone instance, 30 Nov 2026: run A (GitHub off) 87 tests, OK, 9 skipped; run B (GitHub, remote sync and conf write on) 87 tests, OK, 3 skipped. Before this release, on 0.17.0 (`201ec8c`), run A was 86 tests with 6 failures (the five of N-15 and one availability count that passed on three repeats) and run B was 86 tests with 5 failures. The 11-test run recorded under 0.17.0 was a selection; it is not comparable with these full runs.
+- **Not measured.** Splunk 10.2.9, a search head cluster, other Splunk versions. The search head cluster used for 0.16.1
+  is no longer available.
+- **Not changed.** Scoring, readiness states, the populated check, the SPL guard, Add macro, sign-in and every screen.
+
 ## 0.17.0 (build 31), 30 Nov 2026
 
 Decisions D-090 to D-094. Release commit: see the git log for "Version 0.17.0 (build 31)".
