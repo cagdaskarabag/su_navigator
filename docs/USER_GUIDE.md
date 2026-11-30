@@ -55,6 +55,8 @@ The guide mixes evidence from several runs. The table says what each one covers.
 | Unit suite (`cd tests && python3 -m unittest discover -s unit -t .`) | 0.17.1, no Splunk | 30 Nov 2026 | Code paths and wording. Prints `OK` |
 | Live suite, run A (GitHub off) | 0.17.1 on Splunk Enterprise 10.6.2.5, standalone lab | 30 Nov 2026 | 87 tests: 78 passed, 9 skipped, 0 failed |
 | Live suite, run B (GitHub, remote sync and conf writes on) | 0.17.1 on Splunk Enterprise 10.6.2.5, standalone lab | 30 Nov 2026 | 87 tests: 84 passed, 3 skipped, 0 failed |
+| Live suite before and after the empty-model cap (GitHub, remote sync and conf writes on) | 0.17.1 export, then 0.17.2 on Splunk Enterprise 10.6.2.5, standalone lab | 30 Nov 2026 | 87 tests each: OK, 3 skipped (ESCU not installed on the lab), 0 failed |
+| Unit suite | 0.17.2, no Splunk | 30 Nov 2026 | 1286 tests, OK |
 | Five new screenshots (Sigma source, Add macro preview, empty-model chip, control catalogues, control family) | 0.17.1 on Splunk Enterprise 10.6.2.5, standalone lab, headless Chromium | 30 Nov 2026 | Exactly what those images show. The lab holds test data |
 | Search head cluster validation | 0.16.1 on Splunk Enterprise 10.6.2.5: three search heads, a deployer, three indexer peers, ES 8.8.0 | 29 Nov 2026 | The cluster items in [the cluster section](#search-head-cluster). That lab is decommissioned |
 | Walkthrough screenshots (all other images) | 0.11.0 on Splunk Enterprise 10.4.3, macOS | 25 Nov 2026 | Layout and wording of 0.11.0. Not taken again |

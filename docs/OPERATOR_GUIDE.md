@@ -37,8 +37,8 @@ sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each 
 0.17.2 (build 33) changes one readiness rule (D-097, which supersedes the scoring statement of D-093). An installed CIM
 data model with no events in the last 24 hours (`populated: no`) now keeps its use case below ready. The state is
 `partially_ready` at most, whatever the score. Before, the requirement was partial with half credit, so a use case
-whose only gap was that model could score 90 or more and be `ready`. In the 0.17.1 screenshot run on the standalone lab,
-UC-9.1.1 with an installed and empty `Authentication` model was `ready` at score 92; with this release it is
+whose only gap was that model could score 90 or more and be `ready`. On the standalone 10.6.2.5 lab (30 Nov 2026),
+UC-9.1.1 with an installed and empty `Authentication` model scored 92 and was `ready`; with this release it is
 `partially_ready` (the score is not capped).
 
 - **What changes for you.** After the upgrade the worker recomputes stored assessments once (engine `ucm.readiness/7`),

@@ -48,7 +48,7 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Search head cluster | Splunk 10.6.2.5: three members and a deployer, three indexer peers (RF 3, SF 2), ES 8.8.0. Deployer install, jobs on the captain only (move after a captain transfer, no duplicates), KV data the same on every member, rolling restart without manual action, indexes on the peers listed by discovery, scheduler role reads, live suite on the captain and on another member | §3.7, D-089 |
 | ES 8.8 hand-off | ES 8.8.0 and ESCU 6.11.1 detected; the state of ESCU's shipped search is read; the Content Management link (`ess_content_management`) verified; parallel-copy warning shown | §5.2b, D-089 |
 | Packaging | AppInspect precert, 0.17.2: plain 0 errors, 0 failures (5 warnings, 144 success); `cloud` tag 0 errors, 0 failures (4 warnings, 141 success) | D-019, D-097 |
-| Tests | 1286 unit tests (0.17.2); 19 Node test files for the browser code, all exit 0; lab live suite on 10.6.2.5 standalone: 87 tests, OK, in both configurations, see [FINAL_REPORT.md](FINAL_REPORT.md) §0.17.1 | `docs/IMPLEMENTATION_PLAN.md` |
+| Tests | 1286 unit tests (0.17.2); 19 Node test files for the browser code, all exit 0; lab live suite on 10.6.2.5 standalone, 0.17.2: 87 tests, OK, 3 skipped (ESCU not installed on the lab), before and after the cap; earlier, in both configurations, see [FINAL_REPORT.md](FINAL_REPORT.md) §0.17.1 | `docs/IMPLEMENTATION_PLAN.md` |
 
 ## Built, limited
 

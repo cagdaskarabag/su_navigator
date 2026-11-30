@@ -439,8 +439,10 @@ N-15 result. The five tests (`LiveKVStoreParityTest.test_operators_match_in_memo
 | Full live suite, GitHub on | 0.17.0 (`201ec8c`) | 86 | 5 failed (the five N-15 tests), 3 skipped |
 | Full live suite, GitHub off | 0.17.1 | 87 | OK, 9 skipped |
 | Full live suite, GitHub on | 0.17.1 | 87 | OK, 3 skipped |
+| Full live suite, GitHub on, before the change (0.17.1 export, same lab) | 0.17.1 | 87 | OK, 3 skipped |
+| Full live suite, GitHub on, after the change | 0.17.2 | 87 | OK, 3 skipped |
 
-The availability test failed once on the 0.17.0 run, passed on three isolated repeats and in the 0.17.1 runs. It is not reproduced and not attributed (section 18). Unit suite on 0.17.1: 1,278 tests, OK.
+The availability test failed once on the 0.17.0 run, passed on three isolated repeats and in the 0.17.1 runs. It is not reproduced and not attributed (section 18). Unit suite on 0.17.1: 1,278 tests, OK. Unit suite on 0.17.2: 1,286 tests, OK. The 3 skips are the ESCU tests (DA-ESS-ContentUpdate is not installed on the throwaway lab). The lab for 0.17.2 had the `ucm_scheduler` account and `[deployment] scheduled_owner` set; a first baseline without them gave 3 failures and 1 error, all `scheduled_owner is not set` (a lab setup gap, not a product failure; the run log is not kept in the repository).
 
 Authoritative lists of what is open: section 18.
 

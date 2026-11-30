@@ -10,6 +10,29 @@ no decision record, its entry names its commit. Nothing here is a summary of unr
 value in `app.conf` at the release commit. Git tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only (created before
 this changelog); no tag exists for 0.12.0 and later, and none was created for 0.17.0. Tagging is the maintainer's decision.
 
+## 0.17.2 (build 33), 30 Nov 2026
+
+Decision D-097, which supersedes the scoring statement of D-093. Release commit: see the git log for "Version 0.17.2 (build 33)".
+
+- **An installed data model with no events caps the use case below ready (D-097).** While any CIM data model of a use
+  case is installed and stored with `populated: no`, the state is never `ready`: it is `partially_ready` at most. The
+  requirement keeps status partial (`model_empty`) and half credit, so the score is not capped. The cap is one condition
+  in `readiness/scoring.py` (`empty_model_caps`). A missing model stays not met, `unverified` stays neutral, and
+  `populated: yes` is met. The result text says the model is installed but has no events in the last 24 hours and how
+  to check it. Readiness engine `ucm.readiness/7`: stored assessments recompute once on upgrade, so a use case with an
+  installed, empty model can move from `ready` to `partially_ready`. Scores do not change.
+- **Regression corpus.** `tests/fixtures/readiness/baseline.json` is unchanged: the corpus has no data-model requirement,
+  so its metrics do not move.
+- **Tests.** Unit: `EmptyModelScoringTest` (cap at partial for every level, size and confidence; critical empty is partial,
+  not blocked; unverified neutral; missing unchanged; yes and switched-off ready; any-of exception) and
+  `test_uc_9_1_1_with_an_empty_model_is_partially_ready`. Live: `LivePopulatedTest` asserts UC-9.1.1 is `ready` with an
+  installed model and `partially_ready` with an empty one.
+- **Live suite on the standalone 10.6.2.5 lab (30 Nov 2026).** Before (0.17.1 export, GitHub, remote sync and conf writes
+  on; 0.17.1 export, same lab): 87 tests, OK, 3 skipped, 0 failed. After (0.17.2): 87 tests, OK, 3 skipped, 0 failed. The 3 skips are the ESCU tests: DA-ESS-ContentUpdate is not installed on this lab. `LivePopulatedTest` asserts UC-9.1.1 `ready` with the installed model and `partially_ready` with the empty one only in the after run; the before run used the 0.17.1 test file.
+- **Documents.** Operator guide "What changed" (0.17.2) and the populated-check section; user guide readiness chapter and
+  verification table; FEATURE_STATUS, ARCHITECTURE, ROADMAP, SECURITY, HANDOVER, ISSUES_PENDING (#13).
+- **Packaging.** AppInspect precert 0.17.2: plain tag 0 errors, 0 failures (5 warnings, 144 success); `cloud` tag 0 errors, 0 failures (4 warnings, 141 success). Unit suite: 1286 tests, OK. No tag.
+
 ## 0.17.1 (build 32), 30 Nov 2026
 
 Decision D-095 (issue N-15). Release commit: see the git log for "Version 0.17.1 (build 32)".
