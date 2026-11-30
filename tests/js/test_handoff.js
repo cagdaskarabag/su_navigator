@@ -150,7 +150,7 @@ var tests = {
         var plain = open(fixture("escu_macros"));
         assert.ok(text(plain).indexOf("populated:") < 0);
     },
-    "an unmet macro gets a how-to section and no create button; a met macro gets neither": function () {
+    "an unmet macro gets a how-to section and a disabled create button without ucm_admin; a met macro gets neither": function () {
         function withMacro(status) {
             var uc = fixture("escu_macros");
             uc.requirements.push({ req_id: "macro:sec_ctime(1)", type: "macro", value: "sec_ctime(1)", level: "required",
@@ -164,8 +164,9 @@ var tests = {
         assert.ok(text(missing).indexOf("How to create this macro") >= 0);
         assert.ok(/Name: exactly sec_ctime\(1\)/.test(text(missing)));
         assert.ok(/Arguments field lists that many names/.test(text(missing)));
-        assert.strictEqual(missing.root.find(function (n) { return /add macro|create macro/i.test(n.textContent) && n.tagName === "BUTTON"; }).length, 0);
-        assert.ok(missing.root.find(function (n) { return /never creates or changes one/.test(n.getAttribute("title") || ""); }).length >= 1);
+        var add = missing.root.find(function (n) { return /add macro|create macro/i.test(n.textContent) && n.tagName === "BUTTON"; });
+        assert.ok(add.length >= 1 && add.every(function (b) { return b.disabled; }), "without ucm_admin the button cannot be used (D-092)");
+        assert.ok(missing.root.find(function (n) { return /never changes a macro it did not create/.test(n.getAttribute("title") || ""); }).length >= 1);
         assert.ok(withMacro("met").root.textContent.indexOf("How to create this macro") < 0);
     },
     "nothing is posted when the card renders": function () {

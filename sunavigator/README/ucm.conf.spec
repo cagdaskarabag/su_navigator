@@ -258,6 +258,12 @@ require_suppression = <boolean>
 * Require 'Suppress repeats for' on any search with an action, so one condition does not send a message on
 * every run. Default true.
 
+[macros]
+create_enabled = <boolean>
+* Lets a ucm_admin holder create a missing search macro from a use case page (D-092). Default true. False switches
+* creation off; removing a macro SUNavigator created stays possible. Macros are written into this app only, after a
+* preview and an explicit confirmation, never over an existing macro of the same name.
+
 [audit]
 refusals = <boolean>
 * Write an audit row (refused.<route>, outcome refused) when a governance request is refused: deployment,

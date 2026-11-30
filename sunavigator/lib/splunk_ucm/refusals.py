@@ -22,7 +22,7 @@ from .util import epoch_now
 log = get_logger(__name__)
 
 GOVERNED_PREFIXES = ("deployment/", "frameworks/import", "frameworks/activate",
-                     "dashboards/create", "dashboards/delete", "controltest/import", "sync", "import", "mappings",
+                     "dashboards/create", "dashboards/delete", "macros/create", "macros/remove", "controltest/import", "sync", "import", "mappings",
                      "catalog/reindex")
 REFUSED_STATUSES = (400, 403, 409)
 HOUR = 3600
@@ -51,7 +51,7 @@ def clean_message(text: str) -> str:
 def _object_id(body: Any) -> str:
     if not isinstance(body, dict):
         return ""
-    for key in ("id", "control_id", "framework_id", "item_id", "snapshot_id"):
+    for key in ("id", "control_id", "framework_id", "item_id", "snapshot_id", "name"):
         value = body.get(key)
         if isinstance(value, str) and value:
             return value[:200]

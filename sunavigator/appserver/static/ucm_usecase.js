@@ -93,8 +93,8 @@ function ucmViewMain($, ucm) {
         return parts.length ? el("div", { "class": "ucm-sub", text: "Data model populated flags (a model with no events lowers the score; check data ingestion): " + parts.join("; ") + "." }) : null;
     }
 
-    var MACRO_STATUS_HELP = "Macros are created by you in Splunk; SUNavigator never creates or changes one. Open How to create " +
-        "this macro under the requirement for the steps.";
+    var MACRO_STATUS_HELP = "Create a missing macro with Add macro under Missing macros (needs ucm_admin), or in Splunk; open How to create " +
+        "this macro under the requirement for the steps. SUNavigator never changes a macro it did not create.";
 
     /* Help only: the provider names a macro but gives no definition, so the app cannot know what it should hold. */
     function macroHelp(r, res) {
@@ -119,6 +119,153 @@ function ucmViewMain($, ucm) {
             reference ? el("pre", { "class": "ucm-pre ucm-mono", text: reference }) : null,
             el("div", { "class": "ucm-sub", text: "A macro with an empty or wrong definition would make this requirement read as met while the " +
                 "search returns nothing, so check the definition against a test search before relying on it." }));
+    }
+
+    var MACRO_NAME = /^([A-Za-z0-9_][A-Za-z0-9_\-]{0,99})(?:\((\d{1,2})\))?$/;
+    var macroFlash = "";
+
+    /* Macro requirements of this use case that readiness does not count as met, one per name. */
+    function missingMacros(uc) {
+        var seen = {};
+        return requirementRows(uc.requirements || [], uc.readiness).rows.filter(function (x) {
+            if (x.r.type !== "macro" || (x.res && x.res.status === "met") || seen[x.r.value] || !MACRO_NAME.test(x.r.value || "")) { return false; }
+            seen[x.r.value] = true;
+            return true;
+        }).map(function (x) { return { name: x.r.value, status: x.res ? x.res.status : null }; });
+    }
+
+    /* Add a missing macro (D-092): fill in, preview the exact stanza, target app and permissions, then confirm. */
+    function macroForm(name, ucId, done) {
+        var m = MACRO_NAME.exec(name);
+        var arity = m[2] ? parseInt(m[2], 10) : 0;
+        var reference = (provider.macroDefinitions || {})[m[1]];
+        var argInputs = [];
+        for (var i = 0; i < arity; i++) {
+            var a = el("input", { "class": "ucm-input ucm-mono", type: "text", "aria-label": "Argument " + (i + 1) + " name" });
+            a.placeholder = "argument " + (i + 1);
+            argInputs.push(a);
+        }
+        var definition = el("textarea", { "class": "ucm-input ucm-mono", rows: "4", "aria-label": "Macro definition" });
+        definition.value = reference || "";
+        definition.placeholder = "for example index=wineventlog sourcetype=XmlWinEventLog";
+        var sharing = el("select", { "aria-label": "Macro sharing" },
+            el("option", { value: "global", text: "All apps (readiness reads it as met)" }),
+            el("option", { value: "app", text: "SUNavigator only (readiness reads it as partial)" }));
+        sharing.value = "global";
+        var preview = el("div", {});
+        var previewBtn = el("button", { "class": "btn", type: "button", text: "Preview macro" });
+        var current = null;
+
+        function body() {
+            return { name: name, args: argInputs.map(function (x) { return x.value.trim(); }), definition: definition.value,
+                sharing: sharing.value, use_case: ucId };
+        }
+        function invalidate() { current = null; ucm.clear(preview); }
+        argInputs.concat([definition, sharing]).forEach(function (x) {
+            x.addEventListener("input", invalidate);
+            x.addEventListener("change", invalidate);
+        });
+
+        function showPreview(p) {
+            current = p;
+            ucm.clear(preview);
+            var reviewed = el("input", { type: "checkbox", "aria-label": "I have reviewed the stanza, the target app and the permissions" });
+            var create = el("button", { "class": "btn btn-primary", type: "button", text: "Create macro" });
+            create.disabled = true;
+            reviewed.addEventListener("change", function () { create.disabled = !(reviewed.checked && p.ok); });
+            create.addEventListener("click", function () {
+                if (create.disabled || current !== p) { return; }
+                create.disabled = true;
+                ucm.post("macros/create", Object.assign(body(), { confirm: p.confirm })).done(function (out) {
+                    done("Created " + out.macro.stanza + " in " + out.macro.app + ". " + out.next);
+                }).fail(function (err) { create.disabled = false; ucm.notify(err.message); });
+            });
+            preview.appendChild(el("div", {},
+                p.ok ? ucm.stateBox("info", "Review before creating.", "This is exactly what SUNavigator writes. Nothing is written until you confirm.")
+                    : ucm.stateBox("error", "This macro cannot be created.", p.problems.join(" ")),
+                kv([["Target app", p.app], ["Sharing", p.sharing === "global" ? "global (all apps)" : "app (SUNavigator only)"],
+                    ["Owner", p.owner], ["Read", p.perms.read.join(", ")], ["Write", p.perms.write.join(", ")]]),
+                el("div", { "class": "ucm-sub", text: "macros.conf in " + p.app + "/local:" }),
+                el("pre", { "class": "ucm-pre ucm-mono", text: p.conf }),
+                el("div", { "class": "ucm-sub", text: "Permissions (local.meta):" }),
+                el("pre", { "class": "ucm-pre ucm-mono", text: p.meta }),
+                p.conflicts.length ? el("ul", { "class": "ucm-sub" }, p.conflicts.map(function (c) {
+                    return el("li", { text: "Existing: " + c.name + " in " + c.app + " (" + c.sharing + (c.owner ? ", owner " + c.owner : "") + ")" });
+                })) : null,
+                p.warnings.length ? el("ul", { "class": "ucm-sub" }, p.warnings.map(function (w) { return el("li", { text: "Warning: " + w }); })) : null,
+                p.lint.length ? el("ul", { "class": "ucm-sub" }, p.lint.map(function (f) { return el("li", { text: "SPL check: " + f.message }); })) : null,
+                p.ok ? el("label", { "class": "ucm-sub" }, reviewed, " I have reviewed the stanza, the target app and the permissions.") : null,
+                p.ok ? create : null));
+        }
+
+        previewBtn.addEventListener("click", function () {
+            invalidate();
+            previewBtn.disabled = true;
+            ucm.post("macros/preview", body()).done(function (p) { previewBtn.disabled = false; showPreview(p); })
+                .fail(function (err) { previewBtn.disabled = false; ucm.clear(preview).appendChild(ucm.stateBox("error", "Preview failed.", err.message)); });
+        });
+
+        return el("div", { "class": "ucm-card" },
+            el("div", {}, el("strong", { text: "Add macro " }), el("span", { "class": "ucm-mono", text: name })),
+            el("div", { "class": "ucm-sub", text: reference
+                ? "The definition starts from the provider's reference; replace any index or sourcetype with the ones your data uses."
+                : "The provider gives no definition. Enter the SPL fragment the macro stands for, from the content's documentation or your data owner." }),
+            argInputs.length ? el("div", { "class": "ucm-field" }, el("label", { text: "Argument names" }), argInputs) : null,
+            el("div", { "class": "ucm-field" }, el("label", { text: "Definition" }), definition),
+            el("div", { "class": "ucm-field" }, el("label", { text: "Sharing" }), sharing),
+            previewBtn, preview);
+    }
+
+    function macroBox(uc) {
+        var state = uc.macro_creation || {};
+        var created = state.created || [];
+        var names = {};
+        (uc.requirements || []).concat((uc.readiness && uc.readiness.results) || []).forEach(function (r) {
+            if (r.type === "macro") { names[r.value] = true; }
+        });
+        var ours = created.filter(function (n) { return names[n]; });
+        var missing = missingMacros(uc).filter(function (x) { return ours.indexOf(x.name) < 0; });
+        if (!missing.length && !ours.length) { return null; }
+        var holder = el("div", {});
+        var message = el("div", { "class": "ucm-sub", role: "status", text: macroFlash });
+        macroFlash = "";
+        function finished(text) { macroFlash = text; load(); }
+        var note = !state.enabled ? "Creating macros from SUNavigator is switched off by an administrator ([macros] create_enabled). Create them in Splunk; see How to create this macro under each requirement."
+            : (!state.can_create ? "Creating a macro here needs the ucm_admin capability. Otherwise create it in Splunk; see How to create this macro under each requirement." : "");
+        missing.forEach(function (x) {
+            var open = el("button", { "class": "btn", type: "button", text: "Add macro" });
+            var slot = el("div", {});
+            open.disabled = !state.can_create;
+            open.addEventListener("click", function () {
+                if (open.disabled) { return; }
+                open.disabled = true;
+                slot.appendChild(macroForm(x.name, uc.content_id, finished));
+            });
+            holder.appendChild(el("div", { "class": "ucm-toolbar" }, el("span", { "class": "ucm-mono", text: x.name }),
+                x.status ? ucm.statusBadge(x.status) : ucm.badge("not assessed", "neutral"), open));
+            holder.appendChild(slot);
+        });
+        ours.forEach(function (n) {
+            var remove = el("button", { "class": "btn", type: "button", text: "Remove macro" });
+            var sure = el("button", { "class": "btn btn-danger", type: "button", text: "Confirm removal" });
+            sure.hidden = true;
+            remove.disabled = !state.admin;
+            remove.addEventListener("click", function () { if (!remove.disabled) { sure.hidden = false; } });
+            sure.addEventListener("click", function () {
+                if (sure.hidden) { return; }
+                sure.disabled = true;
+                ucm.post("macros/remove", { name: n }).done(function () { finished("Removed " + n + ". Run discovery so readiness sees the change."); })
+                    .fail(function (err) { sure.disabled = false; ucm.notify(err.message); });
+            });
+            holder.appendChild(el("div", { "class": "ucm-toolbar" }, el("span", { "class": "ucm-mono", text: n }),
+                ucm.badge("created by SUNavigator", "info"), remove, sure));
+        });
+        return el("div", { "class": "ucm-card", id: "ucm-macros" },
+            el("strong", { text: "Missing macros" }),
+            el("div", { "class": "ucm-sub", text: "SUNavigator can create a missing macro in its own app after you review the exact stanza and permissions. " +
+                "It never overwrites a macro that exists in any app, and removes only macros it created and nobody changed since. Readiness updates after the next discovery." }),
+            note ? el("div", { "class": "ucm-sub", text: note }) : null,
+            holder, message);
     }
 
     var HINTS = {
@@ -1527,6 +1674,7 @@ function ucmViewMain($, ucm) {
         root.appendChild(anchored("ucm-sec-requirements", section("Requirements and readiness",
             readinessBox(uc),
             requirementsTable(uc.requirements, uc.readiness),
+            macroBox(uc),
             el("div", { "class": "ucm-sub", text: "Requirements come from the provider record or are derived from its SPL; derived requirements are hypotheses with lower confidence and weight. " +
                 "Readiness combines the requirement results, and enabling a deployment is gated on it (see Deployment)." }),
             ucm.legend("What the statuses mean", ucm.STATUSES, ucm.statusBadge, ucm.STATUS_HELP),

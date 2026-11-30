@@ -64,6 +64,11 @@ access = read : [ * ], write : [ admin, sc_admin ]
 [collections/uc_dashboards]
 access = read : [ * ], write : [ admin, sc_admin ]
 
+# Search macros SUNavigator created (D-092): written and read by the REST handler with the system token after
+# its ucm_admin check.
+[collections/uc_macros]
+access = read : [ admin, sc_admin, ucm_admin ], write : [ admin, sc_admin ]
+
 # Control-test fixtures (Fenre samples/ events), imported by the REST handler with
 # the system token after its capability check (D-054).
 [collections/uc_control_fixtures]

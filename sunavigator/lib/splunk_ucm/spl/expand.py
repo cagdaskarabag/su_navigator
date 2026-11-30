@@ -373,6 +373,11 @@ def check(spl: str, catalog: MacroCatalog, safe: Iterable[str] = (),
     return GuardResult(_uniq(refused), _uniq(reasons), expansion)
 
 
+def commands_run(text: str, leading: bool = False) -> List[str]:
+    """Names of the commands ``text`` runs at any depth, as Splunk would read them. With ``leading`` also the
+    first word of every clause, which runs as a command once the text is placed after a pipe (a macro body)."""
+    return _uniq(name for name, _, runs in _segment_names(text or "") if runs or leading)
+
 
 def has_macros(spl: str) -> bool:
     return bool(_macro_calls(spl or ""))

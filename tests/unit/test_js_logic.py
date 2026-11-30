@@ -40,6 +40,24 @@ class StaticGuardTest(unittest.TestCase):
                 found = self.FORBIDDEN.findall(self.code_only(handle.read()))
             self.assertEqual(found, [], os.path.basename(path))
 
+    def test_macros_are_written_only_through_the_confirmed_app_route(self):
+        """D-092: no view writes a macro through splunkd itself, and the one create call sends the preview digest."""
+        writers = {}
+        for path in sorted(glob.glob(os.path.join(STATIC, "*.js"))):
+            with open(path, encoding="utf-8") as handle:
+                code = self.code_only(handle.read())
+            name = os.path.basename(path)
+            self.assertNotRegex(code, r"(?i)(configs/conf-macros|admin/macros)[^\"']*[\"']\s*,\s*\{[^}]*\b(definition|eai:data)\b",
+                                name)
+            self.assertNotRegex(code, r"rawPost|\.ajax\(\s*\{[^}]*type:\s*[\"']POST", name)
+            for route in ("macros/create", "macros/remove", "macros/preview"):
+                if '"%s"' % route in code:
+                    writers.setdefault(route, []).append(name)
+                    if route == "macros/create":
+                        self.assertRegex(code, r'ucm\.post\("macros/create",\s*Object\.assign\(body\(\),\s*\{\s*confirm:\s*p\.confirm\s*\}\)\)')
+        self.assertEqual(writers, {"macros/create": ["ucm_usecase.js"], "macros/remove": ["ucm_usecase.js"],
+                                   "macros/preview": ["ucm_usecase.js"]})
+
 
 class HomeViewTest(unittest.TestCase):
     """The Home view is the default landing page and agrees with the Domain dashboard."""

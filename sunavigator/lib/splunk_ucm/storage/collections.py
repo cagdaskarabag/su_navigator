@@ -20,5 +20,6 @@ EXTERNAL_MATCHES = "uc_external_matches"
 ASSESSMENTS = "uc_assessments"
 POAM = "uc_poam"
 SNAPSHOTS = "uc_assessment_snapshots"
+MACROS = "uc_macros"
 
 DOC_SCHEMA = 1

@@ -42,6 +42,24 @@ function button(v, label) {
 }
 function hasText(v, re) { return re.test(v.root.textContent); }
 
+var ADMIN_STATE = { enabled: true, can_create: true, admin: true, app: "sunavigator", created: [] };
+function missingMacroCase(state) {
+    var uc = fixture("escu_macros");
+    uc.readiness.results.forEach(function (r) {
+        if (r.type === "macro" && !/_filter$/.test(r.value)) { r.status = "not_met"; r.code = "not_found"; }
+    });
+    uc.macro_creation = state;
+    return uc;
+}
+function macroCard(v) { return v.root.find(function (n) { return n.getAttribute("id") === "ucm-macros"; })[0]; }
+function buttons(node, label) { return node.find(function (n) { return n.tagName === "BUTTON" && n.textContent === label; }); }
+function previewOf(b, ok) {
+    return { ok: ok, app: "sunavigator", sharing: b.sharing, owner: "nobody", perms: { read: ["*"], write: ["admin", "sc_admin"] },
+        conf: "[" + b.name + "]\ndefinition = " + b.definition + "\niseval = 0\n", meta: "[macros/x]\nexport = system\n",
+        conflicts: [], warnings: [], lint: [], problems: ok ? [] : ["the definition runs commands that are refused: outputlookup"],
+        confirm: ok ? "d".repeat(64) : "" };
+}
+
 var tests = {
     "plain use case: run is enabled but nothing runs on load": function () {
         var v = open(fixture("fenre_plain"));
@@ -476,6 +494,82 @@ Object.assign(tests, {
         var v = open(uc);
         assert.ok(v.root.find(function (n) { return /ucm-badge-provider/.test(n.getAttribute("class") || ""); }).length >= 1);
         assert.ok(/ESCU ›/.test(v.root.textContent));
+    },
+    "missing macros are listed with Add macro for an administrator": function () {
+        var v = open(missingMacroCase(ADMIN_STATE));
+        var box = macroCard(v);
+        assert.ok(/security_content_ctime\(1\)/.test(box.textContent) && /o365_management_activity/.test(box.textContent));
+        assert.ok(!/suspicious_file_detected_filter/.test(box.textContent), "a met macro is not offered");
+        assert.strictEqual(buttons(box, "Add macro").length, 2);
+        assert.ok(buttons(box, "Add macro").every(function (b) { return !b.disabled; }));
+    },
+    "without ucm_admin or with the feature off the button is disabled and says why": function () {
+        var v = open(missingMacroCase({ enabled: true, can_create: false, admin: false, app: "sunavigator", created: [] }));
+        assert.ok(buttons(macroCard(v), "Add macro").every(function (b) { return b.disabled; }));
+        assert.ok(/needs the ucm_admin capability/.test(macroCard(v).textContent));
+        var off = open(missingMacroCase({ enabled: false, can_create: false, admin: true, app: "sunavigator", created: [] }));
+        assert.ok(/switched off/.test(macroCard(off).textContent));
+        assert.ok(!macroCard(open(fixture("escu_macros"))), "nothing to add when every macro is met");
+    },
+    "preview shows stanza, app and permissions; create needs the review box and the digest": function () {
+        var sent = [];
+        var v = open(missingMacroCase(ADMIN_STATE), {
+            "POST macros/preview": function (b) { sent.push(["preview", b]); return previewOf(b, true); },
+            "POST macros/create": function (b) { sent.push(["create", b]); return { macro: { stanza: "security_content_ctime(1)", app: "sunavigator" }, next: "Run discovery in Data Inventory so readiness sees the macro." }; }
+        });
+        var box = macroCard(v);
+        buttons(box, "Add macro")[1].dispatch("click");
+        var arg = v.root.find(function (n) { return n.getAttribute("aria-label") === "Argument 1 name"; })[0];
+        var def = v.root.find(function (n) { return n.getAttribute("aria-label") === "Macro definition"; })[0];
+        arg.value = "field"; def.value = "convert timeformat=\"%Y\" ctime($field$)";
+        buttons(box, "Preview macro")[0].dispatch("click");
+        assert.deepStrictEqual(sent[0][1].args, ["field"]);
+        assert.strictEqual(sent[0][1].name, "security_content_ctime(1)");
+        assert.strictEqual(sent[0][1].sharing, "global");
+        var t = box.textContent;
+        assert.ok(/\[security_content_ctime\(1\)\]/.test(t) && /Target app/.test(t) && /sunavigator/.test(t) && /admin, sc_admin/.test(t), t);
+        var create = buttons(box, "Create macro")[0];
+        assert.strictEqual(create.disabled, true, "disabled until reviewed");
+        create.dispatch("click");
+        assert.strictEqual(sent.length, 1);
+        var review = v.root.find(function (n) { return n.tagName === "INPUT" && n.getAttribute("type") === "checkbox" && /reviewed/.test(n.getAttribute("aria-label") || ""); })[0];
+        review.checked = true; review.dispatch("change");
+        create.dispatch("click");
+        assert.strictEqual(sent[1][0], "create");
+        assert.strictEqual(sent[1][1].confirm, "d".repeat(64));
+        assert.ok(/Created security_content_ctime\(1\)/.test(v.root.textContent));
+    },
+    "editing after a preview drops it, and a refused preview offers no create": function () {
+        var v = open(missingMacroCase(ADMIN_STATE), {
+            "POST macros/preview": function (b) { return previewOf(b, !/outputlookup/.test(b.definition)); }
+        });
+        var box = macroCard(v);
+        buttons(box, "Add macro")[0].dispatch("click");
+        var def = v.root.find(function (n) { return n.getAttribute("aria-label") === "Macro definition"; })[0];
+        def.value = "index=o365";
+        buttons(box, "Preview macro")[0].dispatch("click");
+        assert.strictEqual(buttons(box, "Create macro").length, 1);
+        def.dispatch("input");
+        assert.strictEqual(buttons(box, "Create macro").length, 0, "the old preview is gone");
+        def.value = "index=a | outputlookup x";
+        buttons(box, "Preview macro")[0].dispatch("click");
+        assert.ok(/cannot be created/.test(box.textContent));
+        assert.strictEqual(buttons(box, "Create macro").length, 0);
+    },
+    "a macro SUNavigator created offers a two step remove": function () {
+        var removed = [];
+        var uc = missingMacroCase(Object.assign({}, ADMIN_STATE, { created: ["o365_management_activity"] }));
+        var v = open(uc, { "POST macros/remove": function (b) { removed.push(b.name); return { removed: true }; } });
+        var box = macroCard(v);
+        assert.ok(/created by SUNavigator/.test(box.textContent));
+        assert.strictEqual(buttons(box, "Add macro").length, 1, "not offered again");
+        var sure = buttons(box, "Confirm removal")[0];
+        assert.strictEqual(sure.hidden, true);
+        sure.dispatch("click");
+        assert.deepStrictEqual(removed, []);
+        buttons(box, "Remove macro")[0].dispatch("click");
+        sure.dispatch("click");
+        assert.deepStrictEqual(removed, ["o365_management_activity"]);
     },
     "ESCU stories and data sources are listed": function () {
         var uc = fixture("escu_macros");

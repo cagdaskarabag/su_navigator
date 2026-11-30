@@ -67,6 +67,7 @@ def get_usecase(ctx: "Context", req: Request) -> Response:
     svc = ctx.deployment_service()
     detail["deployment"] = _deployment_view(ctx, svc, svc.get(req.arg("id")))
     detail["external"] = _external_for(ctx, req.arg("id"))
+    detail["macro_creation"] = ctx.macro_service().status(CAP_ADMIN in ctx.capabilities())
     return Response(200, detail)
 
 

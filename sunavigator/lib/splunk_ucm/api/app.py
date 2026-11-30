@@ -28,6 +28,7 @@ from ..deployment.savedsearch import SavedSearchClient
 from ..deployment.service import DeploymentService
 from ..deployment.worker import settings_from_config as deployment_settings
 from ..errors import PermissionDenied
+from ..macros.service import MacroClient, MacroService
 from ..platform.search import SearchClient
 from ..readiness.principal import SchedulerAccess, read_principal
 from ..readiness.service import ReadinessService
@@ -61,6 +62,7 @@ from .routes_frameworks import (
     post_framework_import, post_framework_activate, get_operations)
 from .routes_dashboards import (
     get_dashboards, post_dashboard_preview, post_dashboard_create, post_dashboard_delete)
+from .routes_macros import get_macros, post_macro_create, post_macro_preview, post_macro_remove
 
 class Context:
     """Per-request service wiring."""
@@ -164,6 +166,14 @@ class Context:
         views = ViewClient(self.system_transport) if self.system_transport else self.view_client
         return DashboardService(self.records(), self.audit, views)
 
+    def macro_service(self) -> MacroService:
+        # Writes use the caller's session, so Splunk's own permissions apply as well; the conflict check reads
+        # with the system token, which sees every user's private macros (D-092).
+        client = MacroClient(self.user_transport, self.system_transport or self.user_transport)
+        return MacroService(self.records(), self.audit, client,
+                            enabled=self.config.get_bool("macros", "create_enabled", True),
+                            safe=parse_extra_safe(self.config.get("spl", "extra_safe_commands", "")))
+
 
 def build_router() -> Router:
     router = Router()
@@ -225,4 +235,8 @@ def build_router() -> Router:
     router.add("POST", "dashboards/preview", post_dashboard_preview)
     router.add("POST", "dashboards/create", post_dashboard_create)
     router.add("POST", "dashboards/delete", post_dashboard_delete)
+    router.add("GET", "macros", get_macros)
+    router.add("POST", "macros/preview", post_macro_preview)
+    router.add("POST", "macros/create", post_macro_create)
+    router.add("POST", "macros/remove", post_macro_remove)
     return router
