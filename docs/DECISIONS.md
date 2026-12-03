@@ -3001,3 +3001,30 @@ as drift.
   the installed model, partially ready with the empty one).
 * **Live evidence.** Full live suite on the standalone 10.6.2.5 instance, 30 Nov 2026, before and after the change
   (counts in CHANGELOG 0.17.2).
+
+## D-098 A splunkd listing with bytes that are not UTF-8 is read, not rejected
+*0.17.3 (bug fix, 3 Dec 2026).*
+
+* **Context.** On a local macOS install of Splunk 10.6.2.5 every discovery job failed with "invalid JSON from splunkd".
+  The job record named `/servicesNS/-/-/data/lookup-table-files`. splunkd copies each lookup file's CSV header into
+  `fields_array` as it is on disk, and one CSV in another app (a sample-data generator) was saved in a single-byte
+  encoding: byte `0xCA` between "Microsoft Exchange" and "Active Directory", at offset 278264 of an 806185-byte
+  response. `SplunkdTransport.json()` decoded strictly as UTF-8; `UnicodeDecodeError` is a `ValueError`, so the
+  listing was reported as invalid JSON, and because the knowledge-object listings are fatal to the job, nothing was
+  discovered. The cluster validation (D-089) did not meet this, because no app there had such a file.
+* **Decision.** splunkd response bodies are decoded as UTF-8 with invalid bytes replaced by U+FFFD
+  (`storage/transport.py`, `splunkd_text`). A replacement is logged at WARNING with the request path and the offset of
+  the first invalid byte. A body that still does not parse is reported as "invalid JSON from splunkd (METHOD path)",
+  with the path and the first 200 bytes in the details, so the Data Inventory errors column names the request.
+* **Scope.** `SplunkdTransport.json()` (every listing, search and KV Store call made through it) and the two
+  `configs/conf-macros` reads that parse the body themselves (`SearchClient.macro_catalog`, `MacroClient`), which read
+  other apps' macro definitions. Reads of SUNavigator's own objects (its saved searches, views, KV Store documents) and
+  provider API bodies are unchanged.
+* **Effect on data.** Only the replaced characters differ. Discovery stores names, apps, sharing and types from these
+  listings, and the definition of CIM index macros, not CSV headers; a value with an invalid byte is stored with U+FFFD
+  in its place.
+* **Rejected.** Making each knowledge-object listing non-fatal on its own: that would hide a listing that cannot be
+  read at all, and it does not fix the decoding, which also affects the macro reads.
+* **Tests.** `tests/unit/test_splunkd_encoding.py`: the transport replaces the byte; `list_knowledge_objects` returns the
+  lookup from a body with the byte; both macro reads parse such a body; valid UTF-8 is unchanged; the invalid JSON error
+  names the method and path. The unfixed code fails with the message and path of the job record.

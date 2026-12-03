@@ -32,6 +32,15 @@ Related documents (design, not how-to):
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
 
+### 0.17.3
+
+0.17.3 (build 34) is a bug fix (D-098). Discovery failed on every run with `invalid JSON from splunkd` when another app
+held a lookup file (or a macro) saved in a single-byte encoding instead of UTF-8, because splunkd copies the CSV header
+into its lookup listing as it is on disk. SUNavigator now replaces bytes that are not UTF-8 in splunkd responses and
+logs a warning with the request path. When a body still cannot be parsed, the error names the request, for example
+`invalid JSON from splunkd (GET /servicesNS/-/-/data/lookup-table-files)`. Nothing else changes: no setting, no stored
+data shape, no readiness rule. See §9.16 and §9.17.
+
 ### 0.17.2
 
 0.17.2 (build 33) changes one readiness rule (D-097, which supersedes the scoring statement of D-093). An installed CIM
@@ -2653,6 +2662,36 @@ curl -k -u "$SPLUNK_USER:$SPLUNK_PASSWORD" \
 ```
 
 Errors look like `{"error":{"code":"...","message":"...","details":{...}}}`.
+
+### 9.16 Discovery fails with `invalid JSON from splunkd`
+
+**Symptom:** every discovery job is `failed` with this error in the Data Inventory errors column.
+
+**Cause before 0.17.3:** a splunkd listing contained bytes that are not UTF-8, typically a lookup CSV or a macro in
+another app saved in a single-byte encoding (D-098). 0.17.3 replaces such bytes and discovery continues. From 0.17.3 the
+message names the request, for example `invalid JSON from splunkd (GET /servicesNS/-/-/data/lookup-table-files)`. If it
+still appears, the body was not JSON at all. Check the next section first, because a different program answering on
+splunkd's port gives the same message.
+
+### 9.17 KV Store does not start on a workstation: another program holds Splunk's ports
+
+**Symptom (seen on macOS with Splunk 10.6):** after a restart the KV Store stays unavailable. The app shows `KV get
+failed` or HTTP 503, logins over the management port return 401 although the password is right, and `splunkd.log`
+repeats `Connection refused` for `127.0.0.1:61408` (`kvstore/v1beta1/ping`). `sup-pkg-postgres-stdout.log` shows
+`PgBouncer auth bootstrap: failed to ping`, then `password authentication failed for user "postgres_admin"`.
+
+**Cause:** another program listens on `127.0.0.1` on 8000, 8089, 8191 or 5432, for example an editor that forwards
+ports from a remote machine. Splunk binds `0.0.0.0`, so it can still start, but local connections reach the other
+program; or `splunk start` stops with `port is already bound`.
+
+**Check and fix:**
+
+```bash
+for p in 8000 8089 8191 5432; do lsof -nP -iTCP:$p -sTCP:LISTEN | tail -n +2; done
+```
+
+Every listener must be a Splunk process (`splunkd`, `postgres`, `traefik`, `kvstore-pdl`). Stop the other program's
+forwarding (or the program), stop Splunk, check that the ports are free, and start Splunk.
 
 ---
 

@@ -21,6 +21,20 @@ These apply to the current code and are not release entries. The release entries
   0.16.1 (D-089); degraded states were not. Details, the proposed fail-closed policy and the acceptance tests:
   [ISSUES_PENDING.md](docs/ISSUES_PENDING.md), N-16.
 
+## 0.17.3 (build 34), 3 Dec 2026
+
+Decision D-098 (bug fix). Release commit: see the git log for "Version 0.17.3 (build 34)".
+
+- **Discovery no longer fails on a splunkd listing with bytes that are not UTF-8 (D-098).** On a local macOS 10.6.2.5
+  install every discovery job failed with "invalid JSON from splunkd": a lookup CSV in another app was saved in a
+  single-byte encoding, and splunkd copies its header into the lookup-table-files listing. splunkd bodies are now
+  decoded with invalid bytes replaced (logged with the path and offset), in `SplunkdTransport.json()` and in the two
+  `configs/conf-macros` reads. The invalid JSON error names the method and path.
+- **Tests.** `tests/unit/test_splunkd_encoding.py` (6 tests). The unfixed code fails with the job record's message and
+  path. Not run live: the failing instance is the maintainer's workstation.
+- **Documents.** Operator guide "What changed" (0.17.3), troubleshooting §9.16 (this error) and §9.17 (KV Store does not
+  start because another program holds Splunk's ports on `127.0.0.1`, seen during the same investigation).
+
 ## 0.17.2 (build 33), 30 Nov 2026
 
 Decision D-097, which supersedes the scoring statement of D-093. Release commit: see the git log for "Version 0.17.2 (build 33)".
