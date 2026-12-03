@@ -34,6 +34,7 @@ Decision D-098 (bug fix). Release commit: see the git log for "Version 0.17.3 (b
   path. Not run live: the failing instance is the maintainer's workstation.
 - **Documents.** Operator guide "What changed" (0.17.3), troubleshooting §9.16 (this error) and §9.17 (KV Store does not
   start because another program holds Splunk's ports on `127.0.0.1`, seen during the same investigation).
+- **Packaging.** AppInspect precert 0.17.3: plain tag 0 errors, 0 failures (5 warnings, 144 success); `cloud` tag 0 errors, 0 failures (4 warnings, 141 success). Unit suite: 1292 tests, OK; 21 Node test files for the browser code, all exit 0. No tag.
 
 ## 0.17.2 (build 33), 30 Nov 2026
 
