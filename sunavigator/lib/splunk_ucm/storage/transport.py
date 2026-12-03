@@ -10,8 +10,25 @@ import json
 from typing import Any, Dict, Optional, Tuple
 
 from ..errors import StorageError
+from ..log import get_logger
 
 Query = Optional[Dict[str, Any]]
+
+log = get_logger(__name__)
+
+
+def splunkd_text(body: bytes, path: str = "") -> str:
+    """Decode a splunkd response body, replacing bytes that are not UTF-8.
+
+    splunkd copies other apps' file contents into listings as they are on disk (a lookup's CSV header in
+    ``fields_array``, a macro definition), so one file saved in another encoding must not make the listing unreadable.
+    """
+    try:
+        return body.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        log.warning("splunkd response is not valid UTF-8; invalid bytes replaced",
+                    extra={"path": path, "offset": exc.start})
+        return body.decode("utf-8", "replace")
 
 
 class SplunkdTransport(abc.ABC):
@@ -35,9 +52,10 @@ class SplunkdTransport(abc.ABC):
         if not body:
             return None
         try:
-            return json.loads(body.decode("utf-8"))
+            return json.loads(splunkd_text(body, path))
         except ValueError as exc:
-            raise StorageError("invalid JSON from splunkd", status, {"path": path}) from exc
+            raise StorageError("invalid JSON from splunkd (%s %s)" % (method, path), status,
+                               {"path": path, "body": body[:200].decode("utf-8", "replace")}) from exc
 
 
 class SimpleRequestTransport(SplunkdTransport):

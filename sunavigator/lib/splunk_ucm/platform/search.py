@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import quote
 
 from ..errors import StorageError, UnsupportedOperation, ValidationError
-from ..storage.transport import SplunkdTransport
+from ..storage.transport import SplunkdTransport, splunkd_text
 
 # limits.conf [restapi] maxresultrows default. splunkd never returns more rows than
 # this from one request, so a limit must stay below it for the sentinel row to fit.
@@ -68,7 +68,7 @@ class SearchClient:
         if status != 200:
             raise StorageError("splunkd returned HTTP %d" % status, status, {"path": "configs/conf-macros"})
         try:
-            data = json.loads(body.decode("utf-8") if body else "{}")
+            data = json.loads(splunkd_text(body, "configs/conf-macros") if body else "{}")
         except ValueError as exc:
             raise StorageError("invalid JSON from configs/conf-macros") from exc
         self._macros = MacroCatalog.from_entries((data or {}).get("entry") or [])
@@ -114,7 +114,7 @@ class SearchClient:
                 raise UnsupportedOperation("search parser is not available", {"status": status})
             raise StorageError("splunkd returned HTTP %d" % status, status, {"path": path})
         try:
-            data = json.loads(body.decode("utf-8") if body else "{}")
+            data = json.loads(splunkd_text(body, path) if body else "{}")
         except ValueError as exc:
             raise StorageError("invalid JSON from search/parser") from exc
         if not isinstance(data, dict):

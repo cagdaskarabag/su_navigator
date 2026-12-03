@@ -32,7 +32,7 @@ from ..spl.policy import classify
 from ..storage import collections as C
 from ..storage.collections import DOC_SCHEMA
 from ..storage.kvstore import DocumentStore
-from ..storage.transport import SplunkdTransport
+from ..storage.transport import SplunkdTransport, splunkd_text
 from ..util import safe_key, sha256_text, utc_now_iso
 
 log = get_logger(__name__)
@@ -152,7 +152,7 @@ class MacroClient:
         if status != 200:
             raise StorageError("macro definitions could not be read, so a conflict cannot be ruled out", status)
         try:
-            data = json.loads(body.decode("utf-8") if body else "{}")
+            data = json.loads(splunkd_text(body, "configs/conf-macros") if body else "{}")
         except ValueError as exc:
             raise StorageError("invalid JSON from configs/conf-macros") from exc
         return [e for e in (data or {}).get("entry") or [] if isinstance(e, dict) and e.get("name")]
@@ -167,7 +167,7 @@ class MacroClient:
             return None
         if status != 200:
             raise StorageError("macro read failed", status)
-        for e in json.loads(body.decode("utf-8") or "{}").get("entry") or []:
+        for e in json.loads(splunkd_text(body, self._entity(stanza)) or "{}").get("entry") or []:
             if e.get("name") == stanza and (e.get("acl") or {}).get("app") == self.app:
                 return row(e)
         return None
