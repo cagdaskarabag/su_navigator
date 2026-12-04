@@ -835,6 +835,22 @@ unknown state at the same time. No unplanned failover was run.
 *Decision for the owner.* Accept the risk for the beta, or make the fix a condition of 1.0. The fix changes behaviour only on
 a degraded cluster or when the captain cannot be read; standalone and healthy-captain runs do not change.
 
+### N-17 May a use case written in the app ever be deployed? (open question for the owner, 0.18.0, D-099)
+
+*Not a defect; a decision that has not been made.* 0.18.0 lets an administrator write a use case in the app (provider
+`custom`). It is assessed for readiness and can be selected, but drafting a deployment for it is refused
+(`custom_not_deployable`). That is the restrictive default chosen by the maintainer's assistant, not a decision of the owner.
+
+*Why it matters.* A deployment turns text typed in a browser into a scheduled search that runs as the app's scheduling
+account. The existing deployment workflow (draft, submit, approve by a second person, deploy disabled, enable) already
+governs that for provider content; the open point is whether the same workflow is enough for content nobody reviewed
+upstream, or whether it needs more (for example a mandatory second person even when `require_approval` is off, or
+`ucm_admin` only).
+
+*Options.* (a) Keep assessment only (today). (b) Allow it through the normal workflow, unchanged. (c) Allow it with a
+stricter rule for custom content. Lifting the refusal is one condition in `deployment/service.py` (`save_draft`) plus the
+`blocked` note in `api/routes_content.py`; it needs a decision record and tests for the chosen rule.
+
 ## 4. Issues filed after the 10.4.3 walkthrough
 
 Filed from the user guide run, as backlog. None is scheduled (see `docs/FEATURE_STATUS.md`).

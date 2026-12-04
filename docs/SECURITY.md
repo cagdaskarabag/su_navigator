@@ -55,7 +55,7 @@ Status: 0.17.2 (30 Nov 2026). The trust boundaries and capability tables below d
 | Capability | Grants |
 | --- | --- |
 | *(none)* | Read catalogue, categories, use-case detail, sync status, platform report, inventory, mappings, discovery status. |
-| `ucm_manage_content` | Remote sync, provider manifest check, offline import, catalogue reindex, audit read, framework import and activation. |
+| `ucm_manage_content` | Remote sync, provider manifest check, offline import, catalogue reindex, audit read, framework import and activation; write, edit and retire use cases of provider `custom` (D-099). |
 | `ucm_run_discovery` | Queue discovery jobs; create and delete **local** source mappings; run readiness assessments (full or single). |
 | `ucm_deploy` | Approve, reject, deploy, enable, disable, roll back, retire and control-test deployments; create and delete generated dashboards. Drafting, submitting and **Verify** (a read-only comparison of the live saved search with the approved revision, which records the result and an audit row, at most one per deployment in each `[audit] verify_window_seconds` unless the result changed) also accept `ucm_run_discovery`. |
 | `ucm_admin` | Audit read; app administration in later WPs. |

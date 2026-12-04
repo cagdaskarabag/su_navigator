@@ -327,6 +327,8 @@ Screens: 0.11.0 on Splunk Enterprise 10.4.3. The populated values are described 
 
 **Key figures** repeat the Overview figures. **State cards** show counts for Ready, Partially ready, Not ready, Blocked and Insufficient evidence. The *Assessment* box shows the last assessment time, the discovery it was based on, and thresholds (here `ready ≥ 90, partial ≥ 50, min coverage 50%`). **Re-assess all** recomputes every use case from the latest discovery.
 
+**Provider filter and "By provider" (0.18.0, D-100).** The *Provider* drop-down limits the list to one source (Fenre, ESCU, Sigma or Custom) and shows how many assessed use cases each has. When at least two providers have assessments, a *By provider* table splits the five states per provider with percentages; clicking a provider name filters the list below it, and clicking it again clears the filter. The cards and key figures above stay totals over everything. The provider is also kept in the address (`?provider=custom`), so a filtered view can be bookmarked. Right after the upgrade to 0.18.0 the list can be empty for a provider until the worker has recomputed the assessments once (a minute or two on a large catalogue); *Re-assess all* does it at once. Not run on a live Splunk.
+
 **States.**
 
 - *Ready*: no blockers, score at or above the ready threshold and enough coverage.
@@ -552,6 +554,8 @@ A box under the drop-down shows the source, licence and copyright holder, and th
 
 The drop-down's option text is cut short in a narrow window; the full text is the one above.
 
+**Your own use cases (0.18.0, D-099).** The section under *Offline import* lists the use cases you wrote and has a form to write one: **Title**, **Criticality**, **Domain**, the **Search (SPL)**, an optional description and tags. See [the task](#task-write-my-own-use-case). It needs the `ucm_manage_content` capability. A custom use case is assessed on the Readiness page and is listed in the catalogue as provider *Custom*; it is **not deployed** by SUNavigator.
+
 **Offline import.** **Import bundle** takes a `ucm-content-bundle` built with `tools/ucm_cli.py build-bundle`. Every record is verified against its git blob hash, validated and normalized like a remote sync. See [the air-gapped task](#task-air-gapped).
 
 **History.** The *Synchronization and import history* table shows each job with Source, Status, Requested by, Version, Commit, Added, Updated, Re-normalized, Unchanged, Withdrawn, Invalid and Errors.
@@ -622,6 +626,22 @@ A rule whose log source has no profile is not refused. It is listed with the sta
 3. **Content Catalogue:** use the *Availability* filter and the *Data maturity* filter, or sort by Criticality. Add a domain or MITRE ID to narrow.
 4. Open a result and read **Requirements and readiness**. The unmet requirement hints say what to install or map.
 5. For a shortlist, open **Home** and read *Recommended next*.
+
+## Task: write my own use case
+<a id="task-write-my-own-use-case"></a>
+
+You need `ucm_manage_content` (content manager or admin). Data Inventory discovery should have run, otherwise the use case is saved but not assessed yet.
+
+1. **Administration > Content Administration**, section **Your own use cases**.
+2. Fill in **Title**, **Criticality**, **Domain** and the **Search (SPL)**. Description and tags are optional.
+3. Press **Check the search**. Nothing is run and nothing is saved. You see the commands, indexes and sourcetypes the app read, warnings (no index, `index=*`, commands that write data), SPL lint findings, and one row per requirement it derived. An index you name in your own search is a *required* requirement here; for other providers it is only an example.
+4. Adjust the requirements if you want: change a **Level**, choose **ignore (do not check)** for one that does not matter, or add one the search cannot show (an add-on, a product, a lookup) with **Add requirement**. Each change checks the search again. Your changes are kept when you edit the search later; the requirements read from the search are read again.
+5. Press **Save use case**. The message names the use case id (`custom:UC-...`) and, when discovery exists, its readiness state and score. Without discovery it says "Not assessed yet: run environment discovery". Pressing the button again with nothing changed says "unchanged".
+6. Open the use case from the list, or from **Readiness** with the Provider filter set to Custom. **Edit** loads it back into the form; **Retire** removes it from the catalogue and the Readiness page (it can be saved again).
+
+The use case page says "Assessed only, not deployed from here" and offers no deployment form. Copy the search into a saved search yourself if you want it to run. You can also import many at once as a bundle with provider `custom` (same format as the other bundles; it never retires the use cases it does not list).
+
+**Common mistakes.** Expecting **Check the search** to run the search; it reads it. Use the use case page's validation for that. Writing `index=*`: the preview warns about it and the app cannot read an index name from it, so add the index you need as a requirement.
 
 ## Task: understand why a use case is not ready
 <a id="task-understand-why-a-use-case-is-not-ready"></a>

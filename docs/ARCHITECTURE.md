@@ -39,7 +39,7 @@ not packaged.
 
 | # | Service | Module | WP | Status |
 |---|---|---|---|---|
-| 1 | Content Provider | `content/provider.py`, `content/fenre/provider.py`, `content/bundle.py`, `content/escu/` (ESCU offline bundles, D-053; `release.py`: remote ESCU release package, D-087), `content/registry.py` (provider table, `GET providers`), `content/requirements.py` (shared) | WP1 | Implemented |
+| 1 | Content Provider | `content/provider.py`, `content/fenre/provider.py`, `content/bundle.py`, `content/escu/` (ESCU offline bundles, D-053; `release.py`: remote ESCU release package, D-087), `content/registry.py` (provider table, `GET providers`), `content/custom/` (use cases written in the app, D-099), `content/requirements.py` (shared) | WP1 | Implemented |
 | 2 | Content Normalization | `content/fenre/normalizer.py`, `model/canonical.py` | WP1 | Implemented |
 | 3 | Content Synchronization | `content/sync.py`, `bin/ucm_sync_worker.py` | WP1 | Implemented |
 | 4 | Environment Discovery | `discovery/` | WP2 | Implemented |
@@ -249,8 +249,8 @@ Downgrades are not supported (D-033).
 | `GET ucm/mappings` | read | Source mappings. |
 | `POST ucm/mappings` | `ucm_run_discovery` | Create or update a **local** mapping. |
 | `POST ucm/mappings/delete` | `ucm_run_discovery` | Delete a local mapping (auto mappings cannot be deleted). |
-| `GET ucm/readiness` | read | Filtered, paged readiness (`state, data_state, domain, criticality, category, q, sort, offset, count`). Each item carries the stored per-status `counts` and `unverified` (shown as requirement results, D-061), and `data_state` / `data_evidence` (D-070). |
-| `GET ucm/readiness/summary` | read | Counts by state and by data state (`by_data_state`, D-070), most common unmet requirements, jobs, settings, and `scheduler` (the scheduled owner's role and index-access summary, D-063). |
+| `GET ucm/readiness` | read | Filtered, paged readiness (`state, data_state, domain, criticality, category, provider, q, sort, offset, count`). Each item carries the stored per-status `counts` and `unverified` (shown as requirement results, D-061), and `data_state` / `data_evidence` (D-070). |
+| `GET ucm/readiness/summary` | read | Counts by state and by data state (`by_data_state`, D-070), per provider and state (`by_provider`, D-100), most common unmet requirements, jobs, settings, and `scheduler` (the scheduled owner's role and index-access summary, D-063). |
 | `GET ucm/readiness/usecase?id=` | read | Full readiness document with staleness. Also embedded in `GET ucm/usecase` as `readiness`. |
 | `POST ucm/readiness` | `ucm_run_discovery` | Queue a full re-assessment. |
 | `POST ucm/readiness/assess` | `ucm_run_discovery` | Assess one use case synchronously (`{"id": ...}`). |
@@ -263,6 +263,11 @@ Downgrades are not supported (D-033).
 | `POST ucm/macros/preview` | `ucm_admin` | Preview one macro for a missing requirement: exact `macros.conf` stanza, target app and sharing, every macro of the same name, SPL lint and the write-command guard, and the digest that a create must repeat (D-092). |
 | `POST ucm/macros/create` | `ucm_admin` | Create the previewed macro in SUNavigator's app. Refused when `[macros] create_enabled` is false, on a same-name macro anywhere, or when the preview changed. Audited as `macro.created` (D-092). |
 | `POST ucm/macros/remove` | `ucm_admin` | Remove a macro SUNavigator created. Refused as `changed_since_created` when its definition or arguments differ from what was written. Audited as `macro.removed` (D-092). |
+| `GET ucm/custom` | `ucm_manage_content` | The use cases written in the app (provider `custom`), with their readiness (D-099). |
+| `GET ucm/custom/get?id=` | `ucm_manage_content` | One written use case as typed: title, SPL, description, criticality, domains, tags and `requirement_overrides`. |
+| `POST ucm/custom/preview` | `ucm_manage_content` | Read a search without storing or running it: analysis, lint, warnings, derived requirements and the requirements after the person's changes (D-099). |
+| `POST ucm/custom/save` | `ucm_manage_content` | Store a written use case through a one-record bundle of provider `custom`, then assess it when discovery exists. Audited as `content.custom.saved`. A deployment of it is refused (`custom_not_deployable`). |
+| `POST ucm/custom/retire` | `ucm_manage_content` | Mark a written use case `withdrawn` and delete its readiness row. Audited as `content.custom.retired`. |
 | `POST ucm/preview` | `ucm_run_discovery` | Bounded preview of imported SPL; refused when side-effect, indirect-execution or unknown commands are present (D-038). |
 | `GET ucm/deployments` | read | Deployments (`state`, `live`, `drift=1`, `summary=1`, paging). |
 | `GET ucm/deployment?id=` | read | Deployment document plus `allowed_actions` for the caller. Also embedded in `GET ucm/usecase`. |

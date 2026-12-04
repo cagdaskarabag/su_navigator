@@ -21,6 +21,27 @@ These apply to the current code and are not release entries. The release entries
   0.16.1 (D-089); degraded states were not. Details, the proposed fail-closed policy and the acceptance tests:
   [ISSUES_PENDING.md](docs/ISSUES_PENDING.md), N-16.
 
+## 0.18.0 (build 35), 4 Dec 2026
+
+Decisions D-099 and D-100 (features). Release commit: see the git log for "Version 0.18.0 (build 35)".
+
+- **Readiness can be filtered by provider (D-100).** A Provider drop-down on the Readiness page (Fenre, ESCU, Sigma,
+  Custom, with counts), a "By provider" table that splits the five states per provider, and the provider badge next to
+  each title. `GET readiness` takes `provider`; `GET readiness/summary` returns `by_provider`. Readiness engine
+  `ucm.readiness/8`: stored assessments recompute once on upgrade, with the same scores and states.
+- **Write your own use case (D-099).** Content Administration has a new section, "Your own use cases": type or paste a
+  search, check it (what the app read from it, warnings, lint), change the requirements it derived, and save. The use
+  case is stored as provider `custom`, appears in the catalogue and is assessed on Readiness like any other. It is
+  assessed only: drafting a deployment for it is refused. Preview, save, retire and list need `ucm_manage_content`. A
+  bundle with provider `custom` can be imported and never withdraws the use cases it does not list. **Open question for
+  the owner (N-17):** whether such a use case may ever be deployed.
+- **Tests.** `tests/unit/test_custom_content.py` (24), Node tests for the admin section, the readiness filter and the
+  use case page. **Not run on a live Splunk:** the lab was decommissioned before this release.
+- **Packaging.** AppInspect precert on the 0.18.0 package: plain 0 errors, 0 failures (5 warnings, 144 success); `cloud` tag
+  0 errors, 0 failures (4 warnings, 141 success). No tag.
+- **Documents.** Operator guide "What changed" (0.18.0), §6.2d and §6.4; user guide (Readiness, Content
+  Administration, "Task: write my own use case"); ARCHITECTURE route table; SECURITY; FEATURE_STATUS; HANDOVER.
+
 ## 0.17.3 (build 34), 3 Dec 2026
 
 Decision D-098 (bug fix). Release commit: see the git log for "Version 0.17.3 (build 34)".

@@ -192,7 +192,7 @@ Where a size matters: `deployment/service.py` and `deployment/controltest.py` ar
 
 ## 7. Content providers and how to add one
 
-Three providers exist: `fenre` (Fenre use-case catalogue, MIT), `escu` (Splunk ESCU, Apache-2.0, from the GitHub release package of `splunk/security_content` or from an installed `DA-ESS-ContentUpdate`; remote sync since 0.15.0, D-087), and `sigma` (SigmaHQ release packs, Detection Rule License 1.1, translated to SPL by the app, since 0.16.0, D-088). The Administration page has a Content source drop-down (`ucm_content_admin.js`) to switch between them. Provider settings live in `default/ucm.conf` under `[provider:<id>]`.
+Four providers exist (the fourth, `custom`, is not a remote source: see "Custom provider" below): `fenre` (Fenre use-case catalogue, MIT), `escu` (Splunk ESCU, Apache-2.0, from the GitHub release package of `splunk/security_content` or from an installed `DA-ESS-ContentUpdate`; remote sync since 0.15.0, D-087), and `sigma` (SigmaHQ release packs, Detection Rule License 1.1, translated to SPL by the app, since 0.16.0, D-088). The Administration page has a Content source drop-down (`ucm_content_admin.js`) to switch between them. Provider settings live in `default/ucm.conf` under `[provider:<id>]`.
 
 Flow (`docs/ARCHITECTURE.md` section 3): `get_manifest()` → `SyncService.plan()` compares tree and blob hashes with stored state → `iter_records()` → validate (rejects never reach storage) → normalise to a `UseCase` → stage per category → mark vanished records `withdrawn`. Each category is fetched and validated in full before anything is written.
 
@@ -204,6 +204,8 @@ To add a provider:
 4. For GitHub release packages reuse `release_base.py` (`GithubReleaseProvider`, `ReleaseConfig`); the Sigma and ESCU release providers are the examples.
 5. Add the licence and attribution to `NOTICE` and `THIRD_PARTY_NOTICES.md` (`test_notices_inventory.py` compares the inventory with what ships), and show it in the UI next to the records.
 6. Add the provider to the Content source drop-down logic (`ucm_content_admin.js`), the offline bundle format if relevant, and tests, including a sync that changes nothing on the second run.
+
+Custom provider (0.18.0, D-099). `content/custom/normalizer.py` turns what a person typed (`id`, `title`, `spl`, optional fields and `requirement_overrides`) into a `UseCase`; `content/custom/service.py` previews, saves, lists and retires. A save builds a one-record partial bundle and runs it through `BundleImportService`, so storage, summaries, readiness and the catalogue have no special case; registry forces `partial` and the bundled schema for provider `custom`. Differences from the other providers: an index named in the search is `required`, requirement overrides are applied after derivation on every normalize, and `DeploymentService.save_draft` refuses the provider (`custom_not_deployable`; `GET usecase` returns no deployment actions and a `blocked` note). Content ids are `custom:UC-<id>` with ids of lower-case letters, digits, dots and hyphens (an underscore does not match the content-id pattern in `catalog/detail.py`). Open question: N-17 in `ISSUES_PENDING.md`.
 
 Sigma specifics.
 
@@ -470,6 +472,8 @@ Explicitly not planned unless there is demand: Splunk Cloud (#3, D-078), an ES 8
 Known limits you will meet quickly (full list: operator guide section 12): total counts are bounded by the KV row limit (`total_capped` in `catalog/query.py`, with `max_rows_per_query` as the bound); derived requirements are lexical hypotheses, not evidence; discovery results are a snapshot of the last run; run status and some inventory need `_internal` read access.
 
 ## 19. Gotchas
+
+New routes need three things at once (each has a test that fails without it): a `[expose:...]` pattern in `default/web.conf` (a pattern `ucm/x/*` matches one more segment only), an entry in `refusals.GOVERNED_PREFIXES` when it writes, and, for a read that needs a capability, an entry in `RESTRICTED_GETS` in `tests/unit/test_hardening.py`.
 
 KV Store (measured on standalone Splunk Enterprise 10.6.2.5, 30 Nov 2026):
 

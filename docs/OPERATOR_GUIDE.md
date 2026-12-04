@@ -1,10 +1,10 @@
-# SUNavigator 0.17.3 — operator guide
+# SUNavigator 0.18.0 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.17.3**. It is written for a single Splunk Enterprise instance
+0.18.0**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install, and says where a search head cluster with a
 deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0 on release 0.16.1, D-089; not re-run on 0.17.x).
 Splunk Cloud is **not** validated and not planned (D-078, D-090).
@@ -27,10 +27,31 @@ Related documents (design, not how-to):
 
 ---
 
-## What changed in 0.9.x to 0.17
+## What changed in 0.9.x to 0.18
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.18.0
+
+0.18.0 (build 35) adds two features (D-099, D-100). Neither was run on a live Splunk: the lab was decommissioned before
+this release, so the unit and browser tests are the evidence.
+
+- **Readiness by provider (D-100).** The Readiness page has a **Provider** filter and a **By provider** table. `GET
+  readiness` takes `provider` (repeatable); `GET readiness/summary` returns `by_provider`. The readiness engine is
+  `ucm.readiness/8`, because each assessment now stores its provider: after the upgrade the worker recomputes the stored
+  assessments once, with the same scores and states. Until it has, the provider filter can show fewer use cases than the
+  total. `collections.conf` declares `field.provider` for `uc_readiness`.
+- **Your own use cases (D-099).** An administrator with `ucm_manage_content` can write a use case in Content
+  Administration (section "Your own use cases", §6.2d). It is stored as provider `custom` (category "My use cases"),
+  listed in the catalogue, and assessed like any other. **It is assessed only: drafting a deployment for it is
+  refused** (`custom_not_deployable`). Whether that may ever change is an open question for the owner (N-17 in
+  `docs/ISSUES_PENDING.md`).
+- **What changes for you.** Nothing is switched on by the upgrade: there is no custom content until someone writes
+  some. New routes `custom`, `custom/get`, `custom/preview`, `custom/save`, `custom/retire` (`web.conf` exposes
+  `ucm/custom/*`); all need `ucm_manage_content`. New audit actions `content.custom.saved` and `content.custom.retired`.
+  No new setting.
+- **Not changed.** Deployment, approval, scoring, thresholds, discovery and the other providers.
 
 ### 0.17.3
 
@@ -1046,7 +1067,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.17.3.tar.gz
+# writes dist/sunavigator-0.18.0.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -1064,11 +1085,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.17.3.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.18.0.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.17.3.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.18.0.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -1845,6 +1866,35 @@ audited (`macro.created`, `macro.removed`); a refused request is audited as `ref
 `[macros] create_enabled = false` (§7) disables the Add macro buttons; removal of an existing macro is not switched off by
 it. Not validated on a search head cluster (§12).
 
+### 6.2d Your own use cases (D-099)
+
+Content Administration, section **Your own use cases** (needs `ucm_manage_content`). It lists the use cases written
+here (title, criticality, readiness state and score) and holds the form to write one.
+
+1. **Check the search** posts the form to `custom/preview`. Nothing is stored and the search is not run. The answer
+   has the commands, indexes, sourcetypes, data models, macros and lookups read from the SPL (`spl/analysis`), lint
+   findings (§6.2b), warnings (no index or `index=*`, side-effect commands, commands outside the read-only list), the
+   requirements derived from the search (`derived`) and the requirements after the person's changes (`requirements`).
+2. **Requirements.** An index named in the search is required (for other providers it is informational). Each derived
+   requirement has a level choice, including *ignore*; **Add requirement** adds one with source `local`. These changes
+   are stored as `requirement_overrides` (`drop`, `level`, `add`) next to the search and applied each time the record is
+   normalized, so an edited search is read again and the changes stay.
+3. **Save use case** posts to `custom/save`. It builds a one-record `ucm-content-bundle` of provider `custom` and
+   imports it (the same validation, normalization and summary path, with the system token), then assesses the use
+   case when discovery exists. The result says created, updated or unchanged, and the readiness state, or why there is
+   none yet. Content that is identical to the saved version is not written again, unless it was retired.
+4. **Edit** loads the record from `custom/get`. **Retire** (`custom/retire`) marks it `withdrawn` and deletes its
+   readiness row; saving it again reactivates it.
+5. **Not deployed.** `deployment/draft` for a custom use case returns 409 `custom_not_deployable`, the use case page
+   offers no deployment actions, and the Deployments page never lists one. Readiness, selections, the backlog,
+   coverage and the catalogue treat it like any other use case.
+6. **Bundles.** A `ucm-content-bundle` with `"provider": "custom"` imports through Offline import. It is always treated
+   as `partial`, so it never retires a custom use case it does not list. A record is `{id, title, spl, description?,
+   criticality?, domains?, tags?, requirement_overrides?}` (limits in D-099).
+
+Audit: `content.custom.saved` (outcome, title, SHA-256 of the search, override counts) and `content.custom.retired`;
+a refused request is `refused.custom.<route>`. The search text itself is not written to the audit trail.
+
 ### 6.3 Data Inventory
 
 View `ucm_inventory`.
@@ -1895,6 +1945,11 @@ From 0.8.3 the page opens with four percentage cards (assessed, ready, ready
 or partially ready, and the rest), the same ones as on Overview. Each card
 shows its figures and its calculation; percentages are of the *assessed* use
 cases, except **Assessed**, which is of the active catalogue.
+
+**Provider filter (0.18.0, D-100).** The toolbar has a **Provider** drop-down (Fenre, ESCU, Sigma, Custom, each with its
+number of assessed use cases) and, when two or more providers have assessments, a **By provider** table with the five
+states per provider. A row filters the list; the cards above stay totals. The REST parameter is `provider` (repeatable,
+lower-case id). Each assessment stores its provider since engine `ucm.readiness/8`.
 
 Click **Re-assess all** to queue a full run. Open a use case for per-
 requirement evidence. Field presence and SPL parse results are filled in
@@ -2334,7 +2389,7 @@ app. Do the steps in this order:
    $SPLUNK_HOME/bin/splunk restart
    ```
 
-4. **Install SUNavigator 0.17.3** as in §3.2. The first install omits
+4. **Install SUNavigator 0.18.0** as in §3.2. The first install omits
    `-update`, because `sunavigator` is a new app ID.
 5. **Re-create the GitHub token** if you use one (§3.6). It must be stored in
    realm `sunavigator`. The 0.7.0 token in realm `splunk_use_case_manager` is
@@ -2745,7 +2800,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.17.3)
+## 12. Known limitations (0.18.0)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -2911,7 +2966,7 @@ by design.
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.17.3.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.18.0.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**

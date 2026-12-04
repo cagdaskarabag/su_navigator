@@ -3030,3 +3030,64 @@ as drift.
   names the method and path. The unfixed code fails with the message and path of the job record.
 * **Live.** On 4 Dec 2026 the maintainer installed 0.17.3 on the local macOS 10.6.2.5 standalone instance that had failed
   every discovery job, and discovery completed (the same instance the failure was reproduced on).
+
+## D-099 Use cases written in the app are content of provider `custom`, assessed and not deployed
+*0.18.0 (feature, 4 Dec 2026).*
+
+* **Context.** The maintainer asked for a way to bring the user's own detection content into the catalogue: paste or
+  type a search, and let the app test its readiness like any other use case. Every other provider is a read-only copy of
+  someone else's repository, so the app had no place for a record the user owns.
+* **Decision.** A new provider id `custom`, with one fixed category ("My use cases"). The record is what the person
+  typed: `id`, `title`, `spl`, optional `description`, `criticality`, `domains`, `tags`, and `requirement_overrides`.
+  Saving builds a one-record `ucm-content-bundle` of provider `custom` and imports it through the same validation,
+  normalization, storage and summary path as any provider (`BundleImportService`), so the catalogue, readiness,
+  selections, backlog, coverage and the use case page need no special case. A bundle with provider `custom` can also be
+  imported from a file; it is forced to `partial`, so it never withdraws the use cases it does not list.
+* **Requirements.** The normalizer reads them from the search (`analyze`, `derive_requirements`), with one difference:
+  an index named in a search the person wrote is **required** (for other providers an index in the SPL is an example and
+  informational), unless it contains a wildcard. The person may change a level, ignore a requirement or add one the
+  search cannot show (an add-on, a product). Those changes are stored as `requirement_overrides` (drop, level, add) and
+  applied on top of what is read from the search every time the record is normalized, so an edited search gets its
+  requirements read again and the person's changes stay. Added requirements have source `local`. Readiness adds its own
+  checks (the search parses, the scheduled account may read the indexes) as for every provider.
+* **Assessed only.** A custom use case cannot be deployed: `DeploymentService.save_draft` refuses it
+  (`custom_not_deployable`, 409), `GET usecase` returns no allowed deployment actions and a `blocked` note, and the page
+  shows "Assessed only, not deployed from here". This is the safe default, chosen because a deployment turns text a
+  person typed into a scheduled search under the app's scheduling account, and the content has no upstream review. **It
+  is not a decision of the owner:** whether a custom use case may ever be deployed, and under which approvals, is open
+  and is recorded in `docs/ISSUES_PENDING.md`. Lifting it is a code change that needs its own decision record.
+* **Who and how.** Preview, save, retire and the list need `ucm_manage_content`, on the server (routes `custom`,
+  `custom/get`, `custom/preview`, `custom/save`, `custom/retire`; exposed in `web.conf`; `custom/` is a governed prefix,
+  so a refused request is audited). Saving audits `content.custom.saved` (id, title, SPL SHA-256, override counts) and
+  retiring audits `content.custom.retired`; the import also writes the usual `content.sync.*` rows. The search is
+  never run by these routes: the preview uses static analysis, lint and the command policy (`classify`) only, and
+  warns about side-effect commands. The readiness parse is the app's normal parse of the saved text.
+* **Limits.** Title 200 characters, search 20,000, description 4,000, 20 tags of 50, 50 overrides of each kind. Ids are
+  lower-case letters, digits, dots and hyphens (at most 64); without one the app derives a readable id plus six random
+  characters. Retiring marks the record `withdrawn` and removes its readiness row; saving it again brings it back.
+* **Not built.** CSV import (a JSON bundle works; CSV has no place for requirement changes), sharing a custom use case
+  between instances, and any export other than the bundle format.
+* **Rejected.** A separate store for custom content (a second path to keep consistent with the catalogue, readiness and
+  coverage); running the search to prove it (that is the validation feature, which already exists per use case).
+* **Tests.** `tests/unit/test_custom_content.py` (24 tests): request validation, preview, requirement overrides, save,
+  edit, unchanged, retire and bring back, bundle import that never withdraws, the deployment refusal and the use case
+  page, route capabilities, and the API round trip. `tests/js/test_admin.js` (the form, preview, overrides, save, edit,
+  errors) and `tests/js/test_usecase.js`. **Not run on a live Splunk:** the lab was decommissioned before this release.
+
+## D-100 Readiness can be filtered by provider and shows a per-provider breakdown
+*0.18.0 (feature, 4 Dec 2026).*
+
+* **Context.** With Fenre, ESCU, Sigma and now custom content in one catalogue, the Readiness page mixed them. The
+  maintainer asked for a provider filter.
+* **Decision.** Each readiness document carries `provider` (from the use case's provenance). `GET readiness` takes one
+  or more `provider` parameters (lower-case id, validated); the page has a Provider drop-down that lists the providers
+  with assessments and their counts, and a "By provider" table (shown when at least two providers have assessments)
+  that splits the five states per provider; a row filters the list. `GET readiness/summary` returns `by_provider`
+  (counts per provider and state, one count per pair; providers with no assessments are left out). The provider badge
+  is shown next to each title. The address keeps the choice (`?provider=custom`).
+* **Engine.** `ucm.readiness/8` (was `/7`). The field is new, so stored assessments are stale after the upgrade
+  (`engine_upgraded`) and the worker recomputes them once, as in D-097. Scores and states do not change. `provider` is
+  declared in `collections.conf` for `uc_readiness`. The summary tiles above the table are still totals over all
+  providers; the filter changes the list only.
+* **Tests.** `tests/unit/test_custom_content.py` (`ProviderFilterTest`: field on every assessment, filter, combination
+  with state, bad values, breakdown sums, API) and `tests/js/test_readiness.js` (six tests). Not run on a live Splunk.
