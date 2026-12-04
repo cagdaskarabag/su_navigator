@@ -443,6 +443,27 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
         (input || ok).focus();
     }
 
+    /*
+     * A Refresh button with the time of the last update, for pages that show queued or running jobs. onRefresh
+     * reloads the page's data and calls touch() when the answer is in; touch() may also be called by a timer.
+     */
+    function refreshBar(onRefresh) {
+        var stamp = el("span", { "class": "ucm-sub", text: "" });
+        var btn = el("button", { "class": "btn", type: "button", text: "Refresh", title: "Read the current state from the server",
+            onclick: function () { btn.disabled = true; onRefresh(); } });
+        return {
+            node: el("div", { "class": "ucm-actions ucm-refresh" }, btn, stamp),
+            touch: function () {
+                btn.disabled = false;
+                stamp.textContent = "Updated " + new Date().toISOString().substring(11, 19) + " UTC";
+            },
+            fail: function () {
+                btn.disabled = false;
+                stamp.textContent = "Refresh failed at " + new Date().toISOString().substring(11, 19) + " UTC";
+            }
+        };
+    }
+
     function notify(message, title) {
         modal({ title: title || "Request failed", message: message, cancelLabel: null });
     }
@@ -900,7 +921,7 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
 
     return {
         accessBadge: accessBadge, accessBox: accessBox, lintBox: lintBox, rowBoundNote: rowBoundNote, jobErrors: jobErrors, jobFailureBox: jobFailureBox, schedulerCard: schedulerCard,
-        modal: modal, qualityBadges: qualityBadges, QUALITY_FLAGS: QUALITY_FLAGS, providerBadge: providerBadge, providerLabel: providerLabel, reindexHint: reindexHint, notify: notify, confirmAction: confirmAction, askText: askText,
+        modal: modal, qualityBadges: qualityBadges, QUALITY_FLAGS: QUALITY_FLAGS, providerBadge: providerBadge, providerLabel: providerLabel, refreshBar: refreshBar, reindexHint: reindexHint, notify: notify, confirmAction: confirmAction, askText: askText,
         get: get, post: post, postRaw: postRaw, el: el, clear: clear, badge: badge,
         criticalityBadge: criticalityBadge, chips: chips, stateBox: stateBox, queryParams: queryParams,
         setQueryParams: setQueryParams, pager: pager, debounce: debounce, shortSha: shortSha,

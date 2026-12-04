@@ -151,3 +151,8 @@ textarea.ucm-modal-input { min-height: 72px; resize: vertical; }
 .ucm-catalogue tr.ucm-depth-3 td:first-child { padding-left: 58px; }
 .ucm-catalogue tr.ucm-group-row td { font-weight: 600; }
 .ucm-attribution { margin-top: 12px; }
+
+.ucm-setup { border-color: #1f4e79; background: #f2f7fb; margin-bottom: 12px; }
+.ucm-setup-steps { display: flex; flex-wrap: wrap; gap: 16px; margin: 6px 0 10px; }
+.ucm-setup-later { opacity: .6; }
+.ucm-setup-done .ucm-step-no { background: #2e7d32; }

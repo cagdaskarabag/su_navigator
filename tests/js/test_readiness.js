@@ -59,6 +59,13 @@ var tests = {
         var chosen = sel.find(function (n) { return n.tagName === "OPTION" && n.getAttribute("selected"); })[0];
         assert.strictEqual(chosen.getAttribute("value"), "custom");
     },
+    "the Refresh button asks for the summary again": function () {
+        var v = open(PAGE, withProviders());
+        assert.ok(/Updated \d\d:\d\d:\d\d UTC/.test(v.root.textContent));
+        var before = v.calls.filter(function (c) { return c.path === "readiness/summary"; }).length;
+        v.root.find(function (n) { return n.tagName === "BUTTON" && n.textContent === "Refresh"; })[0].dispatch("click");
+        assert.strictEqual(v.calls.filter(function (c) { return c.path === "readiness/summary"; }).length, before + 1);
+    },
     "each row names its provider": function () {
         var page = JSON.parse(JSON.stringify(PAGE));
         page.items[0].provider = "custom";

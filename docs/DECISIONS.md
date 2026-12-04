@@ -3091,3 +3091,18 @@ as drift.
   providers; the filter changes the list only.
 * **Tests.** `tests/unit/test_custom_content.py` (`ProviderFilterTest`: field on every assessment, filter, combination
   with state, bad values, breakdown sums, API) and `tests/js/test_readiness.js` (six tests). Not run on a live Splunk.
+
+## D-101 A getting started guide on Home and Refresh buttons on the job pages
+*0.19.0 (usability, 4 Dec 2026).*
+
+* **Context.** The first tester asked for a guided first run (providers and themes, data discovery, readiness) and for a
+  button that refreshes a page while an import or discovery is queued, instead of reloading the tab.
+* **Decision.** Home already had six steps and a "next step" badge. The guide is a box above them that shows only while
+  one of three facts is missing (catalogue has use cases, a discovery has completed, an assessment exists), names the
+  first missing one, says what to do and links to the page. It adds no state: it uses the facts Home already reads. Home
+  also reads `jobs` from `sync`, `discovery` and `readiness/summary`; while one is queued or running it says so and
+  checks again every five seconds. `ucm.refreshBar` (a button and "Updated hh:mm:ss UTC") is on Home, Content
+  Administration, Data Inventory and Readiness; the three pages already polled while a job was active, the button covers
+  jobs queued from elsewhere and the first view after one was queued.
+* **Not done.** Overview has no job state to refresh. No server change.
+* **Tests.** `tests/js/test_home.js` (five), `test_admin.js`, `test_readiness.js` (one each). Not run on a live Splunk.

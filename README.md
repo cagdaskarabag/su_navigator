@@ -1,10 +1,10 @@
 # SUNavigator
 
-> **Beta.** SUNavigator 0.18.0 (build 35) is prepared for public testing. The live suite passed on Splunk Enterprise 10.6.2.5 standalone on 0.17.2; 0.17.3 (a bug fix) was checked live by the maintainer on a local install; 0.18.0 (use cases you write yourself, the readiness provider filter) is checked by unit and browser tests only and has not been run on a live Splunk. A 10.6.2.5 search head cluster with a deployer, indexer peers and Enterprise Security 8.8 was validated on 0.16.1 and has not been re-run on 0.17.x. Splunk Enterprise 10.2.9 (standalone) and a walkthrough on 10.4.3 are earlier evidence. Splunk Cloud is not validated and not planned. The [Support statement](#support-statement) and the [validation matrix](docs/FEATURE_STATUS.md#validation-matrix) say what was run, where and when. Expect rough edges: the known issues are listed in [FEATURE_STATUS.md](docs/FEATURE_STATUS.md), the open work in [ROADMAP.md](docs/ROADMAP.md). Send feedback with the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).
+> **Beta.** SUNavigator 0.19.0 (build 36) is prepared for public testing. The live suite passed on Splunk Enterprise 10.6.2.5 standalone on 0.17.2; 0.17.3 (a bug fix) was checked live by the maintainer on a local install; 0.18.0 (use cases you write yourself, the readiness provider filter) is checked by unit and browser tests only and has not been run on a live Splunk. A 10.6.2.5 search head cluster with a deployer, indexer peers and Enterprise Security 8.8 was validated on 0.16.1 and has not been re-run on 0.17.x. Splunk Enterprise 10.2.9 (standalone) and a walkthrough on 10.4.3 are earlier evidence. Splunk Cloud is not validated and not planned. The [Support statement](#support-statement) and the [validation matrix](docs/FEATURE_STATUS.md#validation-matrix) say what was run, where and when. Expect rough edges: the known issues are listed in [FEATURE_STATUS.md](docs/FEATURE_STATUS.md), the open work in [ROADMAP.md](docs/ROADMAP.md). Send feedback with the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).
 >
 > SUNavigator is an aid for your own review. Its readiness and coverage results are not an audit and not a CMMC status determination. See the [Trademark notice](#trademark-notice) and [Licence](#licence-and-third-party-attributions).
 
-[![Version](https://img.shields.io/badge/version-0.18.x-blue.svg)](docs/OPERATOR_GUIDE.md#what-changed-in-09x-to-018)
+[![Version](https://img.shields.io/badge/version-0.19.x-blue.svg)](docs/OPERATOR_GUIDE.md#what-changed-in-09x-to-019)
 [![Splunk Compatibility](https://img.shields.io/badge/splunk-Enterprise%2010.6.2.5%20%7C%2010.2.9%20%7C%20Cloud%3A%20not%20validated-orange.svg)](docs/FEATURE_STATUS.md#validation-matrix)
 [![Python Support](https://img.shields.io/badge/python-3.9%20%7C%203.13-brightgreen.svg)](docs/DECISIONS.md#d-005-stdlib-only-python-compatible-with-39313)
 [![Tests](https://img.shields.io/badge/unit%20tests-1316%20passed-success.svg)](tests/)
@@ -132,7 +132,7 @@ Package the production `.tar.gz` bundle from this repository:
 git clone https://github.com/cagdaskarabag/su_navigator.git
 cd su_navigator
 ./tools/package.sh
-# Output: dist/sunavigator-0.18.0.tar.gz
+# Output: dist/sunavigator-0.19.0.tar.gz
 ```
 
 ### CLI Installation (Recommended)
@@ -140,7 +140,7 @@ cd su_navigator
 Splunk Web's UI upload times out on packages over standard browser HTTP limits. Install via the Splunk CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app dist/sunavigator-0.18.0.tar.gz \
+$SPLUNK_HOME/bin/splunk install app dist/sunavigator-0.19.0.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart

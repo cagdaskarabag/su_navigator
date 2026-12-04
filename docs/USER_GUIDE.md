@@ -92,7 +92,7 @@ Start here when the app is installed and content is loaded. In the walkthrough t
 
    ![The Splunk Apps launcher with the SUNavigator tile](images/02-splunk-launcher.png)
 
-2. **Home** shows where things stand and the six steps from content to monitoring. If the Catalogue box shows 0 use cases, go to **Administration** and synchronize or import content first ([chapter](#page-content-administration)).
+2. **Home** shows where things stand and the six steps from content to monitoring. On a new install it starts with a **Getting started** box that names the step to do now (choose content, discover your data, check readiness) and has a button to the page for it; the box goes away when the three are done. While an import or discovery is queued or running, press **Refresh** (Home, Administration, Data Inventory and Readiness have it) to see the current state without reloading the tab. If the Catalogue box shows 0 use cases, go to **Administration** and synchronize or import content first ([chapter](#page-content-administration)).
 
    ![Home with the state boxes and the six steps](images/user-guide/02-home.png)
 

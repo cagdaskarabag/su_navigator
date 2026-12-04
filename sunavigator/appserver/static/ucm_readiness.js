@@ -230,8 +230,11 @@ function ucmViewMain($, ucm) {
         });
     }
 
+    var bar = ucm.refreshBar(function () { poll(); });
+
     function render(summary) {
         ucm.clear(root).appendChild(el("div", {},
+            bar.node,
             el("div", { id: "rd-summary" }, renderSummary(summary)),
             howToRead(),
             toolbar(summary),
@@ -244,12 +247,14 @@ function ucmViewMain($, ucm) {
         ucm.get("readiness/summary").done(function (summary) {
             ucm.get("catalog", { count: 1 }).done(function (c) { activeTotal = c.total; }).always(function () {
                 render(summary);
+                bar.touch();
                 loadTable();
                 var running = (summary.jobs || []).some(function (j) { return j.status === "queued" || j.status === "running"; });
                 if (running) { pollTimer = setTimeout(poll, 5000); }
             });
         }).fail(function (err) {
-            ucm.clear(root).appendChild(ucm.stateBox("error", "Could not load readiness.", err.message));
+            bar.fail();
+            ucm.clear(root).appendChild(el("div", {}, bar.node, ucm.stateBox("error", "Could not load readiness.", err.message)));
         });
     }
 

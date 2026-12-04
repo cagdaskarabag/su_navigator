@@ -24,6 +24,7 @@ function ucmViewMain($, ucm) {
     var reindexBox = el("div", {});
     var auditBox = el("div", {});
     var refreshTimer = null;
+    var bar = ucm.refreshBar(function () { refresh(); loadHint(); renderAudit(); });
     var localCategories = {};
     var current = "fenre";
     var providers = [];
@@ -109,6 +110,7 @@ function ucmViewMain($, ucm) {
             (cats.categories || []).forEach(function (c) {
                 if ((c.provider || "fenre") === current) { localCategories[c.category_id] = c; }
             });
+            bar.touch();
             renderState(sync);
             var rows = (cats.categories || []).reduce(function (n, c) { return n + (c.imported_count || 0); }, 0);
             var bound = ucm.rowBoundNote(rows, sync.kv_row_limit);
@@ -116,6 +118,7 @@ function ucmViewMain($, ucm) {
             if (bound) { boundBox.appendChild(bound); }
             if (renderJobs(sync.jobs || [])) { refreshTimer = setTimeout(refresh, 5000); }
         }).fail(function (err) {
+            bar.fail();
             ucm.clear(stateCard).appendChild(ucm.stateBox("error", "Synchronization state unavailable.", err.message));
         });
     }
@@ -597,6 +600,7 @@ function ucmViewMain($, ucm) {
         providers = list && list.length ? list : FALLBACK_PROVIDERS;
         if (!providers.some(function (p) { return p.id === current; })) { current = providers[0].id; }
         ucm.clear(root);
+        root.appendChild(bar.node);
         root.appendChild(el("div", { "class": "ucm-cards" }, stateCard, platformCard));
         root.appendChild(boundBox);
         root.appendChild(reindexSection());

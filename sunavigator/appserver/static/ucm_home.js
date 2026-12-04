@@ -50,7 +50,70 @@ function ucmViewMain($, ucm) {
     }
 
     var facts = { catalogueKnown: false, catalogueTotal: 0, discoveryKnown: false, discoveryAt: "",
-        readinessKnown: false, assessedTotal: 0 };
+        readinessKnown: false, assessedTotal: 0, running: { content: false, discover: false, assess: false } };
+    var startBox = el("div", {});
+    var refreshTimer = null;
+    var updatedAt = "";
+
+    /* First-run guide: the three things a new install needs, in order, with the one to do now (D-101). */
+    var SETUP = [
+        { id: "content", title: "Choose content", view: "ucm_content_admin", button: "Open Content Administration",
+            help: "Choose a source (Fenre, Splunk ESCU or Sigma), press Check provider for categories, tick the categories you want and press Synchronize. " +
+                "Without internet access, import an offline bundle instead.",
+            running: "An import is queued or running. It starts within about a minute and can take a few minutes." },
+        { id: "discover", title: "Discover your data", view: "ucm_inventory", button: "Open Data Inventory",
+            help: "Press Run discovery. It reads which indexes, sourcetypes, add-ons and data models this Splunk has.",
+            running: "Discovery is queued or running." },
+        { id: "assess", title: "Check readiness", view: "ucm_readiness", button: "Open Readiness",
+            help: "The check runs by itself after discovery. Open Readiness to see which use cases can run on your data.",
+            running: "The readiness check is queued or running." }
+    ];
+
+    function setupDone() {
+        return { content: facts.catalogueKnown && facts.catalogueTotal > 0,
+            discover: facts.discoveryKnown && !!facts.discoveryAt, assess: facts.readinessKnown && facts.assessedTotal > 0 };
+    }
+
+    function anyRunning() { return facts.running.content || facts.running.discover || facts.running.assess; }
+
+    function renderStart() {
+        var done = setupDone();
+        var known = facts.catalogueKnown && facts.discoveryKnown && facts.readinessKnown;
+        ucm.clear(startBox);
+        if (!known || (done.content && done.discover && done.assess)) { return; }
+        var current = SETUP.filter(function (x) { return !done[x.id]; })[0];
+        var items = SETUP.map(function (x, i) {
+            var state = done[x.id] ? "done" : x === current ? "now" : "later";
+            return el("div", { "class": "ucm-setup-step ucm-setup-" + state },
+                el("span", { "class": "ucm-step-no", text: String(i + 1) }), " ", el("strong", { text: x.title }), " ",
+                done[x.id] ? ucm.badge("done", "ok") : x === current ? ucm.badge("do this now", "info") : null);
+        });
+        startBox.appendChild(el("div", { "class": "ucm-card ucm-setup" },
+            el("h3", { text: "Getting started: step " + (SETUP.indexOf(current) + 1) + " of " + SETUP.length }),
+            el("div", { "class": "ucm-setup-steps" }, items),
+            el("div", { "class": "ucm-sub", text: current.help }),
+            facts.running[current.id] ? el("div", { "class": "ucm-loading", text: current.running + " This page checks again every few seconds." }) : null,
+            el("div", { "class": "ucm-actions" },
+                el("a", { "class": "btn btn-primary", href: current.view, text: current.button }),
+                el("button", { "class": "btn", type: "button", text: "Refresh status", onclick: reload }))));
+    }
+
+    function isRunning(jobs) {
+        return (jobs || []).some(function (j) { return j.status === "queued" || j.status === "running"; });
+    }
+
+    function reload() {
+        clearTimeout(refreshTimer);
+        updatedAt = "";
+        loadCatalogue();
+        loadDiscovery();
+        loadReadiness();
+    }
+
+    function schedule() {
+        clearTimeout(refreshTimer);
+        if (anyRunning()) { refreshTimer = setTimeout(reload, 5000); }
+    }
     var cardBody = {};
     var stepNodes = {};
 
@@ -66,6 +129,8 @@ function ucmViewMain($, ucm) {
     }
 
     function refreshSteps() {
+        renderStart();
+        schedule();
         var next = nextStep(facts);
         STEPS.forEach(function (s) {
             var n = stepNodes[s.id];
@@ -77,10 +142,11 @@ function ucmViewMain($, ucm) {
     }
 
     function loadCatalogue() {
-        $.when(ucm.get("catalog", { count: 1 }), ucm.get("sync", { limit: 1 })).done(function (cat, sync) {
+        $.when(ucm.get("catalog", { count: 1 }), ucm.get("sync", { limit: 5 })).done(function (cat, sync) {
             var ps = sync.provider_state || {};
             facts.catalogueKnown = true;
             facts.catalogueTotal = cat.total || 0;
+            facts.running.content = isRunning(sync.jobs);
             if (!facts.catalogueTotal) {
                 fill("catalogue", [el("div", { "class": "ucm-big", text: "0" }),
                     el("div", { "class": "ucm-sub", text: "No use cases imported yet." }),
@@ -103,6 +169,7 @@ function ucmViewMain($, ucm) {
             var t = s.totals || {};
             facts.discoveryKnown = true;
             facts.discoveryAt = s.last_completed_at || "";
+            facts.running.discover = isRunning(d.jobs);
             if (!facts.discoveryAt) {
                 fill("discovery", [el("div", { "class": "ucm-big", text: "never" }),
                     el("div", { "class": "ucm-sub", text: "Discovery has not completed yet." }),
@@ -124,6 +191,7 @@ function ucmViewMain($, ucm) {
             var s = r.state || {};
             facts.readinessKnown = true;
             facts.assessedTotal = r.total || 0;
+            facts.running.assess = isRunning(r.jobs);
             if (!facts.assessedTotal) {
                 fill("readiness", [el("div", { "class": "ucm-big", text: "not assessed" }),
                     el("div", { "class": "ucm-sub", text: r.discovery_completed_at
@@ -288,6 +356,7 @@ function ucmViewMain($, ucm) {
         el("div", { "class": "ucm-header" }, el("h2", { text: "SUNavigator" }),
             el("div", { "class": "ucm-sub", text: "Discover, assess, select, validate and deploy monitoring use cases. " +
                 "Deployments are always created disabled and by default need a second person's approval." })),
+        startBox,
         section("Where things stand", "Read from the app's own stored state, not from a live search.",
             el("div", { "class": "ucm-cards" }, card("catalogue", "Catalogue"), card("discovery", "Last discovery"),
                 card("readiness", "Readiness"))),

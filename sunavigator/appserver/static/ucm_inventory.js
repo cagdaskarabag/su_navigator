@@ -361,6 +361,7 @@ function ucmViewMain($, ucm) {
         clearTimeout(pollTimer);
         ucm.get("discovery").done(function (data) {
             var running = (data.jobs || []).some(function (j) { return j.status === "queued" || j.status === "running"; });
+            bar.touch();
             var node = document.getElementById("ucm-disc-wrap");
             if (node) {
                 ucm.clear(node).appendChild(renderJobs(data));
@@ -374,7 +375,7 @@ function ucmViewMain($, ucm) {
                 loadMappings();
                 loadExternal();
             }
-        });
+        }).fail(function () { bar.fail(); });
     }
 
     function loadTable() {
@@ -413,9 +414,19 @@ function ucmViewMain($, ucm) {
         });
     }
 
+    var bar = ucm.refreshBar(function () {
+        poll();
+        loadCoverage();
+        loadHealth();
+        loadTable();
+        loadMappings();
+        loadExternal();
+    });
+
     function loadAll() {
         ucm.clear(root).appendChild(el("div", {},
             el("div", { "class": "ucm-header" }, el("h2", { text: "Data Inventory" })),
+            bar.node,
             el("div", { id: "ucm-disc-wrap" }, el("div", { "class": "ucm-loading", text: "Loading discovery status…" })),
             el("div", { id: "ucm-cov-wrap" }),
             el("div", { id: "ucm-health-wrap" }),

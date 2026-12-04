@@ -303,6 +303,20 @@ var tests = {
         assert.strictEqual(sent.id, "mine-1");
         assert.ok(buttons(v).indexOf("Save changes") >= 0);
     },
+    "the Refresh button reads the job state again and shows when it was updated": function () {
+        var v = openCustom();
+        assert.ok(/Updated \d\d:\d\d:\d\d UTC/.test(v.root.textContent), v.root.textContent);
+        var before = v.calls.filter(function (c) { return c.path === "sync"; }).length;
+        press(v, "Refresh");
+        assert.strictEqual(v.calls.filter(function (c) { return c.path === "sync"; }).length, before + 1);
+        assert.strictEqual(v.root.find(function (n) { return n.tagName === "BUTTON" && n.textContent === "Refresh"; })[0].disabled, false);
+    },
+    "a failed refresh says so and the button works again": function () {
+        var failing = runView("ucm_content_admin.js", "ucm-admin", { sync: new Error("down"), categories: { categories: [] }, platform: new Error("x"),
+            audit: { events: [] }, "catalog/facets": new Error("x") });
+        assert.ok(/Refresh failed at \d\d:\d\d:\d\d UTC/.test(failing.root.textContent), failing.root.textContent);
+        assert.strictEqual(failing.root.find(function (n) { return n.tagName === "BUTTON" && n.textContent === "Refresh"; })[0].disabled, false);
+    },
     "nothing is posted when the page opens": function () {
         assert.strictEqual(open({ active: 1, summary: { version: 6, outdated: 1 } }).calls.filter(function (c) { return c.method === "POST"; }).length, 0);
     }

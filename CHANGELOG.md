@@ -21,6 +21,17 @@ These apply to the current code and are not release entries. The release entries
   0.16.1 (D-089); degraded states were not. Details, the proposed fail-closed policy and the acceptance tests:
   [ISSUES_PENDING.md](docs/ISSUES_PENDING.md), N-16.
 
+## 0.19.0 (build 36), 4 Dec 2026
+
+Decision D-101 (usability). Release commit: see the git log for "Version 0.19.0 (build 36)".
+
+- **Getting started guide on Home.** A box "Getting started: step N of 3" (Choose content, Discover your data, Check
+  readiness) with the instructions and a button for the current step; gone once all three are done.
+- **Refresh buttons.** Home, Content Administration, Data Inventory and Readiness have a Refresh button with the time of
+  the last update; Home polls every five seconds while a job is queued or running.
+- **Tests.** Five new Node tests for Home, three for the Refresh buttons. **Not run on a live Splunk.**
+- **Packaging.** AppInspect precert on the 0.19.0 package: plain 0 errors, 0 failures (5 warnings, 144 success); `cloud` tag 0 errors, 0 failures (4 warnings, 141 success).
+
 ## 0.18.0 (build 35), 4 Dec 2026
 
 Decisions D-099 and D-100 (features). Release commit: see the git log for "Version 0.18.0 (build 35)".

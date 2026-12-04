@@ -33,6 +33,40 @@ function routes(over) {
 }
 
 var tests = {
+    "a fresh install shows the getting started guide at step 1 with a button to Content Administration": function () {
+        var v = runView("ucm_home.js", "ucm-home", routes({ "catalog": { total: 0, items: [] }, "sync": { provider_state: {}, jobs: [] },
+            "discovery": { state: {}, jobs: [] }, "readiness/summary": { total: 0, by_state: {}, state: {}, discovery_completed_at: null, jobs: [] } }));
+        var t = texts(v.root);
+        assert.ok(/Getting started: step 1 of 3/.test(t) && /Choose content/.test(t) && /Discover your data/.test(t) && /Check readiness/.test(t), t);
+        var button = v.root.find(function (n) { return n.tagName === "A" && n.textContent === "Open Content Administration" && /btn-primary/.test(n.getAttribute("class") || ""); });
+        assert.strictEqual(button.length, 1);
+        assert.ok(/Synchronize/.test(t));
+    },
+    "after the import it is step 2 and points to the Data Inventory": function () {
+        var v = runView("ucm_home.js", "ucm-home", routes({ "discovery": { state: {}, jobs: [] },
+            "readiness/summary": { total: 0, by_state: {}, state: {}, discovery_completed_at: null, jobs: [] } }));
+        var t = texts(v.root);
+        assert.ok(/Getting started: step 2 of 3/.test(t) && /Run discovery/.test(t), t);
+        assert.strictEqual(v.root.find(function (n) { return n.tagName === "A" && n.textContent === "Open Data Inventory" && /btn-primary/.test(n.getAttribute("class") || ""); }).length, 1);
+    },
+    "after discovery it is step 3": function () {
+        var v = runView("ucm_home.js", "ucm-home", routes({ "readiness/summary": { total: 0, by_state: {}, state: {},
+            discovery_completed_at: "2026-01-03T00:00:00Z", jobs: [] } }));
+        assert.ok(/Getting started: step 3 of 3/.test(texts(v.root)));
+    },
+    "a queued import is said to be running, and Refresh status asks the server again": function () {
+        var v = runView("ucm_home.js", "ucm-home", routes({ "catalog": { total: 0, items: [] },
+            "sync": { provider_state: {}, jobs: [{ status: "queued" }] }, "discovery": { state: {}, jobs: [] },
+            "readiness/summary": { total: 0, by_state: {}, state: {}, discovery_completed_at: null, jobs: [] } }));
+        assert.ok(/An import is queued or running/.test(texts(v.root)));
+        var before = v.calls.filter(function (c) { return c.path === "catalog"; }).length;
+        v.root.find(function (n) { return n.tagName === "BUTTON" && n.textContent === "Refresh status"; })[0].dispatch("click");
+        assert.strictEqual(v.calls.filter(function (c) { return c.path === "catalog"; }).length, before + 1);
+    },
+    "when all three are done the guide is gone": function () {
+        var v = runView("ucm_home.js", "ucm-home", routes());
+        assert.ok(!/Getting started/.test(texts(v.root)));
+    },
     "full state renders counts, links and Choose as next step": function () {
         var v = runView("ucm_home.js", "ucm-home", routes());
         var t = texts(v.root);
