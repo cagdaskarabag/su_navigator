@@ -61,6 +61,14 @@ function previewOf(b, ok) {
 }
 
 var tests = {
+    "a custom use case says it is assessed only and offers no deployment form": function () {
+        var uc = fixture("fenre_plain");
+        uc.deployment = { deployment: null, allowed_actions: [], blocked: "a use case you wrote in SUNavigator is assessed for readiness but not deployed from it" };
+        var v = open(uc);
+        assert.ok(hasText(v, /Assessed only, not deployed from here/) && hasText(v, /not deployed from it/));
+        assert.ok(!hasText(v, /Needs the ucm_run_discovery or ucm_deploy capability/));
+        assert.strictEqual(v.root.find(function (n) { return n.tagName === "BUTTON" && n.textContent === "Save draft"; }).length, 0);
+    },
     "plain use case: run is enabled but nothing runs on load": function () {
         var v = open(fixture("fenre_plain"));
         assert.strictEqual(button(v, "Run search").disabled, false);

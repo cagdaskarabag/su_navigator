@@ -480,7 +480,7 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
     }
 
     /* Display names of the providers the app knows; any other provider id is shown as it is. */
-    var PROVIDER_LABELS = { fenre: "Fenre", escu: "ESCU", sigma: "Sigma" };
+    var PROVIDER_LABELS = { fenre: "Fenre", escu: "ESCU", sigma: "Sigma", custom: "Custom" };
 
     function providerLabel(provider) {
         return PROVIDER_LABELS[provider] || provider || "";

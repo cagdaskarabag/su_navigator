@@ -930,6 +930,10 @@ function ucmViewMain($, ucm) {
             dep ? ucm.accessBadge(view.scheduler_access) : null);
         var card = el("div", { "class": "ucm-card" }, head, parallelWarning(uc));
         if (!dep) {
+            if (view.blocked) {
+                card.appendChild(ucm.stateBox("info", "Assessed only, not deployed from here", view.blocked));
+                return card;
+            }
             if (allowed.indexOf("draft") < 0) {
                 card.appendChild(el("div", { "class": "ucm-sub", text: "Not deployed. Preparing a deployment needs the ucm_run_discovery or ucm_deploy capability." }));
                 card.appendChild(unavailableActions(view));

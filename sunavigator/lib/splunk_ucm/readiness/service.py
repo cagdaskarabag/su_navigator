@@ -96,7 +96,7 @@ def assess_use_case(uc: UseCase, snap: EnvironmentSnapshot, settings: ReadinessS
     evidence = data_evidence(results)
     return {
         "_key": uc.key, "doc_schema": DOC_SCHEMA, "content_id": uc.content_id,
-        "record_id": uc.provenance.provider_record_id, "title": uc.title,
+        "record_id": uc.provenance.provider_record_id, "title": uc.title, "provider": uc.provenance.provider,
         "category_key": uc.category_key, "category_name": uc.category_name, "domains": uc.domains,
         "criticality": uc.criticality, "criticality_rank": CRITICALITY_RANK.get(uc.criticality, 0),
         "state": summary["state"], "score": summary["score"],

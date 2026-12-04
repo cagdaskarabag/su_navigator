@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 
 from ..errors import ValidationError
 from .bundle import OfflineBundleProvider
+from .custom.normalizer import CUSTOM_SCHEMA, CustomNormalizer, custom_validator
 from .escu.normalizer import EscuNormalizer, escu_validator
 from .escu.release import (DEFAULT_ASSET, DEFAULT_HOSTS, EscuReleaseConfig, EscuReleaseProvider,
                             check_tag)
@@ -19,7 +20,7 @@ from .provider import ContentProvider, Normalizer, ProviderManifest
 from .validation import RecordValidator
 
 _NORMALIZERS: Dict[str, Callable[[], Normalizer]] = {"fenre": FenreNormalizer, "escu": EscuNormalizer,
-                                                      "sigma": SigmaNormalizer}
+                                                      "sigma": SigmaNormalizer, "custom": CustomNormalizer}
 
 
 def _fenre_validator(manifest: ProviderManifest) -> RecordValidator:
@@ -28,7 +29,8 @@ def _fenre_validator(manifest: ProviderManifest) -> RecordValidator:
 
 _VALIDATORS: Dict[str, Callable[[ProviderManifest], RecordValidator]] = {"fenre": _fenre_validator,
                                                                          "escu": escu_validator,
-                                                                         "sigma": sigma_validator}
+                                                                         "sigma": sigma_validator,
+                                                                         "custom": custom_validator}
 
 # What the Administration page shows about each source that can be synchronized remotely. The page builds its
 # drop-down from this list (GET providers), so a further provider needs no page change.
@@ -94,6 +96,9 @@ def bundle_provider(bundle: Dict[str, Any]) -> OfflineBundleProvider:
     provider_id = bundle.get("provider") if isinstance(bundle, dict) else None
     if provider_id not in _NORMALIZERS:
         raise ValidationError("unsupported provider in bundle", {"provider": provider_id})
+    if provider_id == "custom":
+        # A bundle of your own use cases adds and updates records; it never withdraws the ones it does not list.
+        bundle = dict(bundle, partial=True, schema=CUSTOM_SCHEMA)
     return OfflineBundleProvider(bundle, normalizer_for(provider_id), _VALIDATORS[provider_id])
 
 

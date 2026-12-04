@@ -54,6 +54,29 @@ function openSources(opts) {
         platform: new Error("x"), audit: { events: [] }, "catalog/facets": new Error("x") });
 }
 
+var PREVIEW = {
+    spec: {}, valid: true, problems: [], warnings: ["The search names no index."], exists: false, lint: [], deployable: false,
+    analysis: { commands: ["stats"], indexes: ["wineventlog"], sourcetypes: ["WinEventLog:Security"], side_effects: [] },
+    derived: [{ req_id: "index:wineventlog", type: "index", value: "wineventlog", level: "required", source: "derived_spl", confidence: "medium", notes: "" },
+        { req_id: "sourcetype:WinEventLog:Security", type: "sourcetype", value: "WinEventLog:Security", level: "required", source: "derived_spl", confidence: "medium", notes: "" }],
+    requirements: [{ req_id: "index:wineventlog", type: "index", value: "wineventlog", level: "required", notes: "" },
+        { req_id: "sourcetype:WinEventLog:Security", type: "sourcetype", value: "WinEventLog:Security", level: "required", notes: "" }]
+};
+function openCustom(extra) {
+    var routes = { sync: {}, categories: { categories: [] }, platform: new Error("x"), audit: { events: [] }, "catalog/facets": new Error("x"),
+        custom: { items: [{ content_id: "custom:UC-mine-1", title: "Mine", criticality: "high", provider_status: "active", readiness: { state: "ready", score: 95 } },
+            { content_id: "custom:UC-old", title: "Old", criticality: "low", provider_status: "withdrawn", readiness: null }] },
+        "custom/get": { id: "mine-1", title: "Mine", spl: "index=wineventlog | stats count", description: "d", criticality: "high", domains: ["endpoint"],
+            tags: ["a", "b"], requirement_overrides: { drop: ["x:y"], level: {}, add: [{ type: "addon", value: "TA", level: "required" }] } },
+        "POST custom/preview": PREVIEW,
+        "POST custom/save": { id: "mine-1", content_id: "custom:UC-mine-1", outcome: "created", assessment: { state: "partially_ready", score: 70 } } };
+    Object.keys(extra || {}).forEach(function (k) { routes[k] = extra[k]; });
+    return runView("ucm_content_admin.js", "ucm-admin", routes);
+}
+function byId(v, id) { return v.root.find(function (n) { return n.getAttribute("id") === id; })[0]; }
+function fill(v, title, spl) { byId(v, "ucm-custom-title").value = title; byId(v, "ucm-custom-spl").value = spl; }
+function posts(v, path) { return v.calls.filter(function (c) { return c.method === "POST" && c.path === path; }); }
+
 var tests = {
     "an old summary shows the Reindex hint next to the Reindex button": function () {
         var v = open({ active: 10, summary: { version: 6, outdated: 4 } });
@@ -189,6 +212,96 @@ var tests = {
         var v = open({ active: 1, summary: { version: 6, outdated: 0 } });
         assert.deepStrictEqual(sourceSelect(v).find(function (n) { return n.tagName === "OPTION"; }).map(function (n) { return n.textContent; }),
             ["Fenre use cases (MIT)"]);
+    },
+    "your own use cases are listed with readiness, and a retired one has no actions": function () {
+        var v = openCustom();
+        var t = v.root.textContent;
+        assert.ok(/Your own use cases/.test(t) && /Mine/.test(t) && /95/.test(t) && /retired/.test(t), t);
+        assert.strictEqual(buttons(v).filter(function (b) { return b === "Edit"; }).length, 1);
+        assert.strictEqual(buttons(v).filter(function (b) { return b === "Retire"; }).length, 1);
+    },
+    "the list says so when there are none, and a failing list does not break the page": function () {
+        assert.ok(/No use cases of your own yet/.test(openCustom({ custom: { items: [] } }).root.textContent));
+        var v = openCustom({ custom: new Error("denied") });
+        assert.ok(/could not be listed/.test(v.root.textContent) && buttons(v).indexOf("Check the search") >= 0);
+    },
+    "checking an empty form asks for a title and a search and sends nothing": function () {
+        var v = openCustom();
+        press(v, "Check the search");
+        assert.ok(/A title and a search are needed first/.test(v.root.textContent));
+        assert.strictEqual(posts(v, "custom/preview").length, 0);
+    },
+    "checking the search shows what was read, the warnings and one level choice per requirement": function () {
+        var v = openCustom();
+        fill(v, "T", "index=wineventlog | stats count");
+        press(v, "Check the search");
+        var t = v.root.textContent;
+        assert.ok(/Indexes: wineventlog/.test(t) && /The search names no index/.test(t) && /WinEventLog:Security/.test(t), t);
+        assert.strictEqual(posts(v, "custom/preview")[0].params.title, "T");
+        var levels = v.root.find(function (n) { return n.tagName === "SELECT" && /^Level of /.test(n.getAttribute("aria-label") || ""); });
+        assert.strictEqual(levels.length, 2);
+        assert.strictEqual(levels[0].value, "required");
+    },
+    "changing a level or ignoring a requirement is sent as an override and checked again": function () {
+        var v = openCustom();
+        fill(v, "T", "index=wineventlog");
+        press(v, "Check the search");
+        var levels = function () { return v.root.find(function (n) { return n.tagName === "SELECT" && /^Level of /.test(n.getAttribute("aria-label") || ""); }); };
+        levels()[0].value = "recommended"; levels()[0].dispatch("change");
+        levels()[1].value = "ignore"; levels()[1].dispatch("change");
+        var last = posts(v, "custom/preview").pop().params.requirement_overrides;
+        assert.deepStrictEqual(last.level, { "index:wineventlog": "recommended" });
+        assert.deepStrictEqual(last.drop, ["sourcetype:WinEventLog:Security"]);
+        levels()[1].value = "required"; levels()[1].dispatch("change");
+        assert.deepStrictEqual(posts(v, "custom/preview").pop().params.requirement_overrides.drop, []);
+    },
+    "a requirement the person adds is sent and can be removed": function () {
+        var v = openCustom();
+        fill(v, "T", "index=wineventlog");
+        press(v, "Check the search");
+        v.root.find(function (n) { return n.getAttribute("aria-label") === "New requirement value"; })[0].value = "Splunk_TA_windows";
+        press(v, "Add requirement");
+        assert.deepStrictEqual(posts(v, "custom/preview").pop().params.requirement_overrides.add,
+            [{ type: "sourcetype", value: "Splunk_TA_windows", level: "required" }]);
+        assert.ok(/added by you/.test(v.root.textContent));
+        v.root.find(function (n) { return n.tagName === "A" && n.textContent === "remove"; })[0].listeners.click[0].call(null, { preventDefault: function () {} });
+        assert.deepStrictEqual(posts(v, "custom/preview").pop().params.requirement_overrides.add, []);
+    },
+    "saving sends the form, reports the readiness result and keeps editing the same use case": function () {
+        var v = openCustom();
+        fill(v, "T", "index=wineventlog");
+        byId(v, "ucm-custom-tags").value = "x, y";
+        press(v, "Save use case");
+        var body = posts(v, "custom/save")[0].params;
+        assert.strictEqual(body.title, "T");
+        assert.strictEqual(body.tags, "x, y");
+        assert.strictEqual(body.id, undefined);
+        var t = v.root.textContent;
+        assert.ok(/Use case created/.test(t) && /partially ready \(score 70\)/.test(t) && /custom:UC-mine-1/.test(t), t);
+        press(v, "Save changes");
+        assert.strictEqual(posts(v, "custom/save")[1].params.id, "mine-1");
+    },
+    "a save without discovery says why there is no readiness result yet": function () {
+        var v = openCustom({ "POST custom/save": { id: "m", content_id: "custom:UC-m", outcome: "created", assessment: { state: null, message: "run environment discovery before assessing readiness" } } });
+        fill(v, "T", "index=a");
+        press(v, "Save use case");
+        assert.ok(/Not assessed yet: run environment discovery/.test(v.root.textContent), v.root.textContent);
+    },
+    "a refused save shows the server's reason": function () {
+        var v = openCustom({ "POST custom/save": new Error("title is required") });
+        press(v, "Save use case");
+        assert.ok(/was not saved/.test(v.root.textContent) && /title is required/.test(v.root.textContent));
+    },
+    "Edit loads the record with its requirement changes and checks the search": function () {
+        var v = openCustom();
+        press(v, "Edit");
+        assert.strictEqual(byId(v, "ucm-custom-title").value, "Mine");
+        assert.strictEqual(byId(v, "ucm-custom-tags").value, "a, b");
+        assert.strictEqual(byId(v, "ucm-custom-domain").value, "endpoint");
+        var sent = posts(v, "custom/preview")[0].params;
+        assert.deepStrictEqual(sent.requirement_overrides.drop, ["x:y"]);
+        assert.strictEqual(sent.id, "mine-1");
+        assert.ok(buttons(v).indexOf("Save changes") >= 0);
     },
     "nothing is posted when the page opens": function () {
         assert.strictEqual(open({ active: 1, summary: { version: 6, outdated: 1 } }).calls.filter(function (c) { return c.method === "POST"; }).length, 0);

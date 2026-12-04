@@ -17,12 +17,54 @@ var PAGE = { total: 2, offset: 0, count: 25, has_more: false, items: [
     item("fenre:UC-1", { met: 5, partial: 1, not_met: 0, unknown: 2, unverified: 3, not_applicable: 0 }, 3),
     item("fenre:UC-2", { met: 2, partial: 0, not_met: 1, unknown: 0, unverified: 0, not_applicable: 1 }, 0)] };
 
-function open(page) {
-    return runView("ucm_readiness.js", "ucm-readiness", { readiness: page, "readiness/summary": SUMMARY, catalog: { total: 268 } },
-        { jquery: function () { var o = { on: function () { return o; }, val: function () { return ""; } }; return o; } });
+function open(page, summary, search) {
+    return runView("ucm_readiness.js", "ucm-readiness", { readiness: page, "readiness/summary": summary || SUMMARY, catalog: { total: 268 } },
+        { search: search, jquery: function () { var o = { on: function () { return o; }, val: function () { return ""; } }; return o; } });
+}
+var BY_PROVIDER = { fenre: { total: 10, ready: 4, partially_ready: 3, not_ready: 2, blocked: 1, insufficient_evidence: 0 },
+    custom: { total: 2, ready: 1, partially_ready: 0, not_ready: 1, blocked: 0, insufficient_evidence: 0 } };
+function withProviders() { return Object.assign({}, SUMMARY, { by_provider: BY_PROVIDER }); }
+function options(v, id) {
+    var sel = v.root.find(function (n) { return n.tagName === "SELECT" && n.getAttribute("id") === id; })[0];
+    return sel ? sel.find(function (n) { return n.tagName === "OPTION"; }).map(function (o) { return o.textContent; }) : null;
 }
 
 var tests = {
+    "the provider filter lists the providers that have assessments, with their counts": function () {
+        var v = open(PAGE, withProviders());
+        assert.deepStrictEqual(options(v, "rd-provider"), ["All", "Custom (2)", "Fenre (10)"]);
+    },
+    "the by-provider table splits the five states and shows percentages": function () {
+        var v = open(PAGE, withProviders());
+        var rows = v.root.find(function (n) { return n.tagName === "TR"; }).map(function (r) { return r.textContent; });
+        assert.ok(rows.some(function (r) { return /^Fenre104 \(40%\)3 \(30%\)2 \(20%\)1 \(10%\)0 \(0%\)$/.test(r); }), rows.join("\n"));
+        assert.ok(rows.some(function (r) { return /^Custom21 \(50%\)0 \(0%\)1 \(50%\)/.test(r); }));
+    },
+    "with one provider only the table is not shown but the filter still is": function () {
+        var summary = Object.assign({}, SUMMARY, { by_provider: { fenre: BY_PROVIDER.fenre } });
+        var v = open(PAGE, summary);
+        assert.ok(!/By provider/.test(v.root.textContent));
+        assert.deepStrictEqual(options(v, "rd-provider"), ["All", "Fenre (10)"]);
+    },
+    "an older server reply without by_provider still renders": function () {
+        var v = open(PAGE);
+        assert.ok(!/By provider/.test(v.root.textContent));
+        assert.deepStrictEqual(options(v, "rd-provider"), ["All"]);
+    },
+    "a provider in the address is sent to the server and kept in the filter": function () {
+        var v = open(PAGE, withProviders(), "?provider=custom");
+        var call = v.calls.filter(function (c) { return c.path === "readiness"; })[0];
+        assert.strictEqual(call.params.provider, "custom");
+        var sel = v.root.find(function (n) { return n.getAttribute("id") === "rd-provider"; })[0];
+        var chosen = sel.find(function (n) { return n.tagName === "OPTION" && n.getAttribute("selected"); })[0];
+        assert.strictEqual(chosen.getAttribute("value"), "custom");
+    },
+    "each row names its provider": function () {
+        var page = JSON.parse(JSON.stringify(PAGE));
+        page.items[0].provider = "custom";
+        var v = open(page, withProviders());
+        assert.ok(/Custom/.test(v.root.find(function (n) { return n.tagName === "TD"; })[0].textContent));
+    },
     "result summary uses the stored counts in the status badge words": function () {
         assert.strictEqual(ucm.resultSummary({ met: 5, partial: 1, not_met: 0, unknown: 2, unverified: 3, not_applicable: 0 }, 3),
             "5 met, 1 partial, 0 not met, 2 unknown, 3 not verified");

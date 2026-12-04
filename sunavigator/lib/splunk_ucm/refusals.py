@@ -23,7 +23,7 @@ log = get_logger(__name__)
 
 GOVERNED_PREFIXES = ("deployment/", "frameworks/import", "frameworks/activate",
                      "dashboards/create", "dashboards/delete", "macros/create", "macros/remove", "controltest/import", "sync", "import", "mappings",
-                     "catalog/reindex")
+                     "catalog/reindex", "custom/")
 REFUSED_STATUSES = (400, 403, 409)
 HOUR = 3600
 MESSAGE_CHARS = 200

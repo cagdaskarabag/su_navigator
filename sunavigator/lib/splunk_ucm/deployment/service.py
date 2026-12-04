@@ -93,6 +93,10 @@ class DeploymentSettings:
                 "alert_mode": self.alert_mode, "schedule_window": self.schedule_window}
 
 
+CUSTOM_NOT_DEPLOYABLE = ("a use case you wrote in SUNavigator is assessed for readiness but not deployed from it; "
+                         "copy the search into a saved search yourself (D-099)")
+
+
 def deployment_key(catalog_key: str) -> str:
     return safe_key("dep", catalog_key)
 
@@ -240,6 +244,8 @@ class DeploymentService:
 
     def save_draft(self, actor: str, content_id: str, body: Dict[str, Any]) -> Dict[str, Any]:
         uc = self._load(content_id)
+        if uc.provenance.provider == "custom":
+            raise ConflictError(CUSTOM_NOT_DEPLOYABLE, {"code": "custom_not_deployable", "id": content_id})
         spec = normalize_spec(body, self.settings.defaults())
         actions = action_rules.normalize_actions(body.get("actions"), self.settings.actions, spec["alert_mode"],
                                                  spec["suppress_period"])

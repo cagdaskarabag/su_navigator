@@ -99,7 +99,8 @@ def post_mappings_delete(ctx: "Context", req: Request) -> Response:
 def get_readiness(ctx: "Context", req: Request) -> Response:
     f = ReadinessFilter(
         states=req.args("state"), data_states=req.args("data_state"), domains=req.args("domain"), criticality=req.args("criticality"),
-        category_keys=req.args("category"), q=req.arg("q").strip(), sort=req.arg("sort", "score"),
+        category_keys=req.args("category"), providers=req.args("provider"), q=req.arg("q").strip(),
+        sort=req.arg("sort", "score"),
         offset=_int(req.arg("offset"), 0, "offset"), count=_int(req.arg("count"), 25, "count"),
         with_total=req.arg("total", "1") != "0")
     max_page = ctx.config.get_int("catalog", "max_page_size", 100, 10, 500)

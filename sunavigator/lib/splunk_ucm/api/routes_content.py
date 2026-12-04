@@ -11,6 +11,7 @@ from ..content.registry import PROVIDER_INFO, check_provider_ref, remote_provide
 from ..content.reindex import ReindexService
 from ..content.reindex_job import ReindexJobs
 from ..content.sync import new_job
+from ..deployment.service import CUSTOM_NOT_DEPLOYABLE
 from ..discovery.external import ExternalMatchService
 from ..discovery.overlay import attach_environment
 from ..errors import PermissionDenied, UnsupportedOperation, ValidationError
@@ -66,6 +67,9 @@ def get_usecase(ctx: "Context", req: Request) -> Response:
                                          detail.get("provider_extras") or {})
     svc = ctx.deployment_service()
     detail["deployment"] = _deployment_view(ctx, svc, svc.get(req.arg("id")))
+    if detail["provenance"]["provider"] == "custom":
+        detail["deployment"]["allowed_actions"] = []
+        detail["deployment"]["blocked"] = CUSTOM_NOT_DEPLOYABLE
     detail["external"] = _external_for(ctx, req.arg("id"))
     detail["macro_creation"] = ctx.macro_service().status(CAP_ADMIN in ctx.capabilities())
     return Response(200, detail)

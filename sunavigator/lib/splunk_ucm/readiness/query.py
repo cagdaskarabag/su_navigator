@@ -12,7 +12,7 @@ from .evidence import DATA_STATES
 from .scoring import STATES
 
 LIST_FIELDS = ("_key", "content_id", "record_id", "title", "category_key", "category_name", "domains",
-               "criticality", "state", "score", "coverage", "blockers", "gaps", "counts", "unverified",
+               "criticality", "provider", "state", "score", "coverage", "blockers", "gaps", "counts", "unverified",
                "requirement_count", "data_state", "data_evidence", "evaluated_at", "discovery_at", "engine_version", "source_hash")
 SORTS = {
     "score": [("score_sort", -1), ("criticality_rank", -1), ("_key", 1)],
@@ -21,6 +21,7 @@ SORTS = {
     "title": [("title", 1), ("_key", 1)],
 }
 _KEY_RE = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
+_PROVIDER_RE = re.compile(r"^[a-z][a-z0-9_]{1,31}$")
 _TOKEN_RE = re.compile(r"^[^\x00-\x1f]{1,200}$")
 
 
@@ -31,6 +32,7 @@ class ReadinessFilter:
     domains: Sequence[str] = ()
     criticality: Sequence[str] = ()
     category_keys: Sequence[str] = ()
+    providers: Sequence[str] = ()
     q: str = ""
     sort: str = "score"
     offset: int = 0
@@ -71,6 +73,11 @@ def build_query(f: ReadinessFilter) -> Dict[str, Any]:
             raise ValidationError("invalid category")
     if f.category_keys:
         clauses.append(_in("category_key", list(f.category_keys)))
+    for value in f.providers:
+        if not _PROVIDER_RE.match(value):
+            raise ValidationError("invalid provider")
+    if f.providers:
+        clauses.append(_in("provider", list(f.providers)))
     if f.q:
         if not _TOKEN_RE.match(f.q):
             raise ValidationError("invalid search text")
@@ -101,6 +108,19 @@ class ReadinessQueryService:
                 "next_offset": f.offset + count if len(rows) > count else None,
                 "total": total, "sort": f.sort}
 
+    def _by_provider(self) -> Dict[str, Dict[str, int]]:
+        """Assessments per provider and state, for the providers that have any (one count per provider and state)."""
+        from ..content.registry import supported_providers
+        out: Dict[str, Dict[str, int]] = {}
+        for provider in supported_providers():
+            total = self.store.count(C.READINESS, {"provider": provider})
+            if not total:
+                continue
+            row = {s: self.store.count(C.READINESS, {"$and": [{"provider": provider}, {"state": s}]}) for s in STATES}
+            row["total"] = total
+            out[provider] = row
+        return out
+
     def summary(self) -> Dict[str, Any]:
         by_state = {s: self.store.count(C.READINESS, {"state": s}) for s in STATES}
         by_data_state = {s: self.store.count(C.READINESS, {"data_state": s}) for s in DATA_STATES}
@@ -118,5 +138,6 @@ class ReadinessQueryService:
         top_gaps = sorted(gaps.items(), key=lambda kv: (-kv[1], kv[0]))[:15]
         top_blockers = sorted(blockers.items(), key=lambda kv: (-kv[1], kv[0]))[:15]
         return {"by_state": by_state, "total": sum(by_state.values()), "by_data_state": by_data_state,
+                "by_provider": self._by_provider(),
                 "top_gaps": [{"requirement": k, "use_cases": v} for k, v in top_gaps],
                 "top_blockers": [{"requirement": k, "use_cases": v} for k, v in top_blockers]}

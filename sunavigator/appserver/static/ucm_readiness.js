@@ -17,7 +17,7 @@ function ucmViewMain($, ucm) {
     var root = document.getElementById("ucm-readiness");
     var PAGE = 25;
     var params = ucm.queryParams();
-    var state = { state: params.state || "", data_state: params.data_state || "", domain: params.domain || "", criticality: params.criticality || "",
+    var state = { state: params.state || "", data_state: params.data_state || "", domain: params.domain || "", criticality: params.criticality || "", provider: params.provider || "",
         q: params.q || "", sort: params.sort || "score", offset: parseInt(params.offset || "0", 10) || 0 };
     var pollTimer = null;
     var activeTotal = null;
@@ -104,7 +104,39 @@ function ucmViewMain($, ucm) {
             }))));
         }
         return el("div", {}, ucm.kpiStrip(ucm.readinessKpis(activeTotal, data)), cards,
+            providerCard(data),
             el("div", { "class": "ucm-cards" }, info, gaps));
+    }
+
+    function providerKeys(data) {
+        return Object.keys(data.by_provider || {}).sort();
+    }
+
+    /* Per-provider split of the same five states; a row filters the table below to that provider. */
+    function providerCard(data) {
+        var keys = providerKeys(data);
+        if (keys.length < 2) { return null; }
+        var head = el("tr", {}, el("th", { text: "Provider" }), el("th", { text: "Assessed" }));
+        ucm.READINESS_STATES.forEach(function (st) { head.appendChild(el("th", {}, ucm.readinessBadge(st))); });
+        var body = el("tbody", {}, keys.map(function (k) {
+            var row = data.by_provider[k];
+            return el("tr", { "class": state.provider === k ? "ucm-row-active" : "" },
+                el("td", {}, el("a", { href: "#", onclick: function (e) {
+                    e.preventDefault();
+                    state.provider = state.provider === k ? "" : k;
+                    state.offset = 0;
+                    render(data);
+                    loadTable();
+                }, text: ucm.providerLabel(k) })),
+                el("td", { text: String(row.total) }),
+                ucm.READINESS_STATES.map(function (st) {
+                    var n = row[st] || 0;
+                    return el("td", { text: String(n) + (row.total ? " (" + Math.round(100 * n / row.total) + "%)" : "") });
+                }));
+        }));
+        return el("div", { "class": "ucm-card" }, el("h3", { text: "By provider" }),
+            el("div", { "class": "ucm-sub", text: "The same states split by where the use case comes from. Choose a provider to filter the list." }),
+            el("table", { "class": "ucm-table" }, el("thead", {}, head), body));
     }
 
     function renderTable(data) {
@@ -118,7 +150,7 @@ function ucmViewMain($, ucm) {
             var unmet = (it.blockers || []).concat(it.gaps || []);
             body.appendChild(el("tr", {},
                 el("td", { "class": "ucm-title" },
-                    el("a", { href: "ucm_usecase?id=" + encodeURIComponent(it.content_id), text: it.title }),
+                    el("a", { href: "ucm_usecase?id=" + encodeURIComponent(it.content_id), text: it.title }), " ", ucm.providerBadge(it.provider),
                     el("div", { "class": "ucm-sub ucm-mono", text: it.content_id })),
                 el("td", {}, ucm.criticalityBadge(it.criticality)),
                 el("td", {}, ucm.readinessBadge(it.state)),
@@ -146,10 +178,21 @@ function ucmViewMain($, ucm) {
             }))));
     }
 
-    function toolbar() {
+    function providerSelect(data) {
+        var keys = providerKeys(data);
+        if (state.provider && keys.indexOf(state.provider) < 0) { keys.push(state.provider); }
+        return el("div", { "class": "ucm-field" }, el("label", { text: "Provider" }),
+            el("select", { id: "rd-provider" }, [el("option", { value: "", text: "All" })].concat(keys.map(function (k) {
+                var n = data.by_provider && data.by_provider[k] ? " (" + data.by_provider[k].total + ")" : "";
+                return el("option", { value: k, text: ucm.providerLabel(k) + n, selected: state.provider === k ? "selected" : null });
+            }))));
+    }
+
+    function toolbar(data) {
         return el("div", { "class": "ucm-toolbar" },
             el("div", { "class": "ucm-field" }, el("label", { text: "Search" }),
                 el("input", { "class": "ucm-search", id: "rd-q", type: "search", value: state.q, placeholder: "id or title" })),
+            providerSelect(data),
             select("rd-state", "State", ucm.READINESS_STATES, state.state),
             select("rd-data", "Data", ucm.DATA_STATES, state.data_state),
             select("rd-domain", "Domain", ucm.DOMAINS, state.domain),
@@ -163,7 +206,8 @@ function ucmViewMain($, ucm) {
 
     function bindToolbar() {
         $("#rd-q").on("input", ucm.debounce(function () { state.q = $("#rd-q").val(); state.offset = 0; loadTable(); }, 300));
-        $("#rd-state, #rd-data, #rd-domain, #rd-crit, #rd-sort").on("change", function () {
+        $("#rd-provider, #rd-state, #rd-data, #rd-domain, #rd-crit, #rd-sort").on("change", function () {
+            state.provider = $("#rd-provider").val();
             state.state = $("#rd-state").val();
             state.data_state = $("#rd-data").val();
             state.domain = $("#rd-domain").val();
@@ -176,7 +220,7 @@ function ucmViewMain($, ucm) {
 
     function loadTable() {
         var p = { sort: state.sort, offset: state.offset, count: PAGE };
-        ["state", "data_state", "domain", "criticality", "q"].forEach(function (k) { if (state[k]) { p[k] = state[k]; } });
+        ["state", "data_state", "domain", "criticality", "provider", "q"].forEach(function (k) { if (state[k]) { p[k] = state[k]; } });
         ucm.setQueryParams(state);
         var box = document.getElementById("rd-table");
         ucm.get("readiness", p).done(function (data) {
@@ -190,7 +234,7 @@ function ucmViewMain($, ucm) {
         ucm.clear(root).appendChild(el("div", {},
             el("div", { id: "rd-summary" }, renderSummary(summary)),
             howToRead(),
-            toolbar(),
+            toolbar(summary),
             el("div", { id: "rd-table" }, el("div", { "class": "ucm-loading", text: "Loading…" }))));
         bindToolbar();
     }

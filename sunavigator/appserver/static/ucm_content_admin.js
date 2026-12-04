@@ -256,6 +256,204 @@ function ucmViewMain($, ucm) {
             el("div", { "class": "ucm-actions" }, file, btn), importBox);
     }
 
+    var REQUIREMENT_TYPES = ["sourcetype", "index", "addon", "product", "cim_model", "datamodel_acceleration", "field", "macro",
+        "lookup", "data_source", "event_condition", "freshness", "version", "other"];
+    var LEVELS = ["critical", "required", "recommended", "informational"];
+
+    /* Use cases written in the app (D-099): assessed for readiness, never deployed. */
+    function customSection() {
+        var listBox = el("div", {});
+        var previewBox = el("div", {});
+        var message = el("div", {});
+        var editing = { id: "" };
+        var overrides = { drop: [], level: {}, add: [] };
+        var title = el("input", { type: "text", maxlength: "200", "aria-label": "Title", id: "ucm-custom-title", "class": "ucm-input" });
+        var spl = el("textarea", { rows: "6", "aria-label": "Search", id: "ucm-custom-spl", "class": "ucm-input ucm-mono", spellcheck: "false" });
+        var description = el("textarea", { rows: "2", "aria-label": "Description", id: "ucm-custom-description", "class": "ucm-input" });
+        var tags = el("input", { type: "text", "aria-label": "Tags", id: "ucm-custom-tags", "class": "ucm-input", placeholder: "comma separated" });
+        var criticality = el("select", { "aria-label": "Criticality", id: "ucm-custom-criticality" },
+            ucm.CRITICALITY.filter(function (c) { return c !== "unknown"; }).map(function (c) { return el("option", { value: c, text: c }); }));
+        criticality.value = "medium";
+        var domain = el("select", { "aria-label": "Domain", id: "ucm-custom-domain" },
+            [el("option", { value: "", text: "other" })].concat(ucm.DOMAINS.filter(function (d) { return d !== "other"; })
+                .map(function (d) { return el("option", { value: d, text: d }); })));
+        var formTitle = el("h4", { text: "Write a use case" });
+        var saveBtn = el("button", { "class": "btn btn-primary", type: "button", text: "Save use case" });
+        var previewBtn = el("button", { "class": "btn", type: "button", text: "Check the search" });
+        var clearBtn = el("button", { "class": "btn", type: "button", text: "New" });
+
+        function payload() {
+            var body = { title: title.value, spl: spl.value, description: description.value, criticality: criticality.value,
+                tags: tags.value, requirement_overrides: overrides };
+            if (domain.value) { body.domains = [domain.value]; }
+            if (editing.id) { body.id = editing.id; }
+            return body;
+        }
+
+        function reset() {
+            editing.id = "";
+            overrides = { drop: [], level: {}, add: [] };
+            title.value = ""; spl.value = ""; description.value = ""; tags.value = "";
+            criticality.value = "medium"; domain.value = "";
+            saveBtn.textContent = "Save use case";
+            formTitle.textContent = "Write a use case";
+            ucm.clear(previewBox); ucm.clear(message);
+        }
+
+        function setLevel(req, value) {
+            var base = req.level;
+            overrides.drop = overrides.drop.filter(function (x) { return x !== req.req_id; });
+            delete overrides.level[req.req_id];
+            if (value === "ignore") { overrides.drop.push(req.req_id); } else if (value !== base) { overrides.level[req.req_id] = value; }
+            preview();
+        }
+
+        function requirementTable(res) {
+            var effective = {};
+            (res.requirements || []).forEach(function (r) { effective[r.req_id] = r; });
+            var rows = (res.derived || []).map(function (r) {
+                var now = effective[r.req_id];
+                var sel = el("select", { "aria-label": "Level of " + r.req_id }, LEVELS.concat(["ignore"]).map(function (l) {
+                    return el("option", { value: l, text: l === "ignore" ? "ignore (do not check)" : l });
+                }));
+                sel.value = now ? now.level : "ignore";
+                sel.addEventListener("change", function () { setLevel(r, sel.value); });
+                return el("tr", {}, el("td", { text: r.type }), el("td", { "class": "ucm-mono", text: r.value }),
+                    el("td", {}, sel), el("td", { "class": "ucm-sub", text: now && now.notes ? now.notes : r.notes || "read from the search" }));
+            });
+            overrides.add.forEach(function (a, i) {
+                rows.push(el("tr", {}, el("td", { text: a.type }), el("td", { "class": "ucm-mono", text: a.value }),
+                    el("td", { text: a.level }), el("td", {}, el("span", { "class": "ucm-sub", text: "added by you " }),
+                        el("a", { href: "#", text: "remove", onclick: function (e) { e.preventDefault(); overrides.add.splice(i, 1); preview(); } }))));
+            });
+            var typeSel = el("select", { "aria-label": "New requirement type" }, REQUIREMENT_TYPES.map(function (t) { return el("option", { value: t, text: t }); }));
+            typeSel.value = REQUIREMENT_TYPES[0];
+            var valueIn = el("input", { type: "text", maxlength: "200", "aria-label": "New requirement value", placeholder: "e.g. Splunk_TA_windows" });
+            var levelSel = el("select", { "aria-label": "New requirement level" }, LEVELS.map(function (l) { return el("option", { value: l, text: l }); }));
+            levelSel.value = "required";
+            var addBtn = el("button", { "class": "btn", type: "button", text: "Add requirement", onclick: function () {
+                if (!valueIn.value.trim()) { return; }
+                overrides.add.push({ type: typeSel.value, value: valueIn.value.trim(), level: levelSel.value });
+                preview();
+            } });
+            return el("div", {},
+                rows.length ? el("table", { "class": "ucm-table" }, el("thead", {}, el("tr", {}, el("th", { text: "Type" }), el("th", { text: "Value" }),
+                    el("th", { text: "Level" }), el("th", { text: "Where it came from" }))), el("tbody", {}, rows)) : null,
+                el("div", { "class": "ucm-actions" }, typeSel, valueIn, levelSel, addBtn));
+        }
+
+        function renderPreview(res) {
+            ucm.clear(previewBox).appendChild(el("div", {},
+                el("h4", { text: "What the app read from your search" }),
+                el("div", { "class": "ucm-sub", text: "Commands: " + ((res.analysis.commands || []).join(", ") || "none") +
+                    ". Indexes: " + ((res.analysis.indexes || []).join(", ") || "none") + ". Sourcetypes: " +
+                    ((res.analysis.sourcetypes || []).join(", ") || "none") + "." }),
+                (res.warnings || []).map(function (w) { return ucm.stateBox("warn", "Check this", w); }),
+                (res.lint || []).slice(0, 5).map(function (l) { return ucm.stateBox("info", "Lint " + (l.rule || ""), l.message || ""); }),
+                el("div", { "class": "ucm-sub", text: "Readiness checks each requirement against this environment, and also that Splunk accepts the search. " +
+                    "Change a level, ignore one, or add what the search cannot show (an add-on, a product)." }),
+                requirementTable(res)));
+        }
+
+        function preview() {
+            if (!title.value.trim() || !spl.value.trim()) {
+                ucm.clear(previewBox).appendChild(ucm.stateBox("error", "A title and a search are needed first."));
+                return;
+            }
+            ucm.post("custom/preview", payload()).done(renderPreview).fail(function (err) {
+                ucm.clear(previewBox).appendChild(ucm.stateBox("error", "The search could not be checked.", err.message));
+            });
+        }
+
+        function loadList() {
+            ucm.get("custom").done(function (res) {
+                var items = res.items || [];
+                if (!items.length) {
+                    ucm.clear(listBox).appendChild(ucm.stateBox("empty", "No use cases of your own yet.", "Write one below, or import a bundle with provider \"custom\" above."));
+                    return;
+                }
+                var body = el("tbody", {}, items.map(function (it) {
+                    var r = it.readiness;
+                    return el("tr", {},
+                        el("td", {}, el("a", { href: "ucm_usecase?id=" + encodeURIComponent(it.content_id), text: it.title }),
+                            el("div", { "class": "ucm-sub ucm-mono", text: it.content_id })),
+                        el("td", {}, ucm.criticalityBadge(it.criticality)),
+                        el("td", {}, it.provider_status === "active" ? (r ? ucm.readinessBadge(r.state) : ucm.badge("not assessed", "neutral")) : ucm.badge("retired", "neutral")),
+                        el("td", { text: r && r.score !== null && r.score !== undefined ? String(r.score) : "" }),
+                        el("td", {}, it.provider_status === "active" ? [el("button", { "class": "btn", type: "button", text: "Edit", onclick: function () { edit(it.content_id); } }), " ",
+                            el("button", { "class": "btn", type: "button", text: "Retire", onclick: function () { retire(it); } })] : null));
+                }));
+                ucm.clear(listBox).appendChild(el("table", { "class": "ucm-table" }, el("thead", {}, el("tr", {},
+                    el("th", { text: "Use case" }), el("th", { text: "Criticality" }), el("th", { text: "Readiness" }),
+                    el("th", { text: "Score" }), el("th", { text: "" }))), body));
+            }).fail(function (err) {
+                ucm.clear(listBox).appendChild(ucm.stateBox("error", "Your use cases could not be listed.", err.message));
+            });
+        }
+
+        function edit(contentId) {
+            ucm.get("custom/get", { id: contentId }).done(function (rec) {
+                reset();
+                editing.id = rec.id;
+                title.value = rec.title; spl.value = rec.spl; description.value = rec.description || "";
+                tags.value = (rec.tags || []).join(", ");
+                criticality.value = rec.criticality || "medium";
+                domain.value = (rec.domains || [])[0] === "other" ? "" : (rec.domains || [])[0] || "";
+                overrides = { drop: (rec.requirement_overrides.drop || []).slice(), level: Object.assign({}, rec.requirement_overrides.level),
+                    add: (rec.requirement_overrides.add || []).slice() };
+                saveBtn.textContent = "Save changes";
+                formTitle.textContent = "Edit use case";
+                preview();
+                title.focus();
+            }).fail(function (err) { ucm.clear(message).appendChild(ucm.stateBox("error", "Could not open the use case.", err.message)); });
+        }
+
+        function retire(it) {
+            ucm.confirmAction("Retire this use case?", "\"" + it.title + "\" leaves the catalogue and its readiness result is removed. " +
+                "The record is kept; saving it again brings it back.", "Retire", function () {
+                    ucm.post("custom/retire", { id: it.content_id }).done(function () {
+                        if (editing.id && it.content_id === "custom:UC-" + editing.id) { reset(); }
+                        loadList();
+                    }).fail(function (err) { ucm.clear(message).appendChild(ucm.stateBox("error", "Not retired.", err.message)); });
+                }, true);
+        }
+
+        previewBtn.addEventListener("click", preview);
+        clearBtn.addEventListener("click", reset);
+        saveBtn.addEventListener("click", function () {
+            ucm.clear(message);
+            saveBtn.disabled = true;
+            ucm.post("custom/save", payload()).done(function (res) {
+                var a = res.assessment;
+                var verdict = !a ? "" : a.state ? " Readiness: " + a.state.replace(/_/g, " ") + (a.score !== null && a.score !== undefined ? " (score " + a.score + ")" : "") + "."
+                    : " Not assessed yet: " + (a.message || "run discovery first") + ".";
+                ucm.clear(message).appendChild(ucm.stateBox("info", "Use case " + res.outcome + ".", res.outcome === "unchanged"
+                    ? "Nothing differs from the saved version." : "It is in the catalogue as " + res.content_id + "." + verdict));
+                editing.id = res.id;
+                saveBtn.textContent = "Save changes";
+                formTitle.textContent = "Edit use case";
+                loadList();
+            }).fail(function (err) {
+                ucm.clear(message).appendChild(ucm.stateBox("error", "The use case was not saved.", err.message));
+            }).always(function () { saveBtn.disabled = false; });
+        });
+        loadList();
+        return el("div", { "class": "ucm-section" }, el("h3", { text: "Your own use cases" }),
+            el("div", { "class": "ucm-sub", text: "Paste or type a search. SUNavigator reads the data it needs, lists it in the catalogue as provider Custom, " +
+                "and checks it on the Readiness page like any other use case. It is assessed only: SUNavigator does not deploy it. " +
+                "Importing a bundle with provider \"custom\" above works too and never retires the use cases it does not list." }),
+            listBox,
+            formTitle,
+            el("div", { "class": "ucm-actions" },
+                el("div", { "class": "ucm-field" }, el("label", { "for": "ucm-custom-title", text: "Title" }), title),
+                el("div", { "class": "ucm-field" }, el("label", { "for": "ucm-custom-criticality", text: "Criticality" }), criticality),
+                el("div", { "class": "ucm-field" }, el("label", { "for": "ucm-custom-domain", text: "Domain" }), domain)),
+            el("div", { "class": "ucm-field" }, el("label", { "for": "ucm-custom-spl", text: "Search (SPL)" }), spl),
+            el("div", { "class": "ucm-field" }, el("label", { "for": "ucm-custom-description", text: "Description (optional)" }), description),
+            el("div", { "class": "ucm-field" }, el("label", { "for": "ucm-custom-tags", text: "Tags (optional)" }), tags),
+            el("div", { "class": "ucm-actions" }, previewBtn, saveBtn, clearBtn), message, previewBox);
+    }
+
     function appPhrase(app, name) {
         if (!app) { return name + " unknown"; }
         if (app.state === "installed") { return name + " " + (app.version || "(version unknown)"); }
@@ -404,6 +602,7 @@ function ucmViewMain($, ucm) {
         root.appendChild(reindexSection());
         root.appendChild(providerSection());
         root.appendChild(importSection());
+        root.appendChild(customSection());
         root.appendChild(jobsBox);
         root.appendChild(auditBox);
         refresh();
