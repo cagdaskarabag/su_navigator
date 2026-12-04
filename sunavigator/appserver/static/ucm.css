@@ -160,3 +160,24 @@ textarea.ucm-modal-input { min-height: 72px; resize: vertical; }
 [hidden] { display: none !important; }
 .ucm-setting-input { min-width: 220px; max-width: 100%; }
 .ucm-confirm { margin-top: 6px; }
+
+.ucm-guide { display: flex; gap: 24px; align-items: flex-start; }
+.ucm-guide-side { flex: 0 0 270px; position: sticky; top: 8px; max-height: 90vh; overflow-y: auto; }
+.ucm-guide-side h4 { margin: 14px 0 4px; font-size: 12px; text-transform: uppercase; color: #5c6773; letter-spacing: .04em; }
+.ucm-guide-side ul { list-style: none; margin: 0; padding: 0; }
+.ucm-guide-side li { margin: 2px 0; }
+.ucm-guide-side li a { display: block; padding: 3px 6px; border-radius: 3px; text-decoration: none; }
+.ucm-guide-side li.ucm-guide-current a { background: #e3edf6; font-weight: 600; }
+.ucm-guide-content { flex: 1 1 auto; min-width: 0; max-width: 980px; }
+.ucm-guide-chapter h1, .ucm-guide-chapter h2 { margin-top: 0; }
+.ucm-guide-chapter h3 { margin-top: 22px; }
+.ucm-guide-chapter p, .ucm-guide-chapter li { line-height: 1.5; }
+.ucm-guide-chapter p.ucm-guide-tight { margin: 0; }
+.ucm-guide-chapter li { margin: 4px 0; }
+.ucm-guide-chapter code { background: #f4f6f8; padding: 0 3px; border-radius: 3px; }
+.ucm-guide-chapter pre { background: #f4f6f8; padding: 8px; overflow-x: auto; }
+.ucm-guide-img { max-width: 100%; height: auto; border: 1px solid #d6dce2; border-radius: 4px; margin: 6px 0; display: block; }
+.ucm-guide-table { overflow-x: auto; margin: 8px 0; }
+.ucm-guide-anchor { display: block; height: 0; }
+.ucm-guide-pager { display: flex; justify-content: space-between; gap: 12px; margin: 24px 0 8px; padding-top: 10px; border-top: 1px solid #e8ecef; }
+.ucm-guide-foot { margin-top: 16px; }

@@ -150,6 +150,8 @@ Screens: 0.11.0 on Splunk Enterprise 10.4.3.
 
 ![Home: the Recommended next list with the draft score](images/user-guide/03-home-recommended-next.png)
 
+- *Getting started* and *The user guide* (0.21.0): the second opens this guide inside the app (menu entry **User guide** under Home), with a contents list, a search box, previous and next buttons and the screenshots. The address `.../ucm_guide?c=<chapter>` opens a chapter directly. The text is the file `docs/USER_GUIDE.md` as it was when the app was built, so it does not need GitHub or a network connection.
+
 **Common mistakes.** Treating the recommended list as an instruction. It ranks stored results; it does not know your priorities.
 
 Screens: 0.11.0 on Splunk Enterprise 10.4.3.
@@ -886,7 +888,7 @@ The 0.11.0 walkthrough signed in as one user per role, read each page, and calle
 
 Notes from the walkthrough:
 
-- The menu is identical for all roles: Home, Overview, Content Catalogue, Data Inventory, Readiness, Backlog, Deployments, Coverage, Dashboards, Administration. A viewer sees no limited menu.
+- The menu is identical for all roles: Home, User guide, Overview, Content Catalogue, Data Inventory, Readiness, Backlog, Deployments, Coverage, Dashboards, Administration. A viewer sees no limited menu.
 - Buttons are also shown to roles that cannot use them. A viewer sees **Run discovery**, **Save local mapping**, **Import bundle**, **Reindex catalogue summaries** and **Check provider for categories**. Clicking **Check provider for categories** as a viewer gave an API answer of 403 `missing capability ucm_manage_content`, and the page said "The provider could not be reached." (#34). The other buttons were not clicked as a viewer; the API refused the equivalent calls with 403.
 - Refusal message format: `missing capability ucm_manage_content`; for drafts `missing capability ucm_deploy or ucm_run_discovery`; for the audit chain `missing capability ucm_admin`, although a content manager is allowed to verify it (#35).
 - The analyst can start a draft but cannot enable, approve or deploy.

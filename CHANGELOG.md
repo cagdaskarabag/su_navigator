@@ -21,6 +21,19 @@ These apply to the current code and are not release entries. The release entries
   0.16.1 (D-089); degraded states were not. Details, the proposed fail-closed policy and the acceptance tests:
   [ISSUES_PENDING.md](docs/ISSUES_PENDING.md), N-16.
 
+## 0.21.0 (build 38), 4 Dec 2026
+
+Decision D-103 (feature). Release commit: see the git log for "Version 0.21.0 (build 38)".
+
+- **User guide inside the app (D-103).** *User guide* in the menu and a section on Home show `docs/USER_GUIDE.md` with its
+  87 screenshots: contents, search, previous and next, `?c=<chapter>` links. No GitHub or network needed. A *Read the quick
+  start* link joins the getting-started box. Operator guide stays on GitHub (linked).
+- **Build step.** `python3 tools/build_guide.py` turns the guide and `docs/images` into `static/guide/text.js` and
+  optimized PNGs; `tests/unit/test_guide_bundle.py` fails when they are out of date. The package grows by about 6 MB.
+- **Tests.** `tests/js/test_guide.js` (renders every chapter of the real guide and follows every internal link),
+  `tests/unit/test_guide_bundle.py` (7), Home tests. **Not run on a live Splunk.**
+- **Packaging.** AppInspect precert on the 0.21.0 package: plain 0 errors, 0 failures (6 warnings, 143 success); `cloud` tag 0 errors, 0 failures (5 warnings, 140 success). The one new warning is `check_hostnames_and_ips` reading the Splunk version "10.6.2.5" in the guide text as a private IP address; it is a version number.
+
 ## 0.20.0 (build 37), 4 Dec 2026
 
 Decision D-102 (feature). Release commit: see the git log for "Version 0.20.0 (build 37)".

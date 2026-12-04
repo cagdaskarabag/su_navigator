@@ -113,3 +113,9 @@ The 2026-11 product research looked at other Splunk apps (Security Essentials, C
 Navigator, DIA, DDA, TrackUC, SA-DetectionInsights, Attack Path Intelligence and others). Several are
 proprietary or all rights reserved. SUNavigator takes **ideas only** from them: no code, SPL, lookups, text, data or
 images were copied, and nothing from them is in this repository.
+
+## 6. Screenshots in the user guide
+
+`sunavigator/appserver/static/guide/` holds the screenshots of the in-app user guide: resized copies of the pictures in
+`docs/images/`, which are screenshots of SUNavigator itself. They show the names and descriptions of Fenre, ESCU and
+Sigma use cases and MITRE ATT&CK identifiers as the app displays them; those remain under the licences named above.

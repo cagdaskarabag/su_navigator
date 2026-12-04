@@ -1,0 +1,11 @@
+<dashboard version="1.1" theme="light" script="ucm_guide.js" stylesheet="ucm.css" hideEdit="true">
+  <label>User guide</label>
+  <description>The SUNavigator user guide, one chapter at a time, with search. The same text as docs/USER_GUIDE.md.</description>
+  <row>
+    <panel>
+      <html>
+        <div id="ucm-guide" class="ucm-root"><div class="ucm-loading">Loading…</div></div>
+      </html>
+    </panel>
+  </row>
+</dashboard>

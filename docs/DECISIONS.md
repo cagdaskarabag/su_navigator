@@ -3143,3 +3143,25 @@ as drift.
 * **Tests.** `tests/unit/test_app_settings.py` (30): registry against the file and the code, validation per kind, change,
   reset, unchanged, stale page, Splunk refusal, override, audit store down, routes and capabilities.
   `tests/js/test_app_admin.js` (14). Not run on a live Splunk.
+
+## D-103 The user guide inside the app
+*0.21.0 (feature, 4 Dec 2026).*
+
+* **Context.** Users had to leave Splunk for GitHub to read the user guide. The maintainer asked for a section under Home.
+* **Decision.** A page *User guide* (`ucm_guide`), linked from the menu, from a Home section and from the
+  getting-started box. It renders `docs/USER_GUIDE.md` and its screenshots from files shipped in the app.
+* **How.** `tools/build_guide.py` writes `static/guide/text.js` (an AMD module returning the markdown, loaded the same way as
+  `ucm_common.js`) and 87 PNGs (width at most 1200, 128 colours, skipped when the source hash is unchanged) with a
+  `manifest.json` of source hashes. `ucm_guide.js` has its own small markdown reader (headings, paragraphs, lists, tables,
+  code blocks and spans, emphasis, links, images); it builds DOM nodes and never uses `innerHTML`, so guide text cannot inject
+  markup. Links: `#id` inside the guide, `http(s)` as new-tab links, other schemes dropped, relative document links go to
+  the file on GitHub. Each `## ` heading is a chapter; the address follows the chapter (`?c=`).
+* **Rejected.** Fetching the markdown from GitHub at run time (needs egress, breaks offline and cloud installs, shows a
+  different version than the app); a REST route serving the file (a new route to govern for a static file); full-size
+  PNGs (about 3 times bigger); a markdown library (a third-party file to inventory and keep current).
+* **Cost.** About 6 MB more in the package. The text describes the version named in its own "how far this guide can be
+  trusted" section, not necessarily the installed one; that wording is the guide's, unchanged.
+* **Not done.** The operator guide is not in the app. No route, capability, setting or lookup is added.
+* **Tests.** `tests/js/test_guide.js` renders every chapter of the real guide, checks packaged screenshots and that every
+  internal link has a target; `tests/unit/test_guide_bundle.py` ties the packaged text and pictures to `docs/`. Not run
+  on a live Splunk.

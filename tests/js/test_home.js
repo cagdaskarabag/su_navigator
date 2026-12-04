@@ -54,6 +54,11 @@ var tests = {
             discovery_completed_at: "2026-01-03T00:00:00Z", jobs: [] } }));
         assert.ok(/Getting started: step 3 of 3/.test(texts(v.root)));
     },
+    "the getting started box links to the quick start": function () {
+        var v = runView("ucm_home.js", "ucm-home", routes({ "catalog": { total: 0, items: [] }, "sync": { provider_state: {}, jobs: [] },
+            "discovery": { state: {}, jobs: [] }, "readiness/summary": { total: 0, by_state: {}, state: {}, discovery_completed_at: null, jobs: [] } }));
+        assert.ok(/Read the quick start/.test(texts(v.root)));
+    },
     "a queued import is said to be running, and Refresh status asks the server again": function () {
         var v = runView("ucm_home.js", "ucm-home", routes({ "catalog": { total: 0, items: [] },
             "sync": { provider_state: {}, jobs: [{ status: "queued" }] }, "discovery": { state: {}, jobs: [] },
@@ -156,10 +161,17 @@ var tests = {
         var v = runView("ucm_home.js", "ucm-home", routes({ "readiness/recommendations": rec }));
         assert.ok(/5 otherwise eligible/.test(texts(v.root)), texts(v.root));
     },
-    "static sections exist and Overview stays linked": function () {
+    "the user guide section opens the in-app guide and its main chapters": function () {
         var v = runView("ucm_home.js", "ucm-home", routes());
-        assert.ok(/The user guide is in development/.test(texts(v.root)));
-        assert.ok(links(v.root).indexOf("ucm_overview") >= 0);
+        var t = texts(v.root);
+        assert.ok(/Open the user guide/.test(t) && !/in development/.test(t), t);
+        var l = links(v.root);
+        ["ucm_guide", "ucm_guide?c=quick-start", "ucm_guide?c=troubleshooting", "ucm_guide?c=roles-and-permissions"].forEach(function (href) {
+            assert.ok(l.indexOf(href) >= 0, href);
+        });
+    },
+    "static sections exist": function () {
+        var v = runView("ucm_home.js", "ucm-home", routes());
         assert.ok(v.root.find(function (n) { return n.getAttribute("id") === "ucm-home-recommendations"; }).length === 1);
     }
 };

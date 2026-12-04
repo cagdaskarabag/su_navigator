@@ -1,10 +1,10 @@
-# SUNavigator 0.20.0 — operator guide
+# SUNavigator 0.21.0 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.20.0**. It is written for a single Splunk Enterprise instance
+0.21.0**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install, and says where a search head cluster with a
 deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0 on release 0.16.1, D-089; not re-run on 0.17.x).
 Splunk Cloud is **not** validated and not planned (D-078, D-090).
@@ -27,10 +27,27 @@ Related documents (design, not how-to):
 
 ---
 
-## What changed in 0.9.x to 0.20
+## What changed in 0.9.x to 0.21
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.21.0
+
+0.21.0 (build 38) adds the **User guide** (D-103): `docs/USER_GUIDE.md` and its screenshots, readable inside the app. Not run
+on a live Splunk: browser tests render the real guide in a fake DOM.
+
+- **What you get.** *User guide* in the menu, a section on Home, a *Read the quick start* link in the getting-started box.
+  Contents list, search, previous and next, `?c=<chapter>` deep links. No new route, capability, setting or lookup; the page
+  only loads static files.
+- **What the package contains.** `appserver/static/guide/text.js` (the guide as one JavaScript module, about 105 kB) and
+  `appserver/static/guide/*.png` (87 screenshots, resized and reduced to 128 colours, about 6 MB). The package grows by
+  that much.
+- **When you change the guide.** Edit `docs/USER_GUIDE.md` or a picture in `docs/images/`, then run
+  `python3 tools/build_guide.py` and commit the result. `tests/unit/test_guide_bundle.py` fails while the packaged copy is
+  out of date.
+- **Not in the app.** This operator guide, the other documents and the sample data stay on GitHub. A link on Home opens the
+  operator guide there.
 
 ### 0.20.0
 
@@ -1093,7 +1110,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.20.0.tar.gz
+# writes dist/sunavigator-0.21.0.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -1111,11 +1128,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.20.0.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.21.0.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.20.0.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.21.0.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -2460,7 +2477,7 @@ app. Do the steps in this order:
    $SPLUNK_HOME/bin/splunk restart
    ```
 
-4. **Install SUNavigator 0.20.0** as in §3.2. The first install omits
+4. **Install SUNavigator 0.21.0** as in §3.2. The first install omits
    `-update`, because `sunavigator` is a new app ID.
 5. **Re-create the GitHub token** if you use one (§3.6). It must be stored in
    realm `sunavigator`. The 0.7.0 token in realm `splunk_use_case_manager` is
@@ -2871,7 +2888,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.20.0)
+## 12. Known limitations (0.21.0)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -3037,7 +3054,7 @@ by design.
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.20.0.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.21.0.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**

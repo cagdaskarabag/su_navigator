@@ -95,7 +95,8 @@ function ucmViewMain($, ucm) {
             facts.running[current.id] ? el("div", { "class": "ucm-loading", text: current.running + " This page checks again every few seconds." }) : null,
             el("div", { "class": "ucm-actions" },
                 el("a", { "class": "btn btn-primary", href: current.view, text: current.button }),
-                el("button", { "class": "btn", type: "button", text: "Refresh status", onclick: reload }))));
+                el("button", { "class": "btn", type: "button", text: "Refresh status", onclick: reload }),
+                el("a", { href: "ucm_guide?c=quick-start", text: "Read the quick start" }))));
     }
 
     function isRunning(jobs) {
@@ -234,29 +235,24 @@ function ucmViewMain($, ucm) {
             sub ? el("div", { "class": "ucm-sub", text: sub }) : null, body);
     }
 
-    var GUIDE_VIEWS = [
-        ["ucm_catalogue", "Content Catalogue", "browse and filter imported use cases"],
-        ["ucm_inventory", "Data Inventory", "what discovery found in this environment"],
-        ["ucm_readiness", "Readiness", "assessment of each use case, with a legend for every state"],
-        ["ucm_backlog", "Backlog", "your selected, deferred and rejected use cases"],
-        ["ucm_deployments", "Deployments", "draft, approve, deploy, verify and roll back"],
-        ["ucm_coverage", "Coverage", "MITRE ATT&CK and regulation mapping"],
-        ["ucm_dashboards", "Dashboards", "generated dashboards"],
-        ["ucm_overview", "Overview", "catalogue charts read from the app's lookups"]
+    var GUIDE_LINKS = [
+        ["quick-start", "Ten-minute quick start"],
+        ["glossary", "Ideas you need first"],
+        ["page-readiness", "Readiness"],
+        ["page-use-case", "The use case page"],
+        ["roles-and-permissions", "Roles and permissions"],
+        ["troubleshooting", "Troubleshooting"]
     ];
-    var GUIDE_TOPICS = ["Installing and checking the KV Store", "Users and roles", "Loading content (remote sync, offline bundles)",
-        "Using each view", "Configuration (ucm.conf)", "Upgrading", "Troubleshooting", "REST endpoints and security notes"];
 
     function guideSection() {
-        return section("User guide", "",
-            ucm.stateBox("info", "The user guide is in development.",
-                "It will be added here once it is written. Until then, the views and the operator guide cover the topics below."),
-            el("div", { "class": "ucm-cards" },
-                el("div", { "class": "ucm-card" }, el("h3", { text: "Views" }), el("ul", { "class": "ucm-list" },
-                    GUIDE_VIEWS.map(function (v) { return el("li", {}, el("a", { href: v[0], text: v[1] }), ": " + v[2]); }))),
-                el("div", { "class": "ucm-card" }, el("h3", { text: "Operator guide topics" }),
-                    el("div", { "class": "ucm-sub", text: "docs/OPERATOR_GUIDE.md in the project repository describes:" }),
-                    el("ul", { "class": "ucm-list" }, GUIDE_TOPICS.map(function (t) { return el("li", { text: t }); })))));
+        return section("User guide", "The full guide, here in Splunk, one chapter at a time, with search.",
+            el("div", { "class": "ucm-card" },
+                el("div", { "class": "ucm-actions" },
+                    el("a", { "class": "btn btn-primary", href: "ucm_guide", text: "Open the user guide" }),
+                    GUIDE_LINKS.map(function (g) { return el("a", { href: "ucm_guide?c=" + g[0], text: g[1] }); })),
+                el("div", { "class": "ucm-sub" }, "Installing, roles, settings and upgrading are in the operator guide on ",
+                    el("a", { href: "https://github.com/cagdaskarabag/su_navigator/blob/main/docs/OPERATOR_GUIDE.md", target: "_blank",
+                        rel: "noopener noreferrer", text: "GitHub" }), ".")));
     }
 
     function domainSection() {
