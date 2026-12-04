@@ -31,7 +31,8 @@ Decision D-098 (bug fix). Release commit: see the git log for "Version 0.17.3 (b
   decoded with invalid bytes replaced (logged with the path and offset), in `SplunkdTransport.json()` and in the two
   `configs/conf-macros` reads. The invalid JSON error names the method and path.
 - **Tests.** `tests/unit/test_splunkd_encoding.py` (6 tests). The unfixed code fails with the job record's message and
-  path. Not run live: the failing instance is the maintainer's workstation.
+  path. Live: the maintainer's local macOS install of Splunk Enterprise 10.6.2.5 (standalone), which failed every
+  discovery job on 0.17.2, installed 0.17.3 on 4 Dec 2026, and discovery completed.
 - **Documents.** Operator guide "What changed" (0.17.3), troubleshooting §9.16 (this error) and §9.17 (KV Store does not
   start because another program holds Splunk's ports on `127.0.0.1`, seen during the same investigation).
 - **Packaging.** AppInspect precert 0.17.3: plain tag 0 errors, 0 failures (5 warnings, 144 success); `cloud` tag 0 errors, 0 failures (4 warnings, 141 success). Unit suite: 1292 tests, OK; 21 Node test files for the browser code, all exit 0. No tag.

@@ -3028,3 +3028,5 @@ as drift.
 * **Tests.** `tests/unit/test_splunkd_encoding.py`: the transport replaces the byte; `list_knowledge_objects` returns the
   lookup from a body with the byte; both macro reads parse such a body; valid UTF-8 is unchanged; the invalid JSON error
   names the method and path. The unfixed code fails with the message and path of the job record.
+* **Live.** On 4 Dec 2026 the maintainer installed 0.17.3 on the local macOS 10.6.2.5 standalone instance that had failed
+  every discovery job, and discovery completed (the same instance the failure was reproduced on).
