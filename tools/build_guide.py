@@ -1,30 +1,24 @@
 #!/usr/bin/env python3
 """Build the in-app copy of docs/USER_GUIDE.md (D-103).
 
-Writes, under sunavigator/appserver/static/:
-  guide/text.js       the guide as an AMD module that returns one string (what the User guide page renders)
-  guide/<name>.png    every screenshot the guide uses, scaled to at most 1200 px wide and reduced to 128 colours
-  guide/manifest.json source SHA-256 of each screenshot, so unchanged screenshots are not rewritten
+Writes sunavigator/appserver/static/guide/text.js: the guide as an AMD module that returns one string, which the
+User guide page renders. Screenshot lines are left out (the app does not ship pictures); the rest of the text is
+unchanged.
 
-Run it after every change to docs/USER_GUIDE.md or to a screenshot. tests/unit/test_guide_bundle.py fails when the
-committed copy is out of date. Needs Pillow (a development tool only; the app does not).
+Run it after every change to docs/USER_GUIDE.md. tests/unit/test_guide_bundle.py fails when the committed copy is out of
+date.
 """
 
-import hashlib
 import json
 import os
 import re
-import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, "docs")
 STATIC = os.path.join(ROOT, "sunavigator", "appserver", "static")
 GUIDE_DIR = os.path.join(STATIC, "guide")
 TEXT_JS = os.path.join(GUIDE_DIR, "text.js")
-MANIFEST = os.path.join(GUIDE_DIR, "manifest.json")
-IMAGE_REF = re.compile(r"!\[[^\]]*\]\((images/(?:user-guide/)?[A-Za-z0-9_.\-]+\.png)\)")
-MAX_WIDTH = 1200
-COLOURS = 128
+IMAGE_LINE = re.compile(r"^[ \t]*!\[[^\]]*\]\([^)\s]+\)[ \t]*$")
 
 
 def guide_text():
@@ -32,8 +26,10 @@ def guide_text():
         return handle.read()
 
 
-def referenced_images(text):
-    return sorted(set(IMAGE_REF.findall(text)))
+def bundled_text(text):
+    """The guide without lines that only hold a screenshot, and without the blank lines that leaves behind."""
+    kept = [line for line in text.split("\n") if not IMAGE_LINE.match(line)]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept))
 
 
 def render_module(text):
@@ -45,51 +41,15 @@ def render_module(text):
             "define([], function () {\n  return (\n%s\n  );\n});\n" % body)
 
 
-def sha256_file(path):
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        digest.update(handle.read())
-    return digest.hexdigest()
-
-
-def convert(source, target):
-    from PIL import Image
-    image = Image.open(source).convert("RGB")
-    if image.width > MAX_WIDTH:
-        image = image.resize((MAX_WIDTH, round(image.height * MAX_WIDTH / image.width)), Image.LANCZOS)
-    image.quantize(colors=COLOURS, method=Image.MEDIANCUT, dither=Image.NONE).save(target, "PNG", optimize=True)
-
-
 def main():
-    text = guide_text()
+    text = bundled_text(guide_text())
     os.makedirs(GUIDE_DIR, exist_ok=True)
-    previous = {}
-    if os.path.exists(MANIFEST):
-        with open(MANIFEST, "r", encoding="utf-8") as handle:
-            previous = json.load(handle)
-    manifest = {}
-    converted = 0
-    wanted = referenced_images(text)
-    for rel in wanted:
-        name = os.path.basename(rel)
-        source = os.path.join(DOCS, rel)
-        if not os.path.exists(source):
-            sys.exit("USER_GUIDE.md refers to %s, which does not exist" % rel)
-        digest = sha256_file(source)
-        manifest[name] = digest
-        target = os.path.join(GUIDE_DIR, name)
-        if previous.get(name) != digest or not os.path.exists(target):
-            convert(source, target)
-            converted += 1
     for name in os.listdir(GUIDE_DIR):
-        if name.endswith(".png") and name not in manifest:
+        if name != "text.js":
             os.remove(os.path.join(GUIDE_DIR, name))
-    with open(MANIFEST, "w", encoding="utf-8") as handle:
-        json.dump(manifest, handle, indent=1, sort_keys=True)
-        handle.write("\n")
     with open(TEXT_JS, "w", encoding="utf-8") as handle:
         handle.write(render_module(text))
-    print("guide text: %d lines; screenshots: %d (%d converted)" % (text.count("\n") + 1, len(wanted), converted))
+    print("guide text: %d lines" % (text.count("\n") + 1))
 
 
 if __name__ == "__main__":

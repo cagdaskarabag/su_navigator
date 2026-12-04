@@ -21,6 +21,20 @@ These apply to the current code and are not release entries. The release entries
   0.16.1 (D-089); degraded states were not. Details, the proposed fail-closed policy and the acceptance tests:
   [ISSUES_PENDING.md](docs/ISSUES_PENDING.md), N-16.
 
+## 0.21.1 (build 39), 4 Dec 2026
+
+Decision D-104 (change to D-103). Release commit: see the git log for "Version 0.21.1 (build 39)".
+
+- **User guide without screenshots (D-104).** The 87 screenshots are no longer in the package (about 6 MB less). The guide
+  text is unchanged except that lines holding only a picture are left out; the page footer links to the guide with
+  screenshots on GitHub. No picture is ever loaded.
+- **Links into the app.** Each chapter about a page or a task starts with **Open in the app** and links to the pages it is
+  about (30 chapters, 12 pages). A test checks that every linked page exists and is in the menu and that every chapter the
+  map names is still in the guide.
+- **Build step.** `python3 tools/build_guide.py` no longer needs Pillow.
+- **Tests.** `tests/js/test_guide.js`, `tests/unit/test_guide_bundle.py` (6). **Not run on a live Splunk.**
+- **Packaging.** AppInspect precert on the 0.21.1 package: plain 0 errors, 0 failures (6 warnings, 143 success); `cloud` tag 0 errors, 0 failures (5 warnings, 140 success), the same as 0.21.0 (one warning is the Splunk version 10.6.2.5 read as a private IP).
+
 ## 0.21.0 (build 38), 4 Dec 2026
 
 Decision D-103 (feature). Release commit: see the git log for "Version 0.21.0 (build 38)".

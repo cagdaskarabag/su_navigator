@@ -176,7 +176,7 @@ textarea.ucm-modal-input { min-height: 72px; resize: vertical; }
 .ucm-guide-chapter li { margin: 4px 0; }
 .ucm-guide-chapter code { background: #f4f6f8; padding: 0 3px; border-radius: 3px; }
 .ucm-guide-chapter pre { background: #f4f6f8; padding: 8px; overflow-x: auto; }
-.ucm-guide-img { max-width: 100%; height: auto; border: 1px solid #d6dce2; border-radius: 4px; margin: 6px 0; display: block; }
+.ucm-guide-open { margin: 0 0 12px; padding: 8px 10px; background: #f2f6fa; border: 1px solid #d6dce2; border-radius: 4px; }
 .ucm-guide-table { overflow-x: auto; margin: 8px 0; }
 .ucm-guide-anchor { display: block; height: 0; }
 .ucm-guide-pager { display: flex; justify-content: space-between; gap: 12px; margin: 24px 0 8px; padding-top: 10px; border-top: 1px solid #e8ecef; }

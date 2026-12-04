@@ -28,7 +28,8 @@ var REAL = bundled();
 var tests = {
     "the bundled text is the guide, with one chapter per second-level heading": function () {
         var doc = fs.readFileSync(path.join(__dirname, "..", "..", "docs", "USER_GUIDE.md"), "utf8");
-        assert.strictEqual(REAL, doc);
+        assert.strictEqual(REAL.indexOf("!["), -1, "the bundled text has no screenshots");
+        assert.strictEqual((REAL.match(/^## /gm) || []).length, (doc.match(/^## /gm) || []).length);
         var v = open(REAL);
         var chapters = (doc.match(/^## /gm) || []).length + 1;
         var toc = v.root.find(function (n) { return n.getAttribute("class") === "ucm-guide-toc"; })[0];
@@ -38,11 +39,10 @@ var tests = {
         assert.ok(!/Task: /.test(toc.textContent), "task titles are shown without the prefix");
         assert.ok(/SUNavigator user guide/.test(v.root.textContent));
     },
-    "every chapter renders without markdown left over and with packaged screenshots only": function () {
+    "every chapter renders without markdown left over and loads no pictures": function () {
         var v = open(REAL);
         var toc = v.root.find(function (n) { return n.getAttribute("class") === "ucm-guide-toc"; })[0];
         var count = toc.find(function (n) { return n.tagName === "A"; }).length;
-        var seenImages = 0;
         for (var i = 0; i < count; i++) {
             var toc2 = v.root.find(function (n) { return n.getAttribute("class") === "ucm-guide-toc"; })[0];
             toc2.find(function (n) { return n.tagName === "A"; })[i].dispatch("click");
@@ -51,15 +51,41 @@ var tests = {
             ["**", "](", "<a id", "|---", "![", "\\|"].forEach(function (bad) {
                 assert.strictEqual(t.indexOf(bad), -1, "chapter " + i + " shows raw markdown: " + bad + " near " + t.slice(Math.max(0, t.indexOf(bad) - 40), t.indexOf(bad) + 40));
             });
-            content.find(function (n) { return n.tagName === "IMG"; }).forEach(function (img) {
-                seenImages++;
-                var src = img.getAttribute("src");
-                assert.ok(/guide\/[A-Za-z0-9_.\-]+\.png$/.test(src), src);
-                assert.ok(fs.existsSync(path.join(STATIC, "guide", src.split("/").pop())), "missing screenshot " + src);
-                assert.ok(img.getAttribute("alt"), "image without alt text: " + src);
+            assert.strictEqual(content.find(function (n) { return n.tagName === "IMG"; }).length, 0, "chapter " + i + " loads a picture");
+        }
+    },
+    "every chapter that is about an app page opens it, and only pages that exist": function () {
+        var src = fs.readFileSync(path.join(STATIC, "ucm_guide.js"), "utf8");
+        var block = src.slice(src.indexOf("var APP_LINKS"), src.indexOf("};", src.indexOf("var APP_LINKS")));
+        var keys = block.match(/"[a-z0-9\-]+": \[/g).map(function (k) { return k.slice(1, k.indexOf('"', 1)); });
+        var doc = fs.readFileSync(path.join(__dirname, "..", "..", "docs", "USER_GUIDE.md"), "utf8");
+        assert.ok(keys.length >= 30, "the map covers the page and task chapters: " + keys.length);
+        keys.forEach(function (k) { assert.ok(doc.indexOf('<a id="' + k + '"></a>') >= 0, "APP_LINKS names a chapter the guide does not have: " + k); });
+        var views = path.join(__dirname, "..", "..", "sunavigator", "default", "data", "ui", "views");
+        var nav = fs.readFileSync(path.join(__dirname, "..", "..", "sunavigator", "default", "data", "ui", "nav", "default.xml"), "utf8");
+        var v = open(REAL);
+        var toc = v.root.find(function (n) { return n.getAttribute("class") === "ucm-guide-toc"; })[0];
+        var count = toc.find(function (n) { return n.tagName === "A"; }).length;
+        var withBar = 0, seen = {};
+        for (var i = 0; i < count; i++) {
+            v.root.find(function (n) { return n.getAttribute("class") === "ucm-guide-toc"; })[0].find(function (n) { return n.tagName === "A"; })[i].dispatch("click");
+            var bars = v.root.find(function (n) { return n.getAttribute("class") === "ucm-guide-open"; });
+            if (!bars.length) { continue; }
+            withBar++;
+            bars[0].find(function (n) { return n.tagName === "A"; }).forEach(function (a) {
+                var view = a.getAttribute("href");
+                seen[view] = true;
+                assert.ok(/^ucm_[a-z_]+$/.test(view), view);
+                assert.ok(fs.existsSync(path.join(views, view + ".xml")), "no such page: " + view);
+                assert.ok(nav.indexOf('name="' + view + '"') >= 0, "not in the menu: " + view);
+                assert.ok(a.textContent.length > 3);
             });
         }
-        assert.ok(seenImages >= 80, "the guide's screenshots are shown: " + seenImages);
+        assert.strictEqual(withBar, keys.length, "one bar per mapped chapter");
+        ["ucm_catalogue", "ucm_readiness", "ucm_inventory", "ucm_deployments", "ucm_content_admin", "ucm_app_admin", "ucm_coverage"].forEach(function (view) { assert.ok(seen[view], view + " is linked"); });
+        v.root.find(function (n) { return n.getAttribute("class") === "ucm-guide-toc"; })[0].find(function (n) { return n.tagName === "A"; })
+            .filter(function (n) { return /Readiness/.test(n.textContent); })[0].dispatch("click");
+        assert.ok(/Open in the app/.test(v.root.textContent));
     },
     "every link inside the guide goes somewhere": function () {
         var v = open(REAL);
@@ -122,14 +148,15 @@ var tests = {
         box.dispatch("input");
         assert.ok(/No chapter matches/.test(toc.textContent));
     },
-    "markdown: lists with indented screenshots, tables with a pipe in code, emphasis and escapes": function () {
+    "markdown: lists with indented pictures, tables with a pipe in code, emphasis and escapes": function () {
         var md = ["# T", "", "1. first", "", "   ![Shot](images/user-guide/02-home.png)", "", "2. second **bold** and *it*", "- a", "- b", "",
             "| Name | Value |", "|---|---|", "| `a|b` | x \\| y |", "", "Plain \\*not italic\\* and `code *x*`."].join("\n");
         var v = open(md);
         var ol = v.root.find(function (n) { return n.tagName === "OL"; });
         assert.strictEqual(ol.length, 1, "items 1 and 2 are one list");
         assert.strictEqual(ol[0].find(function (n) { return n.tagName === "LI"; }).length, 2);
-        assert.strictEqual(ol[0].find(function (n) { return n.tagName === "IMG"; }).length, 1);
+        assert.strictEqual(ol[0].find(function (n) { return n.tagName === "IMG"; }).length, 0);
+        assert.ok(/\[Shot\]/.test(ol[0].textContent), "a picture is shown as its description");
         assert.strictEqual(v.root.find(function (n) { return n.getAttribute("class") === "ucm-guide-content"; })[0].find(function (n) { return n.tagName === "UL"; }).length, 1);
         var cells = v.root.find(function (n) { return n.tagName === "TD"; }).map(function (n) { return n.textContent; });
         assert.deepStrictEqual(cells, ["a|b", "x | y"]);

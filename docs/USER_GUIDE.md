@@ -150,7 +150,7 @@ Screens: 0.11.0 on Splunk Enterprise 10.4.3.
 
 ![Home: the Recommended next list with the draft score](images/user-guide/03-home-recommended-next.png)
 
-- *Getting started* and *The user guide* (0.21.0): the second opens this guide inside the app (menu entry **User guide** under Home), with a contents list, a search box, previous and next buttons and the screenshots. The address `.../ucm_guide?c=<chapter>` opens a chapter directly. The text is the file `docs/USER_GUIDE.md` as it was when the app was built, so it does not need GitHub or a network connection.
+- *Getting started* and *The user guide* (0.21.0): the second opens this guide inside the app (menu entry **User guide** under Home), with a contents list, a search box and previous and next buttons. Each chapter about a page or a task starts with **Open in the app** links to the pages it is about. The address `.../ucm_guide?c=<chapter>` opens a chapter directly. The text is the file `docs/USER_GUIDE.md` as it was when the app was built, without the screenshots (they are in the guide on GitHub), so it does not need GitHub or a network connection.
 
 **Common mistakes.** Treating the recommended list as an instruction. It ranks stored results; it does not know your priorities.
 

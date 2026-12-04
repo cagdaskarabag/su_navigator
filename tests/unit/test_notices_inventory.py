@@ -27,7 +27,6 @@ INVENTORY = {
     "sunavigator/THIRD_PARTY_NOTICES.md": OWN,
     "sunavigator/README/inputs.conf.spec": OWN,
     "sunavigator/README/ucm.conf.spec": OWN,
-    "sunavigator/appserver/static/guide/manifest.json": OWN,
     "sunavigator/static/appIcon.png": OWN,
     "sunavigator/static/appIcon_2x.png": OWN,
     "sunavigator/static/appIconAlt.png": OWN,
@@ -44,8 +43,6 @@ def _data_files():
         for name in names:
             if name.endswith(CODE) and not name.endswith(".spec"):
                 continue
-            if os.path.relpath(root, base).replace(os.sep, "/") == "appserver/static/guide" and name != "manifest.json":
-                continue  # the user guide's screenshots: tied to docs/images by test_guide_bundle.py
             yield os.path.relpath(os.path.join(root, name), helpers.ROOT).replace(os.sep, "/")
 
 

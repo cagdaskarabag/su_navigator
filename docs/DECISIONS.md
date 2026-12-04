@@ -3165,3 +3165,20 @@ as drift.
 * **Tests.** `tests/js/test_guide.js` renders every chapter of the real guide, checks packaged screenshots and that every
   internal link has a target; `tests/unit/test_guide_bundle.py` ties the packaged text and pictures to `docs/`. Not run
   on a live Splunk.
+
+## D-104 User guide: no screenshots, links into the app
+*0.21.1 (change to D-103, 4 Dec 2026).*
+
+* **Context.** 0.21.0 shipped 87 screenshots (about 6 MB, 15 times the rest of the package). The maintainer asked for the
+  guide without pictures, and for links to the areas of the app, to shrink the package and to help navigation.
+* **Decision.** `tools/build_guide.py` leaves out every line that holds only a picture; the viewer never loads a picture
+  (an inline one would show its description). Each chapter about a page or a task starts with an **Open in the app** bar
+  (`APP_LINKS` in `ucm_guide.js`: guide anchor to app pages). The footer links to the guide with screenshots on GitHub.
+* **Rejected.** Links written into `USER_GUIDE.md` itself (they would be dead on GitHub); linking every bold page name in
+  the text (3 to 4 true hits in the whole guide, with false hits such as the Coverage column); keeping a few key
+  screenshots (the same maintenance for little help).
+* **Cost.** Sentences such as "Screens: 0.11.0 ..." and "(screenshot 97)" stay in the text and point to pictures that
+  are only on GitHub. The package is again about 0.5 MB; a Pillow dependency of the build tool is gone.
+* **Tests.** `tests/js/test_guide.js` (no picture is loaded; every mapped chapter exists; every linked page exists and is
+  in the menu); `tests/unit/test_guide_bundle.py` (the packaged text is the guide minus picture lines, no picture file
+  anywhere in the app). Not run on a live Splunk.

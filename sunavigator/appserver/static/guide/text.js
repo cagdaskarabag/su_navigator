@@ -93,11 +93,7 @@ define([], function () {
     "\n" +
     "1. Open Splunk, then Apps, then **SUNavigator**.\n" +
     "\n" +
-    "   ![The Splunk Apps launcher with the SUNavigator tile](images/02-splunk-launcher.png)\n" +
-    "\n" +
     "2. **Home** shows where things stand and the six steps from content to monitoring. On a new install it starts with a **Getting started** box that names the step to do now (choose content, discover your data, check readiness) and has a button to the page for it; the box goes away when the three are done. While an import or discovery is queued or running, press **Refresh** (Home, Administration, Data Inventory and Readiness have it) to see the current state without reloading the tab. If the Catalogue box shows 0 use cases, go to **Administration** and synchronize or import content first ([chapter](#page-content-administration)).\n" +
-    "\n" +
-    "   ![Home with the state boxes and the six steps](images/user-guide/02-home.png)\n" +
     "\n" +
     "3. Open **Data Inventory** and click **Run discovery**. This reads which indexes and sourcetypes have data. It takes a few seconds to minutes ([chapter](#page-data-inventory)).\n" +
     "4. Open **Readiness**. If a stored result is missing, use **Re-assess all**. Each use case gets a state and a score ([chapter](#page-readiness)).\n" +
@@ -151,9 +147,7 @@ define([], function () {
     "- *From content to monitoring*: six steps (Get content, Discover, Assess, Choose, Validate and deploy, Monitor) each with the page that does it. The highlighted step is the first one without a result.\n" +
     "- *Recommended next*: up to 10 use cases. The draft score is 40% readiness score + 25% criticality + 20% new MITRE coverage + 15% requirement coverage. The text says the weights are a starting point, not measured. Ready use cases come before partially ready ones. **Why this use case** shows the breakdown. The checkbox \"Leave out AI-reviewed and unreviewed use cases\" narrows the list. Nothing is selected or deployed for you.\n" +
     "\n" +
-    "![Home: the Recommended next list with the draft score](images/user-guide/03-home-recommended-next.png)\n" +
-    "\n" +
-    "- *Getting started* and *The user guide* (0.21.0): the second opens this guide inside the app (menu entry **User guide** under Home), with a contents list, a search box, previous and next buttons and the screenshots. The address `.../ucm_guide?c=<chapter>` opens a chapter directly. The text is the file `docs/USER_GUIDE.md` as it was when the app was built, so it does not need GitHub or a network connection.\n" +
+    "- *Getting started* and *The user guide* (0.21.0): the second opens this guide inside the app (menu entry **User guide** under Home), with a contents list, a search box and previous and next buttons. Each chapter about a page or a task starts with **Open in the app** links to the pages it is about. The address `.../ucm_guide?c=<chapter>` opens a chapter directly. The text is the file `docs/USER_GUIDE.md` as it was when the app was built, without the screenshots (they are in the guide on GitHub), so it does not need GitHub or a network connection.\n" +
     "\n" +
     "**Common mistakes.** Treating the recommended list as an instruction. It ranks stored results; it does not know your priorities.\n" +
     "\n" +
@@ -178,8 +172,6 @@ define([], function () {
     "\n" +
     "Below are charts: use cases by domain, by criticality, readiness by state, ready use cases by domain, and a Validation and deployment section.\n" +
     "\n" +
-    "![Overview with key figures and the scheduler account card](images/user-guide/04-overview.png)\n" +
-    "\n" +
     "**Common mistakes.** Reading \"Ready 8%\" as a poor result. It reflects how many use cases match the data in this Splunk, not how good the catalogue is.\n" +
     "\n" +
     "Screens: 0.11.0 on Splunk Enterprise 10.4.3.\n" +
@@ -199,14 +191,6 @@ define([], function () {
     "\n" +
     "**After an upgrade to 0.17.1.** The first worker run adds the stored copies that the array filters read. If the Catalogue still shows *Reindex needed to enable the wave, data maturity, analytic story and data source filters*, run **Reindex catalogue summaries** ([Content Administration](#page-content-administration)). The filters on domain, MITRE id, sourcetype, regulation and quality flag read the same copies. Measured on Splunk Enterprise 10.6.2.5 standalone only (30 Nov 2026, live tests `LiveApiTest` and `LiveProviderNavigationTest`).\n" +
     "\n" +
-    "![Catalogue with its filters and the first use cases](images/user-guide/05-catalogue.png)\n" +
-    "\n" +
-    "![Catalogue after searching for SSH](images/user-guide/06-catalogue-search.png)\n" +
-    "\n" +
-    "![The Availability filter opened with counts per value](images/user-guide/07-catalogue-availability-filter.png)\n" +
-    "\n" +
-    "![Catalogue with an Availability value applied](images/user-guide/08-catalogue-filter-applied.png)\n" +
-    "\n" +
     "**Table columns.** ID, Use case (with a short description), Domains, Category, Criticality, Difficulty, Sourcetypes (from SPL), MITRE, Review and quality (badges such as `draft`, `unreviewed`, `AI reviewer`, and `untranslated` for a Sigma rule that could not be translated), Your selection (**Bookmark** and **Select**).\n" +
     "\n" +
     "**Bookmark and Select.** Bookmark marks a use case for you only and does not appear in the Backlog. Select puts it in your Backlog. Both are stored per user and are not changed by a content sync.\n" +
@@ -224,11 +208,7 @@ define([], function () {
     "\n" +
     "**Top.** Title, provider, id (`fenre:UC-1.1.8`, `sigma:UC-<rule id>`), criticality, difficulty, domains, review badges, the path (provider > category > subcategory) and catalogue version. A **Jump to** line links to Requirements and readiness, SPL and search, Your selection and Plan deployment. Four cards summarize Requirements, Readiness, Deployment and Your selection.\n" +
     "\n" +
-    "![Use case page top with four summary cards](images/user-guide/09-usecase-top.png)\n" +
-    "\n" +
     "**Requirements and readiness.** Shows the readiness state and score, a **Re-assess now** button and a **Data** line. Requirements are grouped (Not Met, Not Verified, Met, N/A) with Type, Requirement, Level, Source, Confidence, Status and Evidence. Each unmet requirement has a **What to check** hint. Requirements come from the provider record or are derived from its SPL; derived ones have lower confidence and weight. A footer states \"Readiness is inventory and validation evidence, not a guarantee that the search returns results.\"\n" +
-    "\n" +
-    "![Requirements and readiness with grouped requirement results](images/user-guide/10-usecase-requirements.png)\n" +
     "\n" +
     "**Missing macros (0.17.0).** A requirement that is a search macro the instance does not define appears in the **Missing macros** box with **Add macro**. Only a user with the `ucm_admin` role can add or remove a macro. Other users see the buttons disabled and the **How to create this macro** steps under each requirement. The box explains what SUNavigator will and will not do: it never overwrites a macro that exists in any app, and it removes only macros it created and nobody changed since. The Readiness page has no Add macro control; open the use case from the list.\n" +
     "\n" +
@@ -236,13 +216,9 @@ define([], function () {
     "\n" +
     "An administrator can switch creation off with `[macros] create_enabled = false` in `local/ucm.conf`. Then the buttons are disabled and the macro must be created in Splunk.\n" +
     "\n" +
-    "![Missing macros: Add macro opened and previewed, with nothing created](images/user-guide/97-usecase-add-macro-preview.png)\n" +
-    "\n" +
     "The screenshot above was taken on 0.17.1 on the lab. The preview was not confirmed, so nothing was written. The live suite checks create, conflict, remove and refusal through the API on Splunk Enterprise 10.6.2.5 standalone (30 Nov 2026). The browser flow to **Create macro** was not walked through for this guide.\n" +
     "\n" +
     "**SPL and search.** The primary search (and a CIM search when available), with a **Copy** button. For a Sigma rule, the search is the translated search: it ends with an `eval` that carries the rule's title, id, author, licence (`DRL 1.1`) and a link to the rule, so every row says where the rule came from. Further searches for other add-ons that carry the same events are shown as **Variant** entries.\n" +
-    "\n" +
-    "![The SPL and search section](images/user-guide/11-usecase-spl.png)\n" +
     "\n" +
     "**Provider fields.** Other values the provider supplied, including a Sigma rule's author, licence, link to the rule and translation status, are in **Other provider fields** at the bottom.\n" +
     "\n" +
@@ -267,10 +243,6 @@ define([], function () {
     "\n" +
     "The same checks apply to a Sigma use case's translated search as to any other SPL. *Not verified on this Splunk*: the refusal messages on a Sigma use case.\n" +
     "\n" +
-    "![The Run this search panel](images/user-guide/13-usecase-run-search-form.png)\n" +
-    "\n" +
-    "![Results of a run in the browser](images/user-guide/14-usecase-run-search-result.png)\n" +
-    "\n" +
     "**Plan deployment.** Opens the selection and deployment controls ([task](#task-deploy-as-two-people)). The card lists *Actions not available to you right now* with the reason for each.\n" +
     "\n" +
     "**Common mistakes.**\n" +
@@ -292,10 +264,6 @@ define([], function () {
     "\n" +
     "Discovery runs under the app's system session. Splunk role restrictions of the person who clicks the button do not limit what is listed: I tested with a user limited to three indexes and the inventory still listed all of them. Do not treat the inventory as a per-user view.\n" +
     "\n" +
-    "![Inventory before the first discovery run](images/user-guide/16-inventory-before-discovery.png)\n" +
-    "\n" +
-    "![Inventory after discovery](images/user-guide/15-inventory-top.png)\n" +
-    "\n" +
     "**Tables.** Per kind (sourcetype, index, datamodel, addon) the page shows how many catalogue values are present (for example \"15 of 207 catalogue values present\"), the first missing ones, and data age. Further sections: Environment health, CIM add-on, Data model summaries, CIM index macros, Indexes without data, Stopped before the window (sources whose newest event is older than the window), Future time stamps, and Sourcetypes no use case names.\n" +
     "\n" +
     "**Populated.** For each data model that is installed, discovery records whether it has events in the last 24 hours:\n" +
@@ -306,15 +274,7 @@ define([], function () {
     "\n" +
     "\"Populated\" says whether the model holds events; \"data seen\" is the readiness-level result of those observations.\n" +
     "\n" +
-    "![Inventory tables: sourcetypes and indexes with data age](images/user-guide/17-inventory-sourcetypes.png)\n" +
-    "\n" +
     "**Source mappings.** Discovery maps names it finds to canonical catalogue names automatically (origin `auto_exact`, confidence `medium`). Auto matches are not readiness evidence. You can add a **local mapping** (kind, discovered value, canonical value, note). Local mappings are never overwritten by discovery and show origin `local`, confidence `high`. In the demo I mapped the index `sun_demo` to the canonical name `wineventlog`, then deleted it. **Delete** acts at once, without a confirmation dialog.\n" +
-    "\n" +
-    "![Source mappings form and automatic mappings](images/user-guide/18-inventory-source-mappings.png)\n" +
-    "\n" +
-    "![A local mapping filled in](images/user-guide/19-inventory-mapping-form.png)\n" +
-    "\n" +
-    "![The local mapping after saving](images/user-guide/20-inventory-mapping-saved.png)\n" +
     "\n" +
     "**Common mistakes.**\n" +
     "\n" +
@@ -347,8 +307,6 @@ define([], function () {
     "\n" +
     "**Installed but empty data model (0.17.0, D-072 and D-093; cap from 0.17.2, D-097).** A data model that is installed but holds no events is a **partial** requirement with the reason *model_empty*. Since 0.17.2 the use case cannot be **ready** while that model stays empty: its state is *partially ready* at most, whatever the score. The use case page and its readiness card say so, and the requirement row shows a **populated: no** chip:\n" +
     "\n" +
-    "![Requirement row for an installed data model with no events: partial, populated: no](images/user-guide/98-readiness-empty-model-chip.png)\n" +
-    "\n" +
     "The screenshot was taken on 0.17.1 on the lab. The lab has no Splunk CIM add-on, so the model was a temporary empty model named `Authentication`, created for the screenshot and removed afterwards. In that run the stored state of that use case was `ready` at score 92, because the rest of its requirements were met and the model's partial status lowers the score without blocking it. Since 0.17.2 the same use case is `partially ready`; the score is not capped (D-097). The same model with events scores higher. The live test `LivePopulatedTest.test_populated_yes_no_unverified_and_an_empty_model_scores_lower` checks that on 10.6.2.5 standalone (30 Nov 2026).\n" +
     "\n" +
     "- **Installed and populated** (`yes`): met, the text says it was installed and populated in the last 24 hours at discovery.\n" +
@@ -361,19 +319,7 @@ define([], function () {
     "\n" +
     "**List.** Filters: search, state, data (seen, partial, none, unverified, not applicable), domain, criticality, sort. Each row opens the use case.\n" +
     "\n" +
-    "![Readiness key figures and state counts](images/user-guide/21-readiness.png)\n" +
-    "\n" +
-    "![Readiness list with filters and the most common unmet requirements](images/user-guide/22-readiness-list.png)\n" +
-    "\n" +
     "**Readiness cards.** The card on a use case shows state, score, coverage, the evidence list and when it was evaluated.\n" +
-    "\n" +
-    "![Readiness card of a Ready use case](images/user-guide/23-readiness-card-ready.png)\n" +
-    "\n" +
-    "![Readiness card of a Partially ready use case](images/user-guide/24-readiness-card-partial.png)\n" +
-    "\n" +
-    "![Readiness card of a Not ready use case](images/user-guide/25-readiness-card-not-ready.png)\n" +
-    "\n" +
-    "![Readiness card where the data evidence is not current](images/user-guide/26-readiness-card-stale-data.png)\n" +
     "\n" +
     "**What changes the score.** A new discovery followed by a re-assessment, installing an add-on, ingesting data into a data model, parsing the SPL (which lifts not verified field requirements), adding a local mapping, and installing a macro (which the next assessment sees). **What never changes it:** selecting, bookmarking, deploying or enabling a use case; the review badges; and Data seen, which is reported separately.\n" +
     "\n" +
@@ -392,10 +338,6 @@ define([], function () {
     "\n" +
     "Lists the use cases you selected or deferred. Bookmarks are not listed. Selection is per user and is never overwritten by a content sync. The empty state says \"Your backlog is empty. Open a use case from the catalogue and choose Select or Defer.\" The selection panel on a use case page offers **Select**, **Bookmark**, **Defer**, **Reject** and **Clear**.\n" +
     "\n" +
-    "![Backlog with nothing selected](images/user-guide/27-backlog-empty.png)\n" +
-    "\n" +
-    "![Backlog with selected and deferred use cases](images/user-guide/28-backlog.png)\n" +
-    "\n" +
     "Screens: 0.11.0 on Splunk Enterprise 10.4.3.\n" +
     "\n" +
     "---\n" +
@@ -407,39 +349,15 @@ define([], function () {
     "\n" +
     "**Pipeline counts.** Draft, Pending approval, Approved, Deployed (disabled), Enabled. **Needs attention:** Needs tuning, Waiting on data, Override expired, Failed, Drift or missing. Then a table with Use case, Workflow state, Saved search status, Runs (24 h), Revision (`latest 2, deployed 1`), Updated (UTC) with the actor, and Last error. Filters: workflow state (`draft`, `pending approval`, `approved`, `rejected`, `deployed`, `failed`, `retired`) and saved-search status (`enabled`, `disabled`, `missing`, `unmanaged`, `absent`). **Export deployed revisions** downloads the revisions.\n" +
     "\n" +
-    "![Deployments page with pipeline counts](images/user-guide/46-deployments-page.png)\n" +
-    "\n" +
-    "![Deployments page listing all workflow states](images/user-guide/67-deployments-page-all.png)\n" +
-    "\n" +
     "**Workflow states.** draft, pending approval, approved, deployed, retired (also rejected and failed). A deployment is created disabled. The saved search status is separate: `disabled` or `enabled` after deployment, `absent` before deployment or after retirement.\n" +
     "\n" +
     "**Drift.** I changed the cron schedule of the saved search in Splunk as an admin. After **Verify now** the card showed \"Drift detected\" with `cron_schedule expected */5 * * * *, observed */10 * * * *` and a drift badge on the plan. The background worker also checks drift (`verify_interval_minutes`, default 60).\n" +
     "\n" +
-    "![Drift detected on a deployed use case](images/user-guide/50-drift-detected.png)\n" +
-    "\n" +
     "**New revision and rollback.** **Start a new revision** edits the search or schedule. Deploying a new revision writes it disabled again. **Roll back** returns to an earlier revision and also writes disabled. Both are audited.\n" +
-    "\n" +
-    "![Start a new revision](images/user-guide/51-new-revision-form.png)\n" +
-    "\n" +
-    "![Revision 2 deployed](images/user-guide/52-deployed-revision-2.png)\n" +
-    "\n" +
-    "![The roll back dialog](images/user-guide/53-rollback-dialog.png)\n" +
-    "\n" +
-    "![After rollback](images/user-guide/54-rolled-back.png)\n" +
     "\n" +
     "**Withdraw an approval.** Allowed for an approved revision that is not yet deployed. In my run the deployment went back to `pending approval` and the Approve action was offered again.\n" +
     "\n" +
-    "![Withdraw approval dialog](images/user-guide/62-withdraw-approval-dialog.png)\n" +
-    "\n" +
-    "![After withdrawing the approval the deployment is pending approval again](images/user-guide/63-approval-withdrawn.png)\n" +
-    "\n" +
     "**Retire.** After retiring, the saved search status is `absent` and the history stays.\n" +
-    "\n" +
-    "![The retire dialog](images/user-guide/64-retire-dialog.png)\n" +
-    "\n" +
-    "![A retired deployment](images/user-guide/65-retired.png)\n" +
-    "\n" +
-    "![Deployment history with actor and time](images/user-guide/66-deployment-history.png)\n" +
     "\n" +
     "**Common mistakes.** Editing the saved search in Splunk instead of creating a revision. The next verify reports drift. Expecting **Enable** to happen on deploy: it never does.\n" +
     "\n" +
@@ -456,10 +374,6 @@ define([], function () {
     "\n" +
     "Fixtures come from the Fenre sample files. I built one file with `python3 tools/ucm_cli.py build-control-fixtures --samples <fenre>/samples --output fixtures.json` and imported it as the content manager (94 fixtures). I found no button for the import in the app, so I sent it to `POST /services/ucm/controltest/import` from the browser session. Not verified on this Splunk: whether another import path exists in the UI.\n" +
     "\n" +
-    "![Control test result on the use case page](images/user-guide/47-control-test-result.png)\n" +
-    "\n" +
-    "![Control test details card](images/user-guide/48-control-test-card.png)\n" +
-    "\n" +
     "In the walkthrough the control test for UC-1.1.8 returned `failed`: \"positive run returned 0 rows, expected at least 5; field src: no value matched regex `^(10|172|192)\\.`\". The tested search window came from the fixture timestamps (April 2026), and the fixture hosts are synthetic. Treat a failed test as a question about the search or the fixture, not as proof the deployment is wrong. I report it as a finding.\n" +
     "\n" +
     "Screens: 0.11.0 on Splunk Enterprise 10.4.3.\n" +
@@ -475,25 +389,13 @@ define([], function () {
     "\n" +
     "MITRE mappings come from the catalogue. A Sigma rule contributes the ATT&CK technique and sub-technique tags in its `tags` list.\n" +
     "\n" +
-    "![Coverage top](images/user-guide/68-coverage-top.png)\n" +
-    "\n" +
-    "![The MITRE ATT&CK matrix coloured by coverage](images/user-guide/69-coverage-mitre-matrix.png)\n" +
-    "\n" +
-    "![Coverage gaps and mappings that need review](images/user-guide/70-coverage-gaps.png)\n" +
-    "\n" +
     "**Mapped, covered, gap.** *Mapped* means a use case is linked to the technique or control in the catalogue data. It says nothing about your data. *Covered* adds data ready, deployed or enabled. A *gap* is a technique or control with no mapped use case, or with mapped use cases that are not deployed. **Mappings that need review** lists mappings the app is unsure about.\n" +
     "\n" +
     "**Other frameworks and regulations.** A table of regulations with how many use cases map to each.\n" +
     "\n" +
-    "![Regulations](images/user-guide/71-coverage-regulations.png)\n" +
-    "\n" +
     "**Control catalogues.** NIST Cybersecurity Framework, SP 800-53, SP 800-171 and CMMC 2.0 Level 2, each with an active version. Counters: Controls, With a mapped use case, Without any mapped use case, Data ready or better, Deployed or better and Enabled. **No mapped use case** filters the unmapped controls. Open a control family to see its controls with the best level of any use case mapped to each control.\n" +
     "\n" +
     "The control catalogues show no assessment, score or plan of action. Those pages were retired in 0.14.0 (see below).\n" +
-    "\n" +
-    "![Control catalogues on 0.17.1, with counts and the families](images/user-guide/99-coverage-control-catalogues.png)\n" +
-    "\n" +
-    "![One control family opened on 0.17.1](images/user-guide/100-coverage-control-family.png)\n" +
     "\n" +
     "**What the app does not do.** It does not certify anything and it does not score a control against a standard. See [limits](#limits).\n" +
     "\n" +
@@ -512,19 +414,7 @@ define([], function () {
     "\n" +
     "**Domain dashboard** (`ucm_domain`): choose a domain (here Security) to see Active use cases, Data ready, Enabled searches, Readiness by state, Use cases by criticality, a \"Ready but not deployed\" table and the Deployments table. It reads the app's KV Store lookups.\n" +
     "\n" +
-    "![Domain dashboard for Security](images/user-guide/82-domain-dashboard.png)\n" +
-    "\n" +
     "**Generated dashboards** (`Dashboards` page). Choose a template (*Domain overview* or *Deployed searches*) and for the first, a domain. **Preview** shows the Simple XML that would be written. **Create or regenerate** writes the dashboard into the app, marked as generated. The list shows the name, view id (for example `ucm_gen_domain_overview_security`), template and who updated it last, with **Regenerate** and **Delete**. Creating or removing needs the deployment capability. Delete asks \"Delete dashboard? The generated view ... is deleted.\"\n" +
-    "\n" +
-    "![Preview of the generated Simple XML](images/user-guide/83-dashboard-preview.png)\n" +
-    "\n" +
-    "![The generated dashboard listed with Regenerate and Delete](images/user-guide/84-dashboard-created.png)\n" +
-    "\n" +
-    "![The generated Security overview dashboard](images/user-guide/85-generated-dashboard.png)\n" +
-    "\n" +
-    "![Two generated dashboards](images/user-guide/86-two-generated-dashboards.png)\n" +
-    "\n" +
-    "![Delete dashboard confirmation](images/user-guide/87-dashboard-delete-confirm.png)\n" +
     "\n" +
     "I created, regenerated and deleted both. The app's `local/data/ui/views` folder was empty afterwards.\n" +
     "\n" +
@@ -539,13 +429,7 @@ define([], function () {
     "\n" +
     "**Provider card.** Titled with the chosen content source. Configured ref, Allowed refs, Remote sync (available), Last good version, commit and source, Schema version, Last success and last attempt, Selected categories. **Platform card.** Splunk version and capability checks: kvstore, remote content sync, offline import, manage content, run discovery, index/app/datamodel listing, adhoc search and a security content apps line. For a user without the right capability a row shows `unavailable` with the capability name.\n" +
     "\n" +
-    "![Provider card and platform card](images/user-guide/88-admin-provider-platform.png)\n" +
-    "\n" +
     "**Catalogue summaries.** Says whether all summaries are current (version 8 since 0.17.1). **Reindex catalogue summaries** re-derives the searchable summaries and facets from stored records, without any download. The dialog says it takes about 5 seconds per 1,000 use cases and that selections, readiness and deployments are not changed. It needs the `ucm_content_manager` role. After 0.17.1 it is optional (see the [Content Catalogue](#page-catalogue) for the filters).\n" +
-    "\n" +
-    "![Catalogue summaries and Reindex](images/user-guide/89-admin-catalogue-summaries.png)\n" +
-    "\n" +
-    "![Reindex confirmation](images/user-guide/92-admin-reindex-confirm.png)\n" +
     "\n" +
     "**Remote synchronization.** **Content source** chooses one of three sources. Each option shows its licence in brackets:\n" +
     "\n" +
@@ -554,8 +438,6 @@ define([], function () {
     "- **Sigma rules (SigmaHQ) (Detection Rule License 1.1)**: a Sigma release tag such as `r2026-07-01`; empty means the latest release. See [Sigma rules](#sigma-rules).\n" +
     "\n" +
     "A box under the drop-down shows the source, licence and copyright holder, and the release note for the source. The card, categories and history follow the choice. A version pin field (optional) takes the form each source needs. **Check provider for categories** lists the upstream categories with Upstream use cases, Imported locally and Last sync. Tick categories and press **Synchronize selected categories**; the job is queued and the background worker starts it within about a minute. Selecting categories does not re-download records by itself.\n" +
-    "\n" +
-    "![Remote synchronization with the Sigma source selected](images/user-guide/96-admin-sigma-source.png)\n" +
     "\n" +
     "The drop-down's option text is cut short in a narrow window; the full text is the one above.\n" +
     "\n" +
@@ -672,8 +554,6 @@ define([], function () {
     "5. If a requirement is a macro the instance lacks, use [Add macro](#task-add-a-missing-macro), or create it in Splunk.\n" +
     "6. If you use a different add-on, add a **local mapping** in the Inventory and **Re-assess now**.\n" +
     "\n" +
-    "![Requirements and readiness with grouped requirement results](images/user-guide/10-usecase-requirements.png)\n" +
-    "\n" +
     "## Task: add a missing macro\n" +
     "<a id=\"task-add-a-missing-macro\"></a>\n" +
     "\n" +
@@ -687,8 +567,6 @@ define([], function () {
     "6. Run discovery again so readiness sees the macro.\n" +
     "\n" +
     "To remove a macro that SUNavigator created: **Remove macro**, then **Confirm removal**. It is refused when the definition or the arguments have changed since creation. A macro that another app defines is never touched.\n" +
-    "\n" +
-    "![The Add macro preview on the use case page, with nothing created](images/user-guide/97-usecase-add-macro-preview.png)\n" +
     "\n" +
     "Screen: 0.17.1, preview only (screenshot 97).\n" +
     "\n" +
@@ -722,53 +600,23 @@ define([], function () {
     "\n" +
     "1. **A:** open the use case, click **Plan deployment**, and click **Select**.\n" +
     "\n" +
-    "   ![Plan deployment panel with the empty draft form](images/user-guide/31-deploy-form.png)\n" +
-    "\n" +
     "2. **A:** fill in cron (for example `*/5 * * * *`), earliest and latest (`-15m@m`, `@m`), schedule window, alert actions and severity. Click **Save draft**. The saved draft shows the parser result and the plan: \"Revision 1: primary SPL, cron ..., alert, severity high, results > 0. Parsed by Splunk.\"\n" +
-    "\n" +
-    "   ![Draft form filled in](images/user-guide/32-deploy-form-filled.png)\n" +
-    "\n" +
-    "   ![Draft saved](images/user-guide/33-deploy-draft-saved.png)\n" +
     "\n" +
     "3. **A:** click **Submit for approval**. The state becomes `pending approval`.\n" +
     "\n" +
-    "   ![Pending approval](images/user-guide/34-deploy-pending-approval.png)\n" +
-    "\n" +
     "4. **A** cannot approve. The *Actions not available to you right now* list says: \"Needs the ucm_deploy capability and a person other than the one who submitted it (self-approval is off).\"\n" +
-    "\n" +
-    "   ![Self-approval is refused](images/user-guide/35-deploy-self-approval-refusal.png)\n" +
     "\n" +
     "5. **B:** open the same use case.\n" +
     "\n" +
-    "   ![A second operator sees the pending deployment](images/user-guide/36-deploy-pending-as-approver.png)\n" +
-    "\n" +
     "6. **B:** click **Approve**, give a reason in the dialog and confirm.\n" +
-    "\n" +
-    "   ![The approve dialog](images/user-guide/37-approve-dialog.png)\n" +
-    "\n" +
-    "   ![Approved](images/user-guide/38-deploy-approved.png)\n" +
     "\n" +
     "7. Click **Deploy (disabled)**. The saved search `SUN - 1.1.8 - SSH Brute-Force Detection` appears, owned by `sunguide_scheduler`, disabled.\n" +
     "\n" +
-    "   ![Deployed, disabled](images/user-guide/39-deploy-deployed-disabled.png)\n" +
-    "\n" +
     "8. In Splunk, **Settings > Searches, reports, and alerts**, set Owner to *All* to see it. The page only lists your own searches by default.\n" +
-    "\n" +
-    "   ![The disabled saved search in Splunk Settings](images/user-guide/40-splunk-settings-searches.png)\n" +
     "\n" +
     "9. Click **Enable**.\n" +
     "\n" +
-    "   ![The enable dialog](images/user-guide/41-enable-dialog.png)\n" +
-    "\n" +
-    "   ![Enabled](images/user-guide/42-deploy-enabled.png)\n" +
-    "\n" +
     "10. Push matching events (the generator's `burst` mode sends 30 failed SSH logins). When the search fires, it appears in **Activity > Triggered Alerts** and the app shows run status.\n" +
-    "\n" +
-    "    ![Triggered Alerts](images/user-guide/43-triggered-alerts.png)\n" +
-    "\n" +
-    "    ![Triggered Alerts list entry](images/user-guide/45-triggered-alerts-list.png)\n" +
-    "\n" +
-    "    ![Run status in the app](images/user-guide/44-deploy-run-status.png)\n" +
     "\n" +
     "Alert actions: email and webhook were not exercised because the walkthrough Splunk had no SMTP server or webhook target. *Not verified on this Splunk.* The default alert mode was used.\n" +
     "\n" +
@@ -785,27 +633,13 @@ define([], function () {
     "\n" +
     "1. When submitting, the app warns: \"The scheduler account cannot see this search's data. `sunguide_scheduler` cannot search `os` (os: disallowed by 'os'; roles: ...). Grant the index to the role or the search will run blind. You can submit it, but the approver will be told, and enabling will need an override reason. Consider fixing the account's index access first.\" Choose **Submit anyway** or fix the role.\n" +
     "\n" +
-    "   ![Access gap warning on submit](images/user-guide/55-access-gap-dialog.png)\n" +
-    "\n" +
     "2. The approver sees the same note.\n" +
-    "\n" +
-    "   ![Approval with an access gap](images/user-guide/56-approve-with-access-gap.png)\n" +
     "\n" +
     "3. **Enable** opens *Override the enable gate*. Enter a reason of at least 10 characters. The override is audited and expires after 14 days; you are reminded then.\n" +
     "\n" +
-    "   ![Override the enable gate](images/user-guide/57-enable-override-dialog.png)\n" +
-    "\n" +
     "4. With `override_second_person = true` (the default), the override becomes an enable request that a second person must confirm within 24 hours.\n" +
     "\n" +
-    "   ![Enable request pending](images/user-guide/58-enable-request-pending.png)\n" +
-    "\n" +
-    "   ![The second person sees the request](images/user-guide/59-enable-confirm-by-second-person.png)\n" +
-    "\n" +
-    "   ![Confirm dialog](images/user-guide/60-enable-confirm-dialog.png)\n" +
-    "\n" +
     "5. After confirmation the search is enabled with the override recorded.\n" +
-    "\n" +
-    "   ![Enabled with an override](images/user-guide/61-enabled-with-override.png)\n" +
     "\n" +
     "The better fix is to grant the index to the scheduler role. A role limited to `os` that the app does not know about still returns \"success\" with no events.\n" +
     "\n" +
@@ -818,11 +652,7 @@ define([], function () {
     "2. Enter a note of at least 5 characters and click **Save outcome**. The Deployments page counts it under *Needs attention*.\n" +
     "3. Change the threshold through **Start a new revision**, then approve and deploy again.\n" +
     "\n" +
-    "![Recording the outcome Needs tuning](images/user-guide/49-outcome-needs-tuning.png)\n" +
-    "\n" +
     "Without a note the app says: \"an outcome needs a note saying why (at least 5 characters)\".\n" +
-    "\n" +
-    "![Saving an outcome without a note is refused](images/user-guide/95-error-outcome-needs-note.png)\n" +
     "\n" +
     "## Task: prove a search works with a control test\n" +
     "<a id=\"task-control-test\"></a>\n" +
@@ -830,8 +660,6 @@ define([], function () {
     "1. A content manager imports fixtures ([Control tests](#page-control-tests)).\n" +
     "2. Open the deployed use case and click **Run control test**.\n" +
     "3. Read the result card: it lists each expectation that did not hold.\n" +
-    "\n" +
-    "![Control test result](images/user-guide/47-control-test-result.png)\n" +
     "\n" +
     "## Task: see what MITRE techniques I cover\n" +
     "<a id=\"task-see-mitre-coverage\"></a>\n" +
@@ -841,20 +669,12 @@ define([], function () {
     "3. Use **Coverage gaps** for techniques without any mapped use case, and **Mappings that need review**.\n" +
     "4. **Export ATT&CK Navigator layer** writes a file you can open in the MITRE Navigator. *Not verified on this Splunk:* opening the file in Navigator.\n" +
     "\n" +
-    "![MITRE matrix](images/user-guide/69-coverage-mitre-matrix.png)\n" +
-    "\n" +
-    "![Coverage gaps](images/user-guide/70-coverage-gaps.png)\n" +
-    "\n" +
     "## Task: give a colleague read-only access\n" +
     "<a id=\"task-give-read-only-access\"></a>\n" +
     "\n" +
     "1. In Splunk, **Settings > Users > New user**. Assign the role `ucm_viewer` only.\n" +
     "2. They sign in and open SUNavigator.\n" +
     "3. The menu is the same as everyone's. Actions are refused when used (see [roles](#roles-and-permissions)).\n" +
-    "\n" +
-    "   ![Deployments page as a viewer](images/user-guide/29-deployments-viewer.png)\n" +
-    "\n" +
-    "   ![Use case deployment panel as a viewer](images/user-guide/30-usecase-deployment-viewer.png)\n" +
     "\n" +
     "Note that `ucm_viewer` inherits the Splunk `user` role, so it can run searches in Splunk itself.\n" +
     "\n" +
@@ -864,8 +684,6 @@ define([], function () {
     "1. **Administration** as a content manager or admin. Scroll to *Content audit trail*.\n" +
     "2. Click **Verify audit chain**. The message in the walkthrough was \"The audit chain is intact. 76 of 76 rows are chained. Head ... Record it outside Splunk to also detect removal of the newest rows.\" Each row carries a hash of itself and of the row before it, so editing a row or removing one from the middle is detected. Removing the newest rows is not detected unless you recorded the head hash.\n" +
     "3. *Refused requests* lists governance requests that were refused, with user, route, object, code and message. Repeats are written once per window (`[audit] refusal_window_seconds = 300`) and each user has an hourly limit.\n" +
-    "\n" +
-    "![Audit trail, chain verification and refused requests](images/user-guide/93-admin-audit-chain-verified.png)\n" +
     "\n" +
     "## Task: move a catalogue into an air-gapped Splunk\n" +
     "<a id=\"task-air-gapped\"></a>\n" +
@@ -898,8 +716,6 @@ define([], function () {
     "- `ucm_scheduler` has only Splunk search and schedule capabilities and no app capabilities.\n" +
     "- The Dashboards page offered **Preview** and **Create or regenerate** to every role. Creating needs the deployment capability. Creating dashboards was done as an operator only; the refusal for other roles is *Not verified on this Splunk*.\n" +
     "- The macro routes (preview, create, remove) require `ucm_admin` or `admin`. The system session reads every user's macros for the conflict check; the caller's own session makes the Splunk write.\n" +
-    "\n" +
-    "![A viewer clicks Check provider: the page says the provider could not be reached](images/user-guide/94-viewer-refused-check-provider.png)\n" +
     "\n" +
     "---\n" +
     "\n" +
