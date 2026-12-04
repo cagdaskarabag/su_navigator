@@ -464,6 +464,13 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
         };
     }
 
+    /* Shown on every page where a deployment is approved while [deployment] allow_self_approval is on (D-102). */
+    function selfApprovalBox() {
+        return stateBox("warn", "Self-approval is on",
+            "The person who drafted a deployment can approve it, so the second-person rule does not apply. " +
+            "An administrator can turn it off in App Administration.");
+    }
+
     function notify(message, title) {
         modal({ title: title || "Request failed", message: message, cancelLabel: null });
     }
@@ -921,7 +928,7 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
 
     return {
         accessBadge: accessBadge, accessBox: accessBox, lintBox: lintBox, rowBoundNote: rowBoundNote, jobErrors: jobErrors, jobFailureBox: jobFailureBox, schedulerCard: schedulerCard,
-        modal: modal, qualityBadges: qualityBadges, QUALITY_FLAGS: QUALITY_FLAGS, providerBadge: providerBadge, providerLabel: providerLabel, refreshBar: refreshBar, reindexHint: reindexHint, notify: notify, confirmAction: confirmAction, askText: askText,
+        modal: modal, qualityBadges: qualityBadges, QUALITY_FLAGS: QUALITY_FLAGS, providerBadge: providerBadge, providerLabel: providerLabel, refreshBar: refreshBar, selfApprovalBox: selfApprovalBox, reindexHint: reindexHint, notify: notify, confirmAction: confirmAction, askText: askText,
         get: get, post: post, postRaw: postRaw, el: el, clear: clear, badge: badge,
         criticalityBadge: criticalityBadge, chips: chips, stateBox: stateBox, queryParams: queryParams,
         setQueryParams: setQueryParams, pager: pager, debounce: debounce, shortSha: shortSha,

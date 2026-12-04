@@ -3106,3 +3106,40 @@ as drift.
   jobs queued from elsewhere and the first view after one was queued.
 * **Not done.** Overview has no job state to refresh. No server change.
 * **Tests.** `tests/js/test_home.js` (five), `test_admin.js`, `test_readiness.js` (one each). Not run on a live Splunk.
+
+## D-102 App Administration: change `ucm.conf` settings from the app
+*0.20.0 (feature, 4 Dec 2026).*
+
+* **Context.** The first tester asked to override `ucm.conf` settings from the UI, for example `[deployment]
+  allow_self_approval`, "if you are an admin user". The maintainer chose "make everything visual for admin users"
+  over a short list of safe settings, and asked for a page under Administration next to Content Administration.
+* **Decision.** A page, *App Administration* (`ucm_app_admin`), backed by `GET settings`, `POST settings/set` and `POST
+  settings/reset`, all `ucm_admin` only. The registry (`appsettings/registry.py`) lists 86 settings in nine groups. Each has
+  a kind, a range or choice list, and a tier. The shipped default is read from `default/ucm.conf`, not repeated in code.
+  Not in the registry, and said so on the page: the GitHub token, `proxy_url`, `ca_bundle`, and every setting that
+  decides where content comes from (owner, repo, ref, allowed refs, bases, hosts, asset, pack) plus per-provider
+  timeout, retries and package size.
+* **Two tiers.** Operational settings save with one click. The 18 governance settings (approval and four-eyes rules,
+  `scheduled_owner`, all of `[actions]`, `extra_safe_commands`, `[audit] refusals`, `[retention] audit_days`) need a
+  reason of 10 to 500 characters and the setting's id typed as confirmation; the server enforces both. A banner shows on
+  App Administration, Deployments and the use case deployment card while `allow_self_approval` is on.
+* **Write path.** `POST /servicesNS/nobody/sunavigator/configs/conf-ucm/<stanza>` with the caller's own session (the
+  stanza is created with `name=` on a 404). Splunk's ACL on `[ucm]` (`admin`, `sc_admin`, `ucm_admin` may write)
+  applies on top of the app's capability check, so this opens no access that `ucm_admin` did not have. The value is
+  read back; a write that does not take effect (a file with higher precedence) is reported, not hidden.
+* **Audit.** `settings.change_requested` is written before the write and checked to be stored (if not, nothing is
+  written); `settings.changed` follows with outcome `success` or `failure`. Both carry setting, tier, old, new, reason and
+  whether it was a reset. `expected` (the value the page showed) makes a second administrator's change a `409
+  settings_changed` instead of a silent overwrite. Unchanged values write and audit nothing.
+* **Ranges come from the code.** Every range and default is compared by a test with every `get_int`, `get_float`,
+  `get_bool` and `get` call in the code (`CodeAgreementTest`), so the page accepts what the code uses as typed. Every key
+  of `default/ucm.conf` must be in the registry or in the explicit list of keys kept out.
+* **Limits.** (1) A change made in the file or directly through splunkd is not audited by this page. (2) "Source" is
+  shown as *changed from default*, not as file versus page: splunkd's conf endpoint does not say which file a value
+  came from. (3) Reset to default writes the default value, it does not delete the line. (4) Not run on a live Splunk (N-18).
+* **Rejected.** A fixed list of "safe" settings only (the maintainer chose full coverage); a second approver for governance
+  changes (one-person labs are the case that asked for this; the reason, the typed name and the audit row are the
+  control); writing with the system token (it would let Splunk's ACL on the file be bypassed).
+* **Tests.** `tests/unit/test_app_settings.py` (30): registry against the file and the code, validation per kind, change,
+  reset, unchanged, stale page, Splunk refusal, override, audit store down, routes and capabilities.
+  `tests/js/test_app_admin.js` (14). Not run on a live Splunk.

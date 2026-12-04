@@ -131,9 +131,9 @@ var tests = {
 var PIPE = { draft: 1, pending_approval: 2, approved: 0, deployed: 3, enabled: 4, needs_tuning: 2, waiting_on_data: 1, override_expired: 1,
     override_active: 2, enable_requested: 0, failed: 0, rejected: 0, drifted: 1 };
 
-function deploymentsPage(items) {
+function deploymentsPage(items, selfApproval) {
     return runView("ucm_deployments.js", "ucm-deployments", {
-        deployments: function (q) { return { items: items || [], has_more: false, summary: { total: 10, by_state: {}, by_live: {}, drifted: 1, pipeline: PIPE } }; },
+        deployments: function (q) { return { items: items || [], has_more: false, self_approval: !!selfApproval, summary: { total: 10, by_state: {}, by_live: {}, drifted: 1, pipeline: PIPE } }; },
         operations: { available: false, items: [] }
     }, { search: "" });
 }
@@ -142,6 +142,12 @@ tests["the deployments page shows the pipeline and what needs attention"] = func
     var t = deploymentsPage().root.textContent;
     assert.ok(/Pipeline/.test(t) && /Needs attention/.test(t), t);
     assert.ok(/Pending approval2/.test(t) && /Enabled4/.test(t) && /Needs tuning2/.test(t) && /Waiting on data1/.test(t) && /Override expired1/.test(t), t);
+};
+
+tests["the deployments page carries a banner while self-approval is on, and only then"] = function () {
+    assert.ok(!/Self-approval is on/.test(deploymentsPage().root.textContent));
+    var t = deploymentsPage([], true).root.textContent;
+    assert.ok(/Self-approval is on/.test(t) && /App Administration/.test(t), t);
 };
 
 tests["choosing a stage filters the list by outcome or override"] = function () {

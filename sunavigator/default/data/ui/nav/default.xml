@@ -14,6 +14,7 @@
   </collection>
   <collection label="Administration">
     <view name="ucm_content_admin" />
+    <view name="ucm_app_admin" />
   </collection>
   <view name="search" />
 </nav>

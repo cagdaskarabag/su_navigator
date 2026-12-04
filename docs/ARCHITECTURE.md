@@ -263,6 +263,9 @@ Downgrades are not supported (D-033).
 | `POST ucm/macros/preview` | `ucm_admin` | Preview one macro for a missing requirement: exact `macros.conf` stanza, target app and sharing, every macro of the same name, SPL lint and the write-command guard, and the digest that a create must repeat (D-092). |
 | `POST ucm/macros/create` | `ucm_admin` | Create the previewed macro in SUNavigator's app. Refused when `[macros] create_enabled` is false, on a same-name macro anywhere, or when the preview changed. Audited as `macro.created` (D-092). |
 | `POST ucm/macros/remove` | `ucm_admin` | Remove a macro SUNavigator created. Refused as `changed_since_created` when its definition or arguments differ from what was written. Audited as `macro.removed` (D-092). |
+| `GET ucm/settings` | `ucm_admin` | The 86 settings of `ucm.conf` the page may change, each with value, shipped default, range, tier and group; the last fifteen changes; the settings kept out of the page; whether self-approval is on (D-102). |
+| `POST ucm/settings/set` | `ucm_admin` | Change one setting (`id`, `value`, `expected`, and for a governance setting `reason` and `confirm`). Written to `local/ucm.conf` with the caller's session, read back, audited as `settings.change_requested` and `settings.changed`. |
+| `POST ucm/settings/reset` | `ucm_admin` | Write the shipped default of one setting (same rules as `set`). |
 | `GET ucm/custom` | `ucm_manage_content` | The use cases written in the app (provider `custom`), with their readiness (D-099). |
 | `GET ucm/custom/get?id=` | `ucm_manage_content` | One written use case as typed: title, SPL, description, criticality, domains, tags and `requirement_overrides`. |
 | `POST ucm/custom/preview` | `ucm_manage_content` | Read a search without storing or running it: analysis, lint, warnings, derived requirements and the requirements after the person's changes (D-099). |

@@ -21,6 +21,22 @@ These apply to the current code and are not release entries. The release entries
   0.16.1 (D-089); degraded states were not. Details, the proposed fail-closed policy and the acceptance tests:
   [ISSUES_PENDING.md](docs/ISSUES_PENDING.md), N-16.
 
+## 0.20.0 (build 37), 4 Dec 2026
+
+Decision D-102 (feature). Release commit: see the git log for "Version 0.20.0 (build 37)".
+
+- **App Administration (D-102).** A page under Administration to view and change the settings of `ucm.conf`: 86 settings
+  in nine groups, each with its value, shipped default, allowed range, Save and Reset to default. Governance settings
+  (self-approval, approval rules, alert-action allowlists, extra safe SPL commands, audit and audit retention) need a reason and
+  the setting's name typed as confirmation. Every change is audited before and after the write with old value, new value,
+  who and why, and the value is read back to catch an override. Needs `ucm_admin`; written to `local/ucm.conf` with the
+  caller's own session. Secrets, proxy, CA bundle and content-source settings stay in the file.
+- **Self-approval banner.** App Administration, the Deployments page and the use case deployment card show it while
+  `allow_self_approval` is on.
+- **Tests.** `tests/unit/test_app_settings.py` (30, including a test that compares every range and default with every read
+  in the code), `tests/js/test_app_admin.js` (14), banner tests. **Not run on a live Splunk.**
+- **Packaging.** AppInspect precert on the 0.20.0 package: plain 0 errors, 0 failures (5 warnings, 144 success); `cloud` tag 0 errors, 0 failures (4 warnings, 141 success).
+
 ## 0.19.0 (build 36), 4 Dec 2026
 
 Decision D-101 (usability). Release commit: see the git log for "Version 0.19.0 (build 36)".

@@ -118,6 +118,7 @@ function ucmViewMain($, ucm) {
         ucm.clear(root);
         root.appendChild(el("div", { "class": "ucm-header" }, el("h2", { text: "Deployments" }),
             el("div", { "class": "ucm-sub", text: "Searches are written disabled. Enable them from the use case page after review. Drift is checked by the background worker and on demand." })));
+        if (data.self_approval) { root.appendChild(ucm.selfApprovalBox()); }
         root.appendChild(exportBox());
         var flow = pipeline(s.pipeline);
         if (flow) { root.appendChild(flow); }

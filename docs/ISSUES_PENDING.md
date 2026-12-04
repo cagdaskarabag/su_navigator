@@ -851,6 +851,17 @@ upstream, or whether it needs more (for example a mandatory second person even w
 stricter rule for custom content. Lifting the refusal is one condition in `deployment/service.py` (`save_draft`) plus the
 `blocked` note in `api/routes_content.py`; it needs a decision record and tests for the chosen rule.
 
+### N-18 App Administration: write path not run on a live Splunk (0.20.0, D-102)
+
+*Open check, not a known defect.* The settings page writes `local/ucm.conf` with `POST /servicesNS/nobody/sunavigator/configs/conf-ucm/<stanza>`
+(creating the stanza with `name=` when splunkd answers 404) using the caller's session, and reads the value back. The unit
+tests run against a double of that endpoint. Not yet verified on a real splunkd: (1) that a `ucm_admin` user without the
+`admin` role may write the file; (2) that the stanza-creating POST accepts a stanza name with a colon (`provider:fenre`);
+(3) that a written value is visible to the next read without a reload; (4) the worker picking it up on its next run. The
+read-back check turns a mismatch into a `write_not_effective` error instead of a silent success. Acceptance: run the page on
+a lab as `admin` and as a user with only `ucm_admin`, change one operational and one governance setting, reset both, and
+compare `local/ucm.conf` with the audit rows.
+
 ## 4. Issues filed after the 10.4.3 walkthrough
 
 Filed from the user guide run, as backlog. None is scheduled (see `docs/FEATURE_STATUS.md`).

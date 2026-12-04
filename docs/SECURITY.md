@@ -360,6 +360,24 @@ receiver call needs the system token because a caller's session cannot write
 events; the caller still needs `ucm_deploy`. The index is the only data the test
 writes; keep it separate from production indexes and set its retention. A search with a clause that names no index (a subsearch, `append` or `join` next to a scoped one) is refused as not runnable instead of running on the caller's default indexes (0.11.1, issue #50). A search with no index clause at all is refused too.
 
+## App Administration writes `ucm.conf` (D-102)
+
+`POST ucm/settings/set` and `reset` change `local/ucm.conf` for users with `ucm_admin`. What protects it:
+
+- The write uses the caller's own session, not the system token, so Splunk's ACL on the file applies (`metadata/default.meta`
+  `[ucm]`: write for `admin`, `sc_admin` and `ucm_admin`). `ucm_admin` could write `conf-ucm` through splunkd before this
+  page existed; the page adds validation, a reason, a typed confirmation and an audit trail. It does not add access.
+- Values are checked against the ranges the code applies. Control characters and a trailing backslash are refused, so a
+  value cannot add a line or a stanza to the file. Commands that can write data or run other searches cannot be added to
+  `extra_safe_commands`.
+- Governance settings (approval rules, `scheduled_owner`, alert-action allowlists, extra safe commands, audit refusals and audit
+  retention) need a reason and a typed confirmation, checked by the server. Every change writes two hash-chained audit rows;
+  if the first cannot be stored nothing is written.
+- Not editable here: the GitHub token (credential store), proxy and CA bundle, and the settings that choose where content comes
+  from. They stay in the file.
+- Limits: a change made in the file or directly through splunkd does not pass these checks and is not audited by the app. The
+  write path was not run on a live Splunk in this release (N-18).
+
 ## Storage ACLs (`metadata/default.meta`)
 
 - Provider-owned collections (`uc_catalog`, `uc_content`, `uc_categories`):

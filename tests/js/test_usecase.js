@@ -61,6 +61,14 @@ function previewOf(b, ok) {
 }
 
 var tests = {
+    "the deployment card carries the self-approval banner while that setting is on": function () {
+        var on = fixture("fenre_plain");
+        on.deployment = { deployment: null, allowed_actions: ["draft"], settings: { allow_self_approval: true } };
+        assert.ok(hasText(open(on), /Self-approval is on/));
+        var off = fixture("fenre_plain");
+        off.deployment = { deployment: null, allowed_actions: ["draft"], settings: { allow_self_approval: false } };
+        assert.ok(!hasText(open(off), /Self-approval is on/));
+    },
     "a custom use case says it is assessed only and offers no deployment form": function () {
         var uc = fixture("fenre_plain");
         uc.deployment = { deployment: null, allowed_actions: [], blocked: "a use case you wrote in SUNavigator is assessed for readiness but not deployed from it" };

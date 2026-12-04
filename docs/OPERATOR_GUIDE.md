@@ -1,10 +1,10 @@
-# SUNavigator 0.19.0 — operator guide
+# SUNavigator 0.20.0 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.19.0**. It is written for a single Splunk Enterprise instance
+0.20.0**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install, and says where a search head cluster with a
 deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0 on release 0.16.1, D-089; not re-run on 0.17.x).
 Splunk Cloud is **not** validated and not planned (D-078, D-090).
@@ -27,10 +27,22 @@ Related documents (design, not how-to):
 
 ---
 
-## What changed in 0.9.x to 0.19
+## What changed in 0.9.x to 0.20
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.20.0
+
+0.20.0 (build 37) adds **App Administration** (D-102), a page for changing `ucm.conf` settings. Not run on a live Splunk:
+unit and browser tests are the evidence (see §6.2e for what that does and does not cover).
+
+- **New page and routes.** *Administration → App Administration* (`ucm_app_admin`). `GET settings`, `POST settings/set` and
+  `POST settings/reset`; all need `ucm_admin`. `web.conf` exposes `ucm/settings/*`. New audit actions
+  `settings.change_requested` and `settings.changed`.
+- **What changes for you.** Nothing is switched on by the upgrade. A user with `ucm_admin` can now change settings without
+  editing a file; governance settings need a reason and a typed confirmation. The Deployments page and the use case page
+  show a banner while self-approval is on (`GET deployments` returns `self_approval`).
 
 ### 0.19.0
 
@@ -1081,7 +1093,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.19.0.tar.gz
+# writes dist/sunavigator-0.20.0.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -1099,11 +1111,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.19.0.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.20.0.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.19.0.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.20.0.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -1283,8 +1295,8 @@ you change configuration (see §8). For a laptop with a single `admin`
 account you either:
 
 - create a second user with `ucm_deployment_operator` (recommended), or
-- set `allow_self_approval = true` or `require_approval = false` in
-  `local/ucm.conf` (lab only).
+- turn on `allow_self_approval` or turn off `require_approval` in **App Administration** (§6.2e; it asks for a reason
+  and shows a banner while self-approval is on) or in `local/ucm.conf` (lab only).
 
 **Edit rights on deployed searches and drift (D-051).** Deployed searches are owned by
 the scheduler account, and the app's own write path is the only one for the
@@ -1909,6 +1921,51 @@ here (title, criticality, readiness state and score) and holds the form to write
 Audit: `content.custom.saved` (outcome, title, SHA-256 of the search, override counts) and `content.custom.retired`;
 a refused request is `refused.custom.<route>`. The search text itself is not written to the audit trail.
 
+### 6.2e App Administration (D-102)
+
+**Administration → App Administration** shows the settings of `ucm.conf` and lets a user with `ucm_admin` change them.
+Everything the page writes goes to `local/ucm.conf` (never `default`); the same file can still be edited by hand.
+
+- **What is on the page.** 86 settings in nine groups (approvals and four-eyes, alert actions, search safety and
+  audit, deployment defaults, content and imports, data discovery, readiness, validation, retention and jobs). Each row
+  shows the current value, the shipped default, the allowed range, a "changed from default" badge, **Save** and **Reset to
+  default**. A search box and a "changed only" filter narrow the list. **Recent changes** lists the last fifteen.
+- **Two tiers.** *Operational* settings (intervals, limits, thresholds, defaults) are saved with one click. *Governance*
+  settings (marked **governance**) change who may approve or what can leave Splunk: `[deployment]` `require_approval`,
+  `allow_self_approval`, `block_enable_states`, `enable_second_person`, `override_second_person`, `enable_request_hours`,
+  `override_days`, `override_expiry_action` and `scheduled_owner`; all of `[actions]`; `[spl] extra_safe_commands`;
+  `[audit] refusals`; `[retention] audit_days`. A governance change needs a **reason** (10 to 500 characters) and the
+  setting's name typed as confirmation (for example `deployment.allow_self_approval`). The server checks both, not only
+  the page.
+- **Checks.** A value is checked against the range the code applies when it reads the setting; a value outside it is
+  refused with the range. `ready_threshold` may not be below `partial_threshold`. Commands that can write data or run other
+  searches (`outputlookup`, `map`, and so on) are refused in `extra_safe_commands`. A test compares every range and default
+  with every read in the code, so the page and the code cannot drift apart unnoticed.
+- **Audit.** Each change writes `settings.change_requested` before the write and `settings.changed` after it (outcome
+  `success` or `failure`), each with the old value, the new value, who, why and the tier. If the first row cannot be
+  stored, nothing is written. After the write the value is read back; if it is not what was written (a file with higher
+  precedence, such as `system/local/ucm.conf`, overrides it) the page says so and the audit row says `failure`. A page that
+  was loaded before someone else changed the same setting is refused (`settings_changed`): refresh and try again.
+- **Permissions.** Needs `ucm_admin` for reading and writing (403 otherwise; a refused change is audited as
+  `refused.settings.<route>`). The write uses **your own** Splunk session, so Splunk's permissions on the file apply too:
+  `metadata/default.meta` gives `[ucm]` write access to `admin`, `sc_admin` and `ucm_admin`, and an account that Splunk does not
+  allow gets `conf_write_denied` (HTTP 403). This is not new access: `ucm_admin` could already write `conf-ucm` through
+  splunkd. What the page adds is the checks, the reason and the audit trail. A direct write to splunkd or to the file does not
+  go through them.
+- **When it takes effect.** Pages and the REST API read `ucm.conf` on every request, so a new value is used at once.
+  The background worker reads it at the start of each run (every 60 seconds). No restart is needed.
+- **Reset to default** writes the shipped default into `local/ucm.conf`; the file then has an explicit line with that
+  value.
+- **Banner.** While `allow_self_approval` is on, App Administration, the Deployments page and the deployment card on a
+  use case page show "Self-approval is on".
+- **Not on the page, on purpose.** The GitHub token (credential store), `proxy_url` and `ca_bundle`, where content comes
+  from (`owner`, `repo`, `ref`, `allowed_refs`, `api_base`, `raw_base`, `download_base`, `content_root`, `schema_path`,
+  `version_path`, `allowed_hosts`, `asset_name`, `pack`), and per-provider `timeout`, `max_attempts` and `max_package_mb`.
+  They stay in `local/ucm.conf`.
+- **Not run on a live Splunk.** The write path (`POST /servicesNS/nobody/sunavigator/configs/conf-ucm/<stanza>`, creating the
+  stanza with `name=` when it does not exist) is covered by a test double that behaves like splunkd's endpoint, not by a real
+  splunkd. The read-back check is there so that a difference shows up in the page instead of passing silently.
+
 ### 6.3 Data Inventory
 
 View `ucm_inventory`.
@@ -2338,7 +2395,7 @@ $SPLUNK_HOME/bin/splunk restart
 # or, for the ucm stanza only, the app declares reload.ucm = simple
 ```
 
-Common stanzas:
+Common stanzas (most of them can also be changed in App Administration, §6.2e; the file works as before):
 
 | Stanza / key | Default | When to change |
 | --- | --- | --- |
@@ -2403,7 +2460,7 @@ app. Do the steps in this order:
    $SPLUNK_HOME/bin/splunk restart
    ```
 
-4. **Install SUNavigator 0.19.0** as in §3.2. The first install omits
+4. **Install SUNavigator 0.20.0** as in §3.2. The first install omits
    `-update`, because `sunavigator` is a new app ID.
 5. **Re-create the GitHub token** if you use one (§3.6). It must be stored in
    realm `sunavigator`. The 0.7.0 token in realm `splunk_use_case_manager` is
@@ -2814,7 +2871,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.19.0)
+## 12. Known limitations (0.20.0)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -2980,7 +3037,7 @@ by design.
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.19.0.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.20.0.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**

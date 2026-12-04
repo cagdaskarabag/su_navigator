@@ -156,3 +156,7 @@ textarea.ucm-modal-input { min-height: 72px; resize: vertical; }
 .ucm-setup-steps { display: flex; flex-wrap: wrap; gap: 16px; margin: 6px 0 10px; }
 .ucm-setup-later { opacity: .6; }
 .ucm-setup-done .ucm-step-no { background: #2e7d32; }
+
+[hidden] { display: none !important; }
+.ucm-setting-input { min-width: 220px; max-width: 100%; }
+.ucm-confirm { margin-top: 6px; }

@@ -41,6 +41,7 @@ def get_deployments(ctx: "Context", req: Request) -> Response:
                    outcomes=req.args("outcome"), override_active=req.arg("override") == "1")
     if req.arg("summary") == "1":
         out["summary"] = svc.summary()
+    out["self_approval"] = bool(svc.settings.allow_self_approval)
     return Response(200, out)
 
 

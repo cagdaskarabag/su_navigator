@@ -65,6 +65,7 @@ from .routes_dashboards import (
 from .routes_macros import get_macros, post_macro_create, post_macro_preview, post_macro_remove
 from .routes_custom import (
     get_custom, get_custom_one, post_custom_preview, post_custom_retire, post_custom_save)
+from .routes_settings import get_settings, post_settings_reset, post_settings_set
 
 class Context:
     """Per-request service wiring."""
@@ -246,4 +247,7 @@ def build_router() -> Router:
     router.add("POST", "custom/preview", post_custom_preview)
     router.add("POST", "custom/save", post_custom_save)
     router.add("POST", "custom/retire", post_custom_retire)
+    router.add("GET", "settings", get_settings)
+    router.add("POST", "settings/set", post_settings_set)
+    router.add("POST", "settings/reset", post_settings_reset)
     return router

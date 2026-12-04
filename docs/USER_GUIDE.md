@@ -10,7 +10,7 @@ Contents
 2. [How far this guide can be trusted](#verification-scope)
 3. [Ten-minute quick start](#quick-start)
 4. [Ideas you need first (glossary)](#glossary)
-5. One chapter per page: [Home](#page-home), [Overview](#page-overview), [Content Catalogue](#page-catalogue), [use case page](#page-use-case), [Data Inventory](#page-data-inventory), [Readiness](#page-readiness), [Backlog](#page-backlog), [Deployments](#page-deployments), [Control tests](#page-control-tests), [Coverage](#page-coverage), [Dashboards](#page-dashboards), [Content Administration](#page-content-administration), [Sigma rules](#sigma-rules)
+5. One chapter per page: [Home](#page-home), [Overview](#page-overview), [Content Catalogue](#page-catalogue), [use case page](#page-use-case), [Data Inventory](#page-data-inventory), [Readiness](#page-readiness), [Backlog](#page-backlog), [Deployments](#page-deployments), [Control tests](#page-control-tests), [Coverage](#page-coverage), [Dashboards](#page-dashboards), [Content Administration](#page-content-administration), [App Administration](#page-app-administration), [Sigma rules](#sigma-rules)
 6. Task chapters: [find use cases that fit my data](#task-find-use-cases-for-my-data), [understand why a use case is not ready](#task-understand-why-a-use-case-is-not-ready), [add a missing macro](#task-add-a-missing-macro), [run a Sigma sync](#task-run-a-sigma-sync), [deploy as a team of one](#task-deploy-as-a-team-of-one), [deploy as two people](#task-deploy-as-two-people), [handle a blocked enable](#task-handle-a-blocked-enable), [tune a noisy search](#task-tune-a-noisy-search), [prove a search works with a control test](#task-control-test), [see my MITRE coverage](#task-see-mitre-coverage), [give a colleague read-only access](#task-give-read-only-access), [verify the audit trail](#task-verify-the-audit-trail), [move a catalogue into an air-gapped Splunk](#task-air-gapped)
 7. [Roles and permissions](#roles-and-permissions)
 8. [Settings an administrator may change](#settings)
@@ -570,6 +570,20 @@ Screens: 0.11.0 on Splunk Enterprise 10.4.3, except the Sigma source image (0.17
 
 ---
 
+## App Administration
+<a id="page-app-administration"></a>
+
+**Administration → App Administration** is where an administrator (`ucm_admin`) changes how SUNavigator behaves, without editing a file. Anyone else sees a message that the page needs `ucm_admin`.
+
+- Settings are in groups: approvals and four-eyes, alert actions, search safety and audit, deployment defaults, content and imports, data discovery, readiness, validation, retention and jobs. Use the search box to find one, and **Changed from default only** to see what has been touched.
+- Each row shows the value now, the shipped default and the allowed range. Change the value and press **Save**. **Reset to default** writes the shipped value back.
+- Settings marked **governance** decide who may approve a deployment or what can leave Splunk. **Save** opens a box: say why (at least 10 characters) and type the setting's name, for example `deployment.allow_self_approval`. **Apply change** stays disabled until both are right. The change, who made it and why are written to the audit trail and listed under **Recent changes**.
+- A change is used at once by the pages and by the background jobs on their next run (within a minute). No restart.
+- If someone else changed the same setting after you opened the page, the save is refused; press **Refresh** and try again.
+- While **Allow self-approval** is on, a yellow banner says so on this page, on Deployments and on a use case's deployment card.
+- Not here, on purpose: the GitHub token, proxy and CA bundle, and where content comes from. They stay in `local/ucm.conf`.
+- *Not run on a live Splunk.* If Splunk does not let your account write the file you get `conf_write_denied`; ask a Splunk administrator.
+
 ## Sigma rules
 <a id="sigma-rules"></a>
 
@@ -693,7 +707,7 @@ Changing the pack later: set `pack` under `[provider:sigma]` in `local/ucm.conf`
 By default a second person must approve (`require_approval = true`, `allow_self_approval = false`). With one person you have three choices; the refusal was verified on 0.11.0 and the changed settings were not.
 
 - Use two accounts with the `ucm_deployment_operator` role (what the walkthrough did).
-- Set `allow_self_approval = true` in `local/ucm.conf`. *Not verified on this Splunk.*
+- Turn on **Allow self-approval** in **Administration → App Administration** ([chapter](#page-app-administration)); it asks for a reason and shows a banner while it is on. Or set `allow_self_approval = true` in `local/ucm.conf`. *Not verified on this Splunk.*
 - Set `require_approval = false`. *Not verified on this Splunk.*
 
 ## Task: deploy as two people
@@ -887,7 +901,7 @@ Notes from the walkthrough:
 ## Settings an administrator may change
 <a id="settings"></a>
 
-Settings live in `local/ucm.conf` in the app (never edit `default`). The full list is in `README/ucm.conf.spec`. After changing `local/ucm.conf`, reload with `POST /services/configs/conf-ucm/_reload` or restart Splunk.
+Most settings can be changed in **App Administration** ([chapter](#page-app-administration)); the page writes `local/ucm.conf` for you. Settings live in `local/ucm.conf` in the app (never edit `default`). The full list is in `README/ucm.conf.spec`. After changing `local/ucm.conf`, reload with `POST /services/configs/conf-ucm/_reload` or restart Splunk.
 
 | Setting | Default | What it does | Seen |
 |---|---|---|---|

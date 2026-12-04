@@ -929,6 +929,7 @@ function ucmViewMain($, ucm) {
             dep && dep.content_changed ? ucm.badge("provider content changed since this revision", "warn") : null,
             dep ? ucm.accessBadge(view.scheduler_access) : null);
         var card = el("div", { "class": "ucm-card" }, head, parallelWarning(uc));
+        if (view.settings && view.settings.allow_self_approval) { card.appendChild(ucm.selfApprovalBox()); }
         if (!dep) {
             if (view.blocked) {
                 card.appendChild(ucm.stateBox("info", "Assessed only, not deployed from here", view.blocked));
