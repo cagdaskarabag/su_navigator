@@ -46,11 +46,14 @@ class Resp:
 
 
 def make_zip(members):
+    """Fixed entry timestamps: writestr(name, text) stamps the clock, so two builds a second apart differ in bytes."""
     buf = io.BytesIO()
+    stamp = (2026, 7, 1, 0, 0, 0)
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("version.txt", "Release Date: 2026-07-01\n")
-        for name, text in members.items():
-            zf.writestr(name, text)
+        for name, text in [("version.txt", "Release Date: 2026-07-01\n")] + list(members.items()):
+            info = zipfile.ZipInfo(name, date_time=stamp)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            zf.writestr(info, text)
     return buf.getvalue()
 
 
