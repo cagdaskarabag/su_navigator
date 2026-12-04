@@ -17,6 +17,7 @@ function ucmViewMain($, ucm) {
     var root = document.getElementById("ucm-dashboards");
     var data = { templates: [], dashboards: [] };
     var form = { template: "", params: {} };
+    var me = { can: function () { return true; } };
 
     function notice(target, kind, title, message) {
         ucm.clear(target).appendChild(ucm.stateBox(kind, title, message || ""));
@@ -65,12 +66,13 @@ function ucmViewMain($, ucm) {
                             el("pre", { "class": "ucm-pre ucm-mono", text: p.xml })));
                     }).fail(function (err) { notice(status, "error", "Preview failed.", err.message); });
                 } }),
-                el("button", { "class": "btn btn-primary", type: "button", text: "Create or regenerate", onclick: function () {
+                me.can("ucm_deploy") ? el("button", { "class": "btn btn-primary", type: "button", text: "Create or regenerate", onclick: function () {
                     ucm.post("dashboards/create", { template: form.template, params: form.params }).done(function (r) {
                         notice(status, "ok", "Dashboard " + r.dashboard.name + " saved.", "");
                         load();
                     }).fail(function (err) { notice(status, "error", "Could not save the dashboard.", err.message); });
-                } })),
+                } }) : null),
+            me.can("ucm_deploy") ? null : ucm.readOnlyNote("Creating, regenerating and deleting dashboards needs the ucm_deploy capability. You can preview a template."),
             status, previewBox));
         if (!data.dashboards.length) {
             root.appendChild(ucm.stateBox("empty", "No generated dashboards yet.", "Pick a template above and create one."));
@@ -82,10 +84,10 @@ function ucmViewMain($, ucm) {
                 el("td", { "class": "ucm-title" }, el("a", { href: d.name, text: d.label }), el("div", { "class": "ucm-sub ucm-mono", text: d.name })),
                 el("td", { text: d.template }),
                 el("td", { text: (d.updated_at || "") + " by " + (d.updated_by || "") }),
-                el("td", {}, el("button", { "class": "btn", type: "button", text: "Regenerate", onclick: function () {
+                el("td", {}, !me.can("ucm_deploy") ? null : el("button", { "class": "btn", type: "button", text: "Regenerate", onclick: function () {
                     ucm.post("dashboards/create", { template: d.template, params: d.params || {} }).done(load)
                         .fail(function (err) { notice(status, "error", "Could not regenerate.", err.message); });
-                } }), " ", el("button", { "class": "btn", type: "button", text: "Delete", onclick: function () {
+                } }), " ", !me.can("ucm_deploy") ? null : el("button", { "class": "btn", type: "button", text: "Delete", onclick: function () {
                     ucm.confirmAction("Delete dashboard?", "The generated view " + d.name + " is deleted.", "Delete",
                         function () {
                             ucm.post("dashboards/delete", { name: d.name }).done(load)
@@ -98,5 +100,5 @@ function ucmViewMain($, ucm) {
             ["Dashboard", "Template", "Updated (UTC)", ""].map(function (h) { return el("th", { text: h }); }))), body));
     }
 
-    load();
+    ucm.withMe(function (who) { me = who; load(); });
 }

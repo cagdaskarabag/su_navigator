@@ -870,7 +870,7 @@ Filed from the user guide run, as backlog. None is scheduled (see `docs/FEATURE_
 |---|---|
 | #34 | A refused Check provider click says the provider could not be reached |
 | #35 | Audit chain refusal names `ucm_admin` although `ucm_manage_content` may also verify it |
-| #36 | Buttons are shown to roles that cannot use them |
+| #36 | Buttons are shown to roles that cannot use them. **Addressed in 0.22.0 (D-105): the pages leave them out.** Not run on a live Splunk; close after a live check |
 | #37 | Platform card shows kvstore as unknown for users who cannot read it |
 | #38 | The enable note says enabling is blocked on use cases that are not blocked |
 | #39 | Deleting a local source mapping has no confirmation |

@@ -1,6 +1,6 @@
 # Security model
 
-Status: 0.17.2 (30 Nov 2026). The trust boundaries and capability tables below describe the current code. The
+Status: 0.22.0 (4 Dec 2026; the validation figures below are those of 0.17.2, 30 Nov 2026). The trust boundaries and capability tables below describe the current code. The
 "Patch" and "Hardening" sections are the history of each release and are kept as written.
 
 ## Current status (30 Nov 2026, 0.17.2)
@@ -359,6 +359,10 @@ SPL as the caller, restricted to that index and a per-run `source` marker. The
 receiver call needs the system token because a caller's session cannot write
 events; the caller still needs `ucm_deploy`. The index is the only data the test
 writes; keep it separate from production indexes and set its retention. A search with a clause that names no index (a subsearch, `append` or `join` next to a scoped one) is refused as not runnable instead of running on the caller's default indexes (0.11.1, issue #50). A search with no index clause at all is refused too.
+
+## Hiding buttons is not a control (D-105)
+
+Since 0.22.0 the pages leave out buttons the signed-in user's role cannot use. `GET ucm/me` returns the user name and four booleans (`ucm_manage_content`, `ucm_run_discovery`, `ucm_deploy`, `ucm_admin`) from the caller's own session, so it shows a person only what Splunk already says about them. It needs no capability, grants nothing and changes no role. Every state-changing route still calls `require` for its capability, and the unit test that calls every POST route without capabilities still expects 403. If the call fails the page shows every button. A hidden button therefore never hides a check, and a user who calls a route by hand gets the same 403 as before. Not run on a live Splunk.
 
 ## App Administration writes `ucm.conf` (D-102)
 

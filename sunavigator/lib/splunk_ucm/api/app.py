@@ -46,7 +46,7 @@ from .base import (
 from .routes_content import (
     get_catalog, get_catalog_facets, get_usecase, get_external, post_external, get_categories, get_sync,
     post_sync, get_manifest, get_providers, post_import, post_reindex, get_reindex, get_platform, get_audit,
-    post_audit_verify)
+    post_audit_verify, get_me)
 from .routes_environment import (
     get_inventory, get_inventory_coverage, get_environment_health, get_discovery, post_discovery,
     get_mappings, post_mappings, post_mappings_delete, get_readiness, get_readiness_summary,
@@ -191,6 +191,7 @@ def build_router() -> Router:
     router.add("POST", "import", post_import)
     router.add("POST", "catalog/reindex", post_reindex)
     router.add("GET", "catalog/reindex", get_reindex)
+    router.add("GET", "me", get_me)
     router.add("GET", "platform", get_platform)
     router.add("GET", "audit", get_audit)
     router.add("POST", "audit/verify", post_audit_verify)

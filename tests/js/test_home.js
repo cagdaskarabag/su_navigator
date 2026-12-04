@@ -169,6 +169,10 @@ var tests = {
         ["ucm_guide", "ucm_guide?c=quick-start", "ucm_guide?c=troubleshooting", "ucm_guide?c=roles-and-permissions"].forEach(function (href) {
             assert.ok(l.indexOf(href) >= 0, href);
         });
+        ["operator-guide", "feature-status", "security", "changelog"].forEach(function (d) {
+            assert.ok(l.indexOf("ucm_guide?doc=" + d) >= 0, "the " + d + " opens in the app");
+        });
+        assert.ok(!l.some(function (h) { return /github\.com.*OPERATOR_GUIDE/.test(h); }), "the operator guide no longer needs GitHub");
     },
     "static sections exist": function () {
         var v = runView("ucm_home.js", "ucm-home", routes());

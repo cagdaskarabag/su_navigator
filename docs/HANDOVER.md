@@ -4,7 +4,7 @@ Audience: a developer who has not seen this project and has to run it, change it
 
 This document says what exists, why, how it fits together, how to build and test it, and what to be careful about. It does not repeat the specifications; it points to them. Where this document and a decision record (`docs/DECISIONS.md`) disagree, the decision record wins and this document needs fixing.
 
-It describes the state of the code at **SUNavigator 0.17.2 (build 33), 30 Nov 2026**. Version numbers and test counts change every release: read them from `sunavigator/default/app.conf`, `CHANGELOG.md` and the CI run.
+It describes the state of the code at **SUNavigator 0.22.0 (build 40), 4 Dec 2026**. Version numbers and test counts change every release: read them from `sunavigator/default/app.conf`, `CHANGELOG.md` and the CI run.
 
 Contents
 
@@ -205,7 +205,7 @@ To add a provider:
 5. Add the licence and attribution to `NOTICE` and `THIRD_PARTY_NOTICES.md` (`test_notices_inventory.py` compares the inventory with what ships), and show it in the UI next to the records.
 6. Add the provider to the Content source drop-down logic (`ucm_content_admin.js`), the offline bundle format if relevant, and tests, including a sync that changes nothing on the second run.
 
-User guide in the app (0.21.0, D-103). `tools/build_guide.py` turns `docs/USER_GUIDE.md` (minus lines that only hold a screenshot, D-104) into `appserver/static/guide/text.js`; run it after editing the guide, commit the output, and `test_guide_bundle.py` stays green. `ucm_guide.js` is the viewer and its own small markdown reader (DOM nodes only, no `innerHTML`, no pictures); its `APP_LINKS` table says which app pages each chapter opens, and `test_guide.js` checks the table against the guide and the menu.
+Documents in the app (0.21.0, D-103; seven documents since 0.22.0, D-106). `tools/build_guide.py` turns each document in its `DOCUMENTS` list (user guide, operator guide, feature status, security, architecture, roadmap, changelog; minus lines that only hold a picture, D-104) into `appserver/static/guide/<id>.js`; run it after editing any of them, commit the output, and `test_guide_bundle.py` stays green. A new document needs an entry in `DOCUMENTS` and in the `DOCS` table of `ucm_guide.js`. `ucm_guide.js` is the viewer and its own small markdown reader (DOM nodes only, no `innerHTML`, no pictures); its `APP_LINKS` table says which app pages each chapter opens, and `test_guide.js` checks the table against the guide and the menu.
 
 Settings from the app (0.20.0, D-102). `appsettings/registry.py` is the list of settings the App Administration page may change: `Setting(stanza, key, kind, label, help, group, tier, lo, hi, choices, unit)` and a normaliser per kind that returns the text written to the file or raises `ValidationError`. Defaults come from `default/ucm.conf` (`shipped_defaults()`); ranges must equal the ones at the `get_int`/`get_float` call sites, which `tests/unit/test_app_settings.py` `CodeAgreementTest` checks by reading the code with `ast` (so a new `get_int("stanza", "key", d, lo, hi)` for a key in the registry has to agree, and a key added to `default/ucm.conf` must be added to the registry or to `NOT_IN_PANEL` in that test and to `EXCLUDED`). `appsettings/service.py` `SettingsService.change` is the one write path: validate, compare with the value in effect (`expected`), governance needs reason and typed id, audit `settings.change_requested` and check it is stored, POST to `configs/conf-ucm` with the caller's session, read back, audit `settings.changed`. Routes in `api/routes_settings.py` (`ucm_admin`); `web.conf` `ucm/settings/*`; `settings/` is in `refusals.GOVERNED_PREFIXES` and `settings` in `RESTRICTED_GETS` of `test_hardening.py`. The page is `ucm_app_admin.js`. To make another setting editable: add it to `SETTINGS` (and a group if new), make sure the code reads it with the same range, run the tests. Not run on a live Splunk.
 
@@ -384,11 +384,11 @@ Document map:
 | --- | --- | --- |
 | `README.md` | Public front page, install, support statement. | Any user-visible change, version, support matrix. |
 | `CHANGELOG.md` | Release history with decision references. | Every release. |
-| `docs/USER_GUIDE.md` | Page-by-page use by role, with screenshots (`docs/images/`). | A page changes. |
+| `docs/USER_GUIDE.md` | Page-by-page use by role, with pictures (`docs/images/ui/` rendered by `tools/render_screenshots.py`; older live ones in `docs/images/user-guide/`). Also in the app. | A page changes: re-render the pictures, then `python3 tools/build_guide.py`. |
 | `docs/OPERATOR_GUIDE.md` | Installation, configuration, roles, clusters, upgrade, troubleshooting, "what changed" per release, known limitations (section 12). | Every release. |
 | `docs/ARCHITECTURE.md` | Components, flows, canonical model, KV schema, REST table. | Any collection, route or flow change. |
 | `docs/SECURITY.md` | Trust boundaries, roles, per-release hardening notes. | Anything touching trust, roles, guards. |
-| `docs/DECISIONS.md` | Architecture decision records, D-001 to D-097. The authority. | Any decision, including reversals. |
+| `docs/DECISIONS.md` | Architecture decision records, D-001 to D-106. The authority. | Any decision, including reversals. |
 | `docs/DOCUMENTATION_STATUS.md` | Every Markdown file: current, historical or generated, when it was last checked, and who updates it. | A document is added, removed or changes status. |
 | `docs/FEATURE_STATUS.md` | What works, what does not, per feature, with the validation platform. | Every release. |
 | `docs/ISSUES_PENDING.md` | Issue-by-issue status, draft issues N-xx, closing comments. | Issues change. |

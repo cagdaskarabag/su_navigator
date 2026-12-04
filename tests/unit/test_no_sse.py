@@ -3,6 +3,8 @@
 SSE is licensed under the Splunk General Terms, not Apache-2.0, and has no public source repository. Nothing in
 the app or its tools may touch it. Documentation may name it (to say it is excluded) and the third-party Fenre fixtures quote it as text;
 code, configuration and our own fixtures may not.
+The generated in-app copies of the documents (appserver/static/guide) are documentation, and tests/unit/test_guide_bundle.py
+proves they are the same text as the documents.
 """
 
 import os
@@ -21,6 +23,8 @@ def _files():
     for base in ("sunavigator", "tools", "tests"):
         for root, dirs, names in os.walk(os.path.join(helpers.ROOT, base)):
             dirs[:] = [d for d in dirs if d not in ("__pycache__", "node_modules", "fenre")]
+            if os.path.relpath(root, helpers.ROOT).replace(os.sep, "/") == "sunavigator/appserver/static/guide":
+                continue
             for name in names:
                 full = os.path.join(root, name)
                 if os.path.abspath(full) != SELF and name.endswith(TEXT):

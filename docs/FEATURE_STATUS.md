@@ -1,6 +1,6 @@
-# SUNavigator 0.17.2: feature status
+# SUNavigator 0.22.0: feature status
 
-**Beta.** Version 0.17.2, build 33. Tagging is the maintainer's. The open work is in [ROADMAP.md](ROADMAP.md).
+**Beta.** Version 0.22.0, build 40. Releases 0.18.0 to 0.22.0 were checked by unit tests, Node tests and (0.22.0) pictures rendered in a headless browser; none was run on a live Splunk. The validation dates below are those of the last live runs. Tagging is the maintainer's. The open work is in [ROADMAP.md](ROADMAP.md).
 **Validation (30 Nov 2026, 0.17.2).** Splunk Enterprise 10.6.2.5 standalone: full live suite on 0.17.2 (87 tests, OK, 3 skipped). Splunk Enterprise 10.6.2.5 search head cluster with a deployer, three indexer peers and ES 8.8.0 with ESCU 6.11.1: validated on 0.16.1 only (29 Nov 2026, D-089), not re-run on 0.17.x. Splunk Enterprise 10.2.9 standalone: full live suite last run at 0.11.0. Splunk Enterprise 10.4.3: walkthrough of every page by role (user guide); the full live suite was not run there (issue #42). LDAP and SAML sign-in: standalone 10.6.2.5 only (0.17.0, D-094). Splunk Cloud: not validated and not planned; an AppInspect precert with the cloud tag is not a Cloud runtime check. The full matrix is below.
 
 ## Validation matrix
@@ -39,7 +39,9 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Content | Content-source drop-down; sync of the Fenre catalogue from GitHub (pinned ref); sync of Splunk ESCU from the GitHub release package (digest checked, pin = release tag, 0.15.0); offline bundle import, ESCU bundle import | §5 |
 | Content: Sigma | Sigma release packs from GitHub (digest checked, pin = release tag `r<date>`, packs Core, Core+, Core++, All, Emerging threats; 0.16.0); in-app translation of Sigma detections to SPL; about 20 log-source profiles (Sysmon, Windows Security 4688, PowerShell, Windows logs, AWS CloudTrail, Okta); author, licence and link kept in the record and in every translated search; Windows profiles select `sourcetype=XmlWinEventLog` with the channel in `source`, as the stock add-ons index it (0.16.1); Sigma's own regression events on the cluster lab: 442 of 450 cases pass, 8 without a profile | §5.2a2, D-088, D-089 |
 | Content: your own use cases | Write or paste a search in Content Administration; preview of what the app read (requirements, warnings, lint); change, ignore or add requirements; stored as provider `custom`, listed in the catalogue, assessed on Readiness; edit and retire; bundles with provider `custom` never retire what they do not list. **Assessed only: a deployment is refused.** Unit and Node tests only, not run on a live Splunk (0.18.0) | §6.2d, D-099, N-17 |
-| User guide | Page *User guide* (menu, Home section, quick-start link): `docs/USER_GUIDE.md` without its screenshots shipped in the app (about 100 kB) and shown with contents, search, previous/next, `?c=` links, and an **Open in the app** bar on 30 page and task chapters; regenerated with `tools/build_guide.py`, freshness enforced by a unit test. Browser and unit tests only, not run on a live Splunk | D-103, D-104 |
+| Documentation | Page *Documentation* (menu, Home section, quick-start link; *User guide* until 0.21.1): seven documents (user guide, operator guide, feature status, security, architecture, roadmap, changelog) without pictures (about 0.6 MB shipped in the app), shown with contents, search, previous/next, `?doc=` and `?c=` links, and an **Open in the app** bar on 30 page and task chapters; regenerated with `tools/build_guide.py`, freshness enforced by a unit test. Browser and unit tests only, not run on a live Splunk | D-103, D-104, D-106 |
+| Simpler pages | Tabs on the use case page, Data Inventory, Content Administration and Coverage; small print in closed blocks; a next-step line on the use case Summary; buttons a role cannot use are not drawn (read-only route `GET ucm/me`; the server still checks every request); regrouped menu (0.22.0). Node tests and rendered pictures; not run on a live Splunk | D-105 |
+| Pictures of the pages | `python3 tools/render_screenshots.py` draws the pages from the real scripts and style sheet with made-up data and the real deployment service in memory (`docs/images/ui/`). Not a live Splunk session: no Splunk menu, header or data | D-106 |
 | App Administration | Page under Administration to view and change 86 `ucm.conf` settings (nine groups, ranges taken from the code); 18 governance settings need a reason and a typed confirmation; audited before and after the write with old and new value; read-back check; banner while self-approval is on (0.20.0, D-102). Unit and Node tests only; the write path was tested against a double of splunkd's conf endpoint, not a live Splunk (N-18). | §6.2e |
 | Guided first run and Refresh | Home shows "Getting started: step N of 3" until content, discovery and the readiness check have happened; a Refresh button with last-updated time on Home, Content Administration, Data Inventory and Readiness (0.19.0, D-101). Node tests only; not run on a live Splunk. | §2, §6 |
 | Readiness by provider | Provider filter and a per-provider breakdown on the Readiness page; `provider` on every assessment (engine `ucm.readiness/8`). Unit and Node tests only, not run on a live Splunk (0.18.0) | §6.4, D-100 |
@@ -65,8 +67,8 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Roles | Viewer, analyst, content manager, deployment operator, scheduler, admin; denied actions return 403 | §4 |
 | Search head cluster | Splunk 10.6.2.5 (validated on 0.16.1 only; see the matrix): three members and a deployer, three indexer peers (RF 3, SF 2), ES 8.8.0. Deployer install, jobs on the captain only (move after a captain transfer, no duplicates), KV data the same on every member, rolling restart without manual action, indexes on the peers listed by discovery, scheduler role reads, live suite on the captain and on another member | §3.7, D-089 |
 | ES 8.8 hand-off | ES 8.8.0 and ESCU 6.11.1 detected; the state of ESCU's shipped search is read; the Content Management link (`ess_content_management`) verified; parallel-copy warning shown | §5.2b, D-089 |
-| Packaging | AppInspect precert, 0.21.1: plain 0 errors, 0 failures (6 warnings, 143 success); `cloud` tag 0 errors, 0 failures (5 warnings, 140 success); the sixth warning reads the Splunk version 10.6.2.5 in the guide text as a private IP | D-019, D-097 |
-| Tests | 1352 unit tests (0.21.1); 21 Node test files for the browser code, all exit 0; lab live suite on 10.6.2.5 standalone, 0.17.2: 87 tests, OK, 3 skipped (ESCU not installed on the lab), before and after the cap; earlier, in both configurations, see [FINAL_REPORT.md](FINAL_REPORT.md) §0.17.1 | `docs/IMPLEMENTATION_PLAN.md` |
+| Packaging | AppInspect precert, 0.22.0: plain 0 errors, 0 failures (6 warnings, 143 success); `cloud` tag 0 errors, 0 failures (5 warnings, 140 success); same warnings as 0.21.1 (package 0.6 MB). Before, 0.21.1: plain 0 errors, 0 failures (6 warnings, 143 success); `cloud` tag 0 errors, 0 failures (5 warnings, 140 success); the sixth warning reads the Splunk version 10.6.2.5 in the guide text as a private IP | D-019, D-097 |
+| Tests | 1356 unit tests (0.22.0); 22 Node test files for the browser code, all exit 0; lab live suite on 10.6.2.5 standalone, 0.17.2: 87 tests, OK, 3 skipped (ESCU not installed on the lab), before and after the cap; earlier, in both configurations, see [FINAL_REPORT.md](FINAL_REPORT.md) §0.17.1 | `docs/IMPLEMENTATION_PLAN.md` |
 
 ## Built, limited
 
@@ -99,7 +101,7 @@ Found while writing the user guide. None changes data or exposes anything; all a
 |---|---|
 | A refused **Check provider for categories** says "The provider could not be reached" | issue #34 |
 | The audit-chain refusal names only `ucm_admin`, though `ucm_manage_content` also may verify | issue #35 |
-| Buttons are shown to roles that cannot use them (the server refuses them) | issue #36 |
+| ~~Buttons are shown to roles that cannot use them~~ Not drawn since 0.22.0 (the server refused them all along); close #36 after a live check | issue #36 |
 | The Platform card shows kvstore as unknown to roles that cannot read it | issue #37 |
 | The enable note ("blocked while readiness is blocked") appears on every use case | issue #38 |
 | Deleting a local source mapping has no confirmation | issue #39 |
@@ -120,7 +122,7 @@ Found while writing the user guide. None changes data or exposes anything; all a
 
 | Item | Why it matters | Reference |
 |---|---|---|
-| How-to help inside the app (the user guide exists; the in-app panels do not) | New users have to leave Splunk to learn the pages | [IN_APP_HELP_PLAN.md](IN_APP_HELP_PLAN.md) |
+| Help next to each control (the documents are in the app since 0.22.0; the per-field help panels are not) | New users have to leave Splunk to learn the pages | [IN_APP_HELP_PLAN.md](IN_APP_HELP_PLAN.md) |
 | Import control for control-test fixtures on Administration (REST only today) | People without REST access | issue #40 |
 | Run the live suite on Splunk 10.4.x | Confirms the walkthrough result | issue #42 |
 | Browser tests for the UI | Catch Splunk Web regressions automatically | issue #15 |

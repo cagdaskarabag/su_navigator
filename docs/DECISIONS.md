@@ -3182,3 +3182,67 @@ as drift.
 * **Tests.** `tests/js/test_guide.js` (no picture is loaded; every mapped chapter exists; every linked page exists and is
   in the menu); `tests/unit/test_guide_bundle.py` (the packaged text is the guide minus picture lines, no picture file
   anywhere in the app). Not run on a live Splunk.
+
+## D-105 Simplify the pages: tabs, folded small print, hide what a role cannot use
+*0.22.0 (usability, 4 Dec 2026).*
+
+* **Context.** A tester wrote that the app does everything and is hard to use: the use case page was one long scroll, pages
+  were a stack of cards, caveats sat next to every figure, and every button showed for every user although the server
+  refuses most of them. The maintainer asked to simplify without losing functionality, and chose three things: hide buttons a
+  role cannot use, regroup the menu, and make the use case page the first one to simplify (issue #36).
+* **Decision.**
+  * **Tabs.** Use case page: Summary, Requirements and data (with the number still open), Search, Deploy, Details.
+    Data Inventory: Discovery and health, Sources, Mappings, Detections already running. Content Administration: Content
+    sources, Your own use cases, Catalogue summaries, Audit trail. Coverage: Techniques and gaps, Other frameworks, Control
+    catalogues (and Run status when asked for). All panels are built once and the inactive ones are hidden, so searches,
+    anchors and open dialogs keep working. The tab is in the address (`?tab=`; the first tab needs none) and old links
+    (`#ucm-sec-*`, `?cat=`, `?clause=`) open the tab that holds the target.
+  * **Small print behind a fold.** Legends, "how to read this page", "why this is not a guarantee" and similar text are in a
+    closed "Why?" or "How to read" block next to the figure. Nothing was deleted.
+  * **Next step.** The use case Summary names the one thing to do next (re-assess, run discovery, parse the search, plan the
+    deployment) and links to its tab.
+  * **Hide, do not disable.** A button the signed-in user's role cannot use is not drawn; a one-line note says which
+    capability it needs. New read-only route `GET ucm/me` returns the user name and four booleans (manage content, run
+    discovery, deploy, admin). If it cannot be read, nothing is hidden (fail open). **The server still enforces every
+    capability on every request**; hiding is a courtesy, never the control. Nothing in a role was widened.
+  * **Menu.** Home; Content (Catalogue, Overview, Backlog); Data (Inventory, Readiness); Deployments; Insights (Coverage,
+    Domain dashboard, Generated dashboards); Administration (Content Administration, App Administration); Documentation.
+    The page labels are unchanged.
+  * **Small fixes found on the way.** The deployment panel said "No deployment action is available to you" while a draft
+    could be saved; it now says "You can save a draft". Toolbar drop-downs on Coverage and Deployments were full width and
+    stacked; they are inline.
+* **Rejected.** A wizard or a second "simple mode" (two UIs to keep true); removing the checks and notes from the page (the
+  tester's complaint was reading effort, not wrong content); disabling instead of hiding (a greyed button invites a ticket);
+  deciding visibility in the browser from Splunk roles by name (roles are renamed, capabilities are the contract).
+* **Cost.** Four helpers in `ucm_common.js` (`withMe`, `readOnlyNote`, `fold`, `tabs`) and about 300 lines of CSS. One more
+  REST read per page that hides buttons (cached per page load).
+* **Limits.** Not run on a live Splunk. The pictures in the guide are rendered from the real page scripts with made-up data
+  (D-106).
+* **Tests.** `tests/unit/test_me_route.py` (3), `tests/js/test_simplify.js` (11), the use case tests (tabs, deep links, gating,
+  next step) and the Home tests.
+
+## D-106 All current documents inside the app, and pictures rendered without Splunk
+*0.22.0 (feature, 4 Dec 2026).*
+
+* **Context.** After D-103/D-104 only the user guide was in the app; the operator guide, feature status and the rest stayed on
+  GitHub, and the guide's pictures were from 0.11.0 on a live Splunk, no longer true after the tabs. The maintainer asked to
+  update all documentation, put it in the app, and take new screenshots.
+* **Decision (documents).** *Documentation* (`ucm_guide`, renamed from *User guide*) shows seven documents: user guide,
+  operator guide, feature status, security, architecture, roadmap, changelog. `tools/build_guide.py` writes
+  `static/guide/<id>.js` for each (picture-only lines left out, as D-104); `?doc=<id>&c=<chapter>` opens one; links between the
+  documents stay inside the app; "On this page" lists the headings of a long chapter. Decision records, handover, pending
+  issues, the historical plans and the investigations stay on GitHub: they are for the maintainer. DOCUMENTATION_STATUS says
+  which document is in the app.
+* **Decision (pictures).** `tools/render_screenshots.py` renders the real page scripts and the real `ucm.css` in headless
+  Chromium against a stand-in backend (`tools/screenshots/mock_api.py`) with made-up data, and writes `docs/images/ui/`
+  with a manifest. The deployment pictures come from the real `DeploymentService` run in memory by the unit tests' fakes, so
+  the states, history and allowed actions are the app's own. What is not real: Splunk's menu and header, Splunk's CSS (a
+  stand-in is used), the data, and anything that needs a running Splunk. Pictures of Splunk itself and of flows the stand-in
+  cannot produce stay from 0.11.0 and the guide says so.
+* **Rejected.** Starting Splunk on the cloud VM (port forwarding would hijack the maintainer's local ports); drawing a fake
+  Splunk chrome (it would look like evidence of a run that did not happen); keeping the 0.11.0 pictures as if current.
+* **Cost.** About 0.5 MB more in the package for six more documents; 5 MB of pictures in the repository only (the package
+  still contains no picture). The harness needs Playwright and a jQuery 3 file, neither committed.
+* **Tests.** `tests/unit/test_guide_bundle.py` (7: modules equal the documents, same document list as the viewer, links to
+  files that exist, size limit, no picture in the app), `tests/js/test_guide.js` (all chapters of all seven documents render,
+  every link resolves).

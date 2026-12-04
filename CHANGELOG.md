@@ -21,6 +21,30 @@ These apply to the current code and are not release entries. The release entries
   0.16.1 (D-089); degraded states were not. Details, the proposed fail-closed policy and the acceptance tests:
   [ISSUES_PENDING.md](docs/ISSUES_PENDING.md), N-16.
 
+## 0.22.0 (build 40), 4 Dec 2026
+
+Decisions D-105 (simplify the pages) and D-106 (all documents inside the app, new pictures). Release commit: see the git log for "Version 0.22.0 (build 40)".
+
+- **Tabs.** The use case page is five tabs (Summary, Requirements and data, Search, Deploy, Details); Data Inventory, Content
+  Administration and Coverage are tabs too. The tab is in the address (`?tab=`) and old links still land on the right tab.
+  The Summary names the next step.
+- **Small print behind a fold.** Legends and "how to read this page" blocks are closed by default. Nothing was deleted.
+- **Buttons your role cannot use are not drawn (issue #36).** The page asks the new read-only route `GET ucm/me` and shows a
+  one-line note naming the missing capability. The server still checks every request. If the route cannot be read, every
+  button is shown.
+- **Menu regrouped:** Home; Content; Data; Deployments; Insights; Administration; Documentation.
+- **Documentation.** *User guide* is now *Documentation* and shows seven documents (user guide, operator guide, feature
+  status, security, architecture, roadmap, changelog), still without pictures. `tools/build_guide.py` writes one file per
+  document.
+- **New pictures.** `docs/images/ui/` has 37 pictures rendered from the real page scripts with made-up data
+  (`tools/render_screenshots.py`); not a live Splunk. The user guide, operator guide and README use them; 39 older pictures
+  that no page script can reproduce stay, marked as 0.11.0 or 0.17.1.
+- **Small fixes.** The deployment panel said no action was available while a draft could be saved; toolbar drop-downs on
+  Coverage and Deployments were full width and stacked.
+- **Tests.** `tests/unit/test_me_route.py` (3), `tests/js/test_simplify.js` (11), `tests/unit/test_guide_bundle.py` (7), and
+  updates to the use case, Home and guide tests. **Not run on a live Splunk.**
+- **Packaging.** AppInspect precert on the 0.22.0 package: plain 0 errors, 0 failures (6 warnings, 143 success); `cloud` tag 0 errors, 0 failures (5 warnings, 140 success), the same warnings as 0.21.1. Package 0.64 MB.
+
 ## 0.21.1 (build 39), 4 Dec 2026
 
 Decision D-104 (change to D-103). Release commit: see the git log for "Version 0.21.1 (build 39)".

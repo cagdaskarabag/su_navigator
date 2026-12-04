@@ -1,8 +1,12 @@
 # Roadmap
 
-Status: 0.17.2 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.
+Status: 0.22.0 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.
 
-## Where things stand at 0.17.2 (30 Nov 2026)
+## Where things stand at 0.22.0 (4 Dec 2026)
+
+- Since 0.17.2 (none run on a live Splunk): use cases you write yourself (0.18.0), the Getting started box and Refresh (0.19.0), App Administration for the settings (0.20.0), the documents inside the app (0.21.0, seven since 0.22.0), and in 0.22.0 tabs, folded small print, buttons hidden by role (#36) and a regrouped menu (D-105, D-106). A live check of 0.18.0 to 0.22.0 is the next validation to do.
+
+As at 0.17.2 (30 Nov 2026):
 
 - Issues [#10](https://github.com/cagdaskarabag/su_navigator/issues/10) (macro assistance) and [#13](https://github.com/cagdaskarabag/su_navigator/issues/13) (empty data models) are closed on GitHub as completed on 25 Nov 2026. That closure came before the work: Add macro was built in 0.17.0 (D-092), the populated check in 0.17.0 (D-093), and the owner's scoring decision for empty models in 0.17.2 (D-097). The owner decides whether to reopen or to record the later work on the issues.
 - LDAP and SAML sign-in checked on a standalone Splunk 10.6.2.5 lab (D-094, [AUTH_VERIFICATION.md](AUTH_VERIFICATION.md)).
@@ -64,10 +68,10 @@ The defects of the external code review and the small fixes #43 to #45 are fixed
 
 ## Usability (after beta feedback)
 
-- Hide or disable controls a role cannot use ([#36](https://github.com/cagdaskarabag/su_navigator/issues/36)). The server already refuses them; this is about the screen.
+- Controls a role cannot use are hidden since 0.22.0 ([#36](https://github.com/cagdaskarabag/su_navigator/issues/36), D-105). The server refused them already. Close the issue after a live check.
 - Confirmation before deleting a local source mapping ([#39](https://github.com/cagdaskarabag/su_navigator/issues/39)).
 - Control-test fixture import control on Administration ([#40](https://github.com/cagdaskarabag/su_navigator/issues/40)).
-- In-app help: [IN_APP_HELP_PLAN.md](IN_APP_HELP_PLAN.md). Build only if feedback shows people get lost.
+- In-app documents: done in 0.21.0 and 0.22.0 (the Documentation page). Help panels next to each field ([IN_APP_HELP_PLAN.md](IN_APP_HELP_PLAN.md)) are still not built; build them only if feedback shows people get lost.
 
 ## Scale and reliability
 

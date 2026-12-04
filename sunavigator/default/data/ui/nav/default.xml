@@ -1,14 +1,17 @@
 <nav search_view="search" color="#1F4E79">
   <view name="ucm_home" default="true" />
-  <view name="ucm_guide" />
-  <view name="ucm_overview" />
-  <view name="ucm_catalogue" />
-  <view name="ucm_inventory" />
-  <view name="ucm_readiness" />
-  <view name="ucm_backlog" />
+  <collection label="Content">
+    <view name="ucm_catalogue" />
+    <view name="ucm_overview" />
+    <view name="ucm_backlog" />
+  </collection>
+  <collection label="Data">
+    <view name="ucm_inventory" />
+    <view name="ucm_readiness" />
+  </collection>
   <view name="ucm_deployments" />
-  <view name="ucm_coverage" />
-  <collection label="Dashboards">
+  <collection label="Insights">
+    <view name="ucm_coverage" />
     <view name="ucm_domain" />
     <view name="ucm_dashboards" />
     <view source="unclassified" match="ucm_gen_" />
@@ -17,5 +20,6 @@
     <view name="ucm_content_admin" />
     <view name="ucm_app_admin" />
   </collection>
+  <view name="ucm_guide" />
   <view name="search" />
 </nav>

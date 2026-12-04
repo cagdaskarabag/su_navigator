@@ -1,6 +1,6 @@
 # In-app help plan
 
-Status: plan only, not built. The roadmap builds it only if beta feedback shows people get lost ([ROADMAP.md](ROADMAP.md)).
+Status: field help panels are plan only, not built. Since 0.21.0 and 0.22.0 the documents themselves are inside the app (Documentation page, D-103, D-106). The roadmap builds it only if beta feedback shows people get lost ([ROADMAP.md](ROADMAP.md)).
 
 Source: the walkthrough in [USER_GUIDE.md](USER_GUIDE.md) (0.11.0 on Splunk Enterprise 10.4.3, taken 25 Nov 2026; 89 screenshots in `docs/images/user-guide/`, described in `docs/images/user-guide/manifest.json`). The screenshots show the 0.11.0 layout where the USER_GUIDE says so; the pages changed in later releases (for example the retired compliance pages, D-086) are not in them.
 

@@ -244,15 +244,22 @@ function ucmViewMain($, ucm) {
         ["troubleshooting", "Troubleshooting"]
     ];
 
+    var DOC_LINKS = [
+        ["operator-guide", "Operator guide", "install, roles, settings, upgrade"],
+        ["feature-status", "Feature status", "what works and what was tested"],
+        ["security", "Security", "trust model and guards"],
+        ["changelog", "Changelog", "every release"]
+    ];
+
     function guideSection() {
-        return section("User guide", "The full guide, here in Splunk, one chapter at a time, with search.",
+        return section("Documentation", "All of it here in Splunk, one chapter at a time, with search. Start with the user guide.",
             el("div", { "class": "ucm-card" },
                 el("div", { "class": "ucm-actions" },
                     el("a", { "class": "btn btn-primary", href: "ucm_guide", text: "Open the user guide" }),
                     GUIDE_LINKS.map(function (g) { return el("a", { href: "ucm_guide?c=" + g[0], text: g[1] }); })),
-                el("div", { "class": "ucm-sub" }, "Installing, roles, settings and upgrading are in the operator guide on ",
-                    el("a", { href: "https://github.com/cagdaskarabag/su_navigator/blob/main/docs/OPERATOR_GUIDE.md", target: "_blank",
-                        rel: "noopener noreferrer", text: "GitHub" }), ".")));
+                el("div", { "class": "ucm-actions ucm-docs-more" }, el("span", { "class": "ucm-sub", text: "Also here:" }),
+                    DOC_LINKS.map(function (d) { return el("a", { href: "ucm_guide?doc=" + d[0], title: d[2], text: d[1] }); }),
+                    el("a", { href: "ucm_guide", text: "All documents" }))));
     }
 
     function domainSection() {

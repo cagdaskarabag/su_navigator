@@ -1,6 +1,6 @@
 <dashboard version="1.1" theme="light" script="ucm_guide.js" stylesheet="ucm.css" hideEdit="true">
-  <label>User guide</label>
-  <description>The SUNavigator user guide, one chapter at a time, with search. The same text as docs/USER_GUIDE.md.</description>
+  <label>Documentation</label>
+  <description>The SUNavigator documents (user guide, operator guide, feature status, security, architecture, roadmap, changelog), one chapter at a time, with search. The same text as the files in the repository, without screenshots.</description>
   <row>
     <panel>
       <html>

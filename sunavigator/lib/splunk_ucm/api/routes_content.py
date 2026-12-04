@@ -19,7 +19,7 @@ from ..platform.capabilities import PlatformProbe
 from ..platform.security_content import handoff_for, validated_text
 from ..secrets import get_secret
 from ..storage.repositories import CategoryRepository, ContentRepository, SyncStateRepository
-from .base import CAP_MANAGE_CONTENT, CAP_ADMIN, CAP_RUN_DISCOVERY, Request, Response, _int, _bool
+from .base import CAP_MANAGE_CONTENT, CAP_ADMIN, CAP_DEPLOY, CAP_RUN_DISCOVERY, Request, Response, _int, _bool
 from .routes_deployment import _deployment_view
 
 if TYPE_CHECKING:
@@ -222,6 +222,14 @@ def post_reindex(ctx: "Context", req: Request) -> Response:
 def get_reindex(ctx: "Context", req: Request) -> Response:
     ctx.require(CAP_MANAGE_CONTENT)
     return Response(200, {"job": ReindexJobs(ctx.records()).current()})
+
+
+def get_me(ctx: "Context", req: Request) -> Response:
+    """Which app capabilities the caller has, so a page can leave out buttons the caller cannot use (D-105).
+    The server still checks the capability on every request; this only decides what is drawn."""
+    have = ctx.capabilities()
+    return Response(200, {"user": ctx.user, "capabilities": {
+        cap: cap in have for cap in (CAP_MANAGE_CONTENT, CAP_RUN_DISCOVERY, CAP_DEPLOY, CAP_ADMIN)}})
 
 
 def get_platform(ctx: "Context", req: Request) -> Response:

@@ -1,0 +1,265 @@
+{
+ "source": "tools/render_screenshots.py",
+ "kind": "Real page scripts and ucm.css in headless Chromium; stand-in Splunk chrome and a mock REST backend with made-up data. Not a live Splunk session.",
+ "images": [
+  {
+   "file": "deploy-draft-saved.png",
+   "view": "ucm_usecase?id=fenre_UC-22.50.46&tab=deploy",
+   "role": "operator",
+   "shows": "Deploy tab, a draft saved by the operator: Submit for approval is offered.",
+   "guide_section": "deployment-workflow"
+  },
+  {
+   "file": "deploy-pending-submitter.png",
+   "view": "ucm_usecase?id=fenre_UC-22.50.46&tab=deploy",
+   "role": "operator",
+   "shows": "Deploy tab, pending approval, seen by the person who submitted it: Approve is listed as not available, with the reason.",
+   "guide_section": "deployment-workflow"
+  },
+  {
+   "file": "deploy-pending-approver.png",
+   "view": "ucm_usecase?id=fenre_UC-22.50.46&tab=deploy",
+   "role": "operator2",
+   "shows": "Deploy tab, pending approval, seen by a second operator: Approve and Reject are offered.",
+   "guide_section": "deployment-workflow"
+  },
+  {
+   "file": "deploy-approve-dialog.png",
+   "view": "ucm_usecase?id=fenre_UC-22.50.46&tab=deploy",
+   "role": "operator2",
+   "shows": "The approve dialog (nothing is confirmed in the picture).",
+   "guide_section": "deployment-workflow"
+  },
+  {
+   "file": "deploy-approved.png",
+   "view": "ucm_usecase?id=fenre_UC-22.50.46&tab=deploy",
+   "role": "operator2",
+   "shows": "Deploy tab, approved: Deploy (disabled) is offered.",
+   "guide_section": "deployment-workflow"
+  },
+  {
+   "file": "deploy-deployed-disabled.png",
+   "view": "ucm_usecase?id=fenre_UC-22.50.46&tab=deploy",
+   "role": "operator",
+   "shows": "Deploy tab, deployed: the saved search exists and is disabled; Enable is offered.",
+   "guide_section": "deployment-workflow"
+  },
+  {
+   "file": "deploy-enabled.png",
+   "view": "ucm_usecase?id=fenre_UC-22.50.46&tab=deploy",
+   "role": "operator",
+   "shows": "Deploy tab, enabled: the saved search runs on its schedule.",
+   "guide_section": "deployment-workflow"
+  },
+  {
+   "file": "home.png",
+   "view": "ucm_home",
+   "role": "analyst",
+   "shows": "Home: where things stand, the steps from content to monitoring, Recommended next and the Documentation links.",
+   "guide_section": "page-home"
+  },
+  {
+   "file": "overview.png",
+   "view": "ucm_overview",
+   "role": "viewer",
+   "shows": "Overview: the key figures, readiness by state, domains and the deployment pipeline.",
+   "guide_section": "page-overview"
+  },
+  {
+   "file": "catalogue.png",
+   "view": "ucm_catalogue",
+   "role": "viewer",
+   "shows": "Content Catalogue: filters and the use case table.",
+   "guide_section": "page-catalogue"
+  },
+  {
+   "file": "usecase-summary.png",
+   "view": "ucm_usecase?id=fenre_UC-22.50.46",
+   "role": "analyst",
+   "shows": "Use case page, Summary tab: title, badges, the four summary cards and the next step.",
+   "guide_section": "page-use-case"
+  },
+  {
+   "file": "usecase-requirements.png",
+   "view": "ucm_usecase?id=fenre_UC-22.50.46&tab=requirements",
+   "role": "analyst",
+   "shows": "Use case page, Requirements and data tab.",
+   "guide_section": "page-use-case"
+  },
+  {
+   "file": "usecase-requirements-notready.png",
+   "view": "ucm_usecase?id=fenre_UC-9.1.1&tab=requirements",
+   "role": "analyst",
+   "shows": "Requirements and data tab of a Not ready use case: the unmet requirements and the reason for each.",
+   "guide_section": "page-readiness"
+  },
+  {
+   "file": "usecase-search.png",
+   "view": "ucm_usecase?id=fenre_UC-22.50.46&tab=search",
+   "role": "analyst",
+   "shows": "Use case page, Search tab: the SPL, Parse and Preview.",
+   "guide_section": "page-use-case"
+  },
+  {
+   "file": "usecase-deploy.png",
+   "view": "ucm_usecase?id=fenre_UC-22.50.46&tab=deploy",
+   "role": "operator",
+   "shows": "Use case page, Deploy tab as an operator: the deployment panel and the draft form.",
+   "guide_section": "page-use-case"
+  },
+  {
+   "file": "usecase-deploy-viewer.png",
+   "view": "ucm_usecase?id=fenre_UC-22.50.46&tab=deploy",
+   "role": "viewer",
+   "shows": "Use case page, Deploy tab as a reader: no deployment action is offered, and the page says why.",
+   "guide_section": "roles-and-permissions"
+  },
+  {
+   "file": "usecase-search-viewer.png",
+   "view": "ucm_usecase?id=fenre_UC-22.50.46&tab=search",
+   "role": "viewer",
+   "shows": "Use case page, Search tab as a reader: Parse and Preview are not offered.",
+   "guide_section": "roles-and-permissions"
+  },
+  {
+   "file": "usecase-details.png",
+   "view": "ucm_usecase?id=fenre_UC-22.50.46&tab=details",
+   "role": "analyst",
+   "shows": "Use case page, Details tab: description, scope, mappings and provenance.",
+   "guide_section": "page-use-case"
+  },
+  {
+   "file": "usecase-history.png",
+   "view": "ucm_usecase?id=fenre_UC-9.1.1&tab=deploy",
+   "role": "operator",
+   "shows": "Use case page, Deploy tab of a use case with a deployment history.",
+   "guide_section": "deployment-workflow"
+  },
+  {
+   "file": "inventory-discovery.png",
+   "view": "ucm_inventory",
+   "role": "analyst",
+   "shows": "Data Inventory, Discovery and health tab.",
+   "guide_section": "page-data-inventory"
+  },
+  {
+   "file": "inventory-viewer.png",
+   "view": "ucm_inventory",
+   "role": "viewer",
+   "shows": "Data Inventory as a reader: no Run discovery button, and the page says why.",
+   "guide_section": "roles-and-permissions"
+  },
+  {
+   "file": "inventory-mappings.png",
+   "view": "ucm_inventory?tab=mappings",
+   "role": "analyst",
+   "shows": "Data Inventory, Mappings tab: the local mapping form and the mappings list.",
+   "guide_section": "page-data-inventory"
+  },
+  {
+   "file": "inventory-detections.png",
+   "view": "ucm_inventory?tab=detections",
+   "role": "analyst",
+   "shows": "Data Inventory, Detections already running tab: proposed matches to review.",
+   "guide_section": "page-data-inventory"
+  },
+  {
+   "file": "readiness.png",
+   "view": "ucm_readiness",
+   "role": "analyst",
+   "shows": "Readiness: key figures, states by content provider, the most common unmet requirements and the list.",
+   "guide_section": "page-readiness"
+  },
+  {
+   "file": "backlog.png",
+   "view": "ucm_backlog",
+   "role": "analyst",
+   "shows": "Backlog with selected and deferred use cases.",
+   "guide_section": "page-backlog"
+  },
+  {
+   "file": "deployments.png",
+   "view": "ucm_deployments",
+   "role": "operator",
+   "shows": "Deployments: pipeline counts and the deployments table.",
+   "guide_section": "page-deployments"
+  },
+  {
+   "file": "coverage-attack.png",
+   "view": "ucm_coverage",
+   "role": "assessor",
+   "shows": "Coverage, Techniques and gaps tab: the ATT&CK matrix coloured by coverage and the gap lists.",
+   "guide_section": "page-coverage"
+  },
+  {
+   "file": "coverage-frameworks.png",
+   "view": "ucm_coverage?tab=frameworks",
+   "role": "assessor",
+   "shows": "Coverage, Other frameworks tab.",
+   "guide_section": "page-coverage"
+  },
+  {
+   "file": "coverage-catalogues.png",
+   "view": "ucm_coverage?tab=catalogues",
+   "role": "assessor",
+   "shows": "Coverage, Control catalogues tab.",
+   "guide_section": "page-coverage"
+  },
+  {
+   "file": "dashboards.png",
+   "view": "ucm_dashboards",
+   "role": "operator",
+   "shows": "Generated dashboards: the new dashboard form and the list.",
+   "guide_section": "page-dashboards"
+  },
+  {
+   "file": "content-admin-sources.png",
+   "view": "ucm_content_admin",
+   "role": "content",
+   "shows": "Content Administration, Content sources tab as a content manager.",
+   "guide_section": "page-content-administration"
+  },
+  {
+   "file": "content-admin-audit.png",
+   "view": "ucm_content_admin?tab=audit",
+   "role": "admin",
+   "shows": "Content Administration, Audit trail tab as an administrator.",
+   "guide_section": "page-content-administration"
+  },
+  {
+   "file": "content-admin-viewer.png",
+   "view": "ucm_content_admin",
+   "role": "viewer",
+   "shows": "Content Administration as a reader: the state is visible, the controls are not offered.",
+   "guide_section": "roles-and-permissions"
+  },
+  {
+   "file": "app-admin.png",
+   "view": "ucm_app_admin",
+   "role": "admin",
+   "shows": "App Administration: settings by group.",
+   "guide_section": "page-app-administration"
+  },
+  {
+   "file": "documentation.png",
+   "view": "ucm_guide",
+   "role": "viewer",
+   "shows": "Documentation: the user guide, with the list of documents, the chapter list and search.",
+   "guide_section": "page-documentation"
+  },
+  {
+   "file": "documentation-chapter.png",
+   "view": "ucm_guide?c=page-use-case",
+   "role": "viewer",
+   "shows": "Documentation: a chapter with its Open in the app bar and the On this page list.",
+   "guide_section": "page-documentation"
+  },
+  {
+   "file": "documentation-operator-guide.png",
+   "view": "ucm_guide?doc=operator-guide&c=2-requirements",
+   "role": "viewer",
+   "shows": "Documentation: the operator guide, opened from the document list.",
+   "guide_section": "page-documentation"
+  }
+ ]
+}

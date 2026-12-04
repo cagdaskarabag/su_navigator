@@ -15,6 +15,7 @@ function ucmViewMain($, ucm) {
     "use strict";
     var el = ucm.el;
     var root = document.getElementById("ucm-inventory");
+    var me = { can: function () { return true; } };
     var PAGE = 25;
     var state = { kind: "pair", status: "active", q: "", index: "", stale_hours: "", sort: "count", offset: 0 };
     var pollTimer = null;
@@ -112,13 +113,15 @@ function ucmViewMain($, ucm) {
                 el("dt", { text: "Last attempt" }), el("dd", { text: (s.last_attempt_at || "never") + " " + (s.last_attempt_status || "") }),
                 el("dt", { text: "Window" }), el("dd", { text: (s.earliest || data.settings.earliest) + " → " + (s.latest || data.settings.latest) }),
                 el("dt", { text: "Include internal indexes" }), el("dd", { text: String(!!s.include_internal) })),
-            el("div", { "class": "ucm-actions" },
+            me.can("ucm_run_discovery") ? el("div", { "class": "ucm-actions" },
                 el("label", {}, el("input", { type: "checkbox", id: "ucm-inc-int" }), " Include internal indexes"),
-                el("button", { "class": "btn btn-primary", type: "button", id: "ucm-run-disc", text: "Run discovery" })),
-            el("div", { "class": "ucm-sub", text: "Discovery runs a constructed tstats over indexes listed by the management API. Imported SPL is never searched." }),
-            el("div", { "class": "ucm-sub", text: "Internal indexes (_internal, _audit, _introspection, ...) are scanned only when Include internal indexes is ticked " +
-                "(default [discovery] include_internal = false). Without it they are listed with no counts, and readiness shows a requirement on an internal index " +
-                "as not verified, never as present or missing. Tick it if you deploy use cases that search internal indexes." }));
+                el("button", { "class": "btn btn-primary", type: "button", id: "ucm-run-disc", text: "Run discovery" }))
+                : ucm.readOnlyNote("Running discovery needs the ucm_run_discovery capability."),
+            ucm.fold("How discovery works", [
+                el("div", { "class": "ucm-sub", text: "Discovery runs a constructed tstats over indexes listed by the management API. Imported SPL is never searched." }),
+                el("div", { "class": "ucm-sub", text: "Internal indexes (_internal, _audit, _introspection, ...) are scanned only when Include internal indexes is ticked " +
+                    "(default [discovery] include_internal = false). Without it they are listed with no counts, and readiness shows a requirement on an internal index " +
+                    "as not verified, never as present or missing. Tick it if you deploy use cases that search internal indexes." })]));
         if ((s.totals || {}).truncated) {
             box.appendChild(ucm.stateBox("warn", "The last discovery hit its result limit.",
                 "Some index/sourcetype pairs may be missing from the inventory, and none were marked missing in that run. Raise max_pairs in [discovery] or narrow the indexes searched."));
@@ -182,8 +185,8 @@ function ucmViewMain($, ucm) {
 
     function renderMappings(data) {
         var box = el("div", { "class": "ucm-section" }, el("h3", { text: "Source mappings" }),
-            el("div", { "class": "ucm-sub", text: "Local mappings are never overwritten by discovery. Auto matches are labelled medium or low confidence and are not readiness evidence." }));
-        var form = el("div", { "class": "ucm-toolbar" },
+            ucm.fold("About mappings", el("div", { "class": "ucm-sub", text: "Local mappings are never overwritten by discovery. Auto matches are labelled medium or low confidence and are not readiness evidence." })));
+        var form = !me.can("ucm_run_discovery") ? ucm.readOnlyNote("Saving or deleting a mapping needs the ucm_run_discovery capability.") : el("div", { "class": "ucm-toolbar" },
             el("div", { "class": "ucm-field" }, el("label", { text: "Kind" }),
                 el("select", { id: "map-kind" }, ["sourcetype", "index", "datamodel", "addon"].map(function (k) {
                     return el("option", { value: k, text: k });
@@ -206,7 +209,7 @@ function ucmViewMain($, ucm) {
         });
         var body = el("tbody", {});
         data.items.forEach(function (m) {
-            var del = m.origin === "local"
+            var del = m.origin === "local" && me.can("ucm_run_discovery")
                 ? el("button", { "class": "btn", type: "button", text: "Delete", onclick: function () {
                     ucm.post("mappings/delete", { kind: m.kind, value: m.value }).done(loadAll);
                 } })
@@ -251,7 +254,7 @@ function ucmViewMain($, ucm) {
                 var b = BASIS[c.basis] || [c.basis, "neutral"];
                 var line = el("div", {}, el("a", { href: "ucm_usecase?id=" + encodeURIComponent(c.content_key), text: c.title || c.content_id }),
                     " ", ucm.badge(b[0], b[1]));
-                if (m.state !== "accepted") {
+                if (m.state !== "accepted" && me.can("ucm_run_discovery")) {
                     line.appendChild(el("button", { "class": "btn btn-link ext-accept", type: "button", text: "Accept",
                         onclick: function () { decide(m, "accept", c.content_key); } }));
                 } else if (m.content_key === c.content_key) {
@@ -260,7 +263,9 @@ function ucmViewMain($, ucm) {
                 return line;
             });
             var actions = [];
-            if (m.state === "proposed") {
+            if (!me.can("ucm_run_discovery")) {
+                actions = [];
+            } else if (m.state === "proposed") {
                 actions.push(el("button", { "class": "btn ext-reject", type: "button", text: "Reject",
                     onclick: function () { decide(m, "reject"); } }));
             } else {
@@ -424,16 +429,20 @@ function ucmViewMain($, ucm) {
     });
 
     function loadAll() {
+        var set = ucm.tabs({ param: "tab", tabs: [
+            { id: "discovery", label: "Discovery and health", node: [
+                el("div", { id: "ucm-disc-wrap" }, el("div", { "class": "ucm-loading", text: "Loading discovery status…" })),
+                el("div", { id: "ucm-cov-wrap" }),
+                el("div", { id: "ucm-health-wrap" })] },
+            { id: "sources", label: "Sources", node: [
+                toolbar(),
+                el("div", { id: "ucm-table-wrap" }, el("div", { "class": "ucm-loading", text: "Loading sources…" }))] },
+            { id: "mappings", label: "Mappings", node: el("div", { id: "ucm-map-wrap" }) },
+            { id: "detections", label: "Detections already running", node: el("div", { id: "ucm-ext-wrap" }) }] });
         ucm.clear(root).appendChild(el("div", {},
             el("div", { "class": "ucm-header" }, el("h2", { text: "Data Inventory" })),
             bar.node,
-            el("div", { id: "ucm-disc-wrap" }, el("div", { "class": "ucm-loading", text: "Loading discovery status…" })),
-            el("div", { id: "ucm-cov-wrap" }),
-            el("div", { id: "ucm-health-wrap" }),
-            toolbar(),
-            el("div", { id: "ucm-table-wrap" }, el("div", { "class": "ucm-loading", text: "Loading sources…" })),
-            el("div", { id: "ucm-map-wrap" }),
-            el("div", { id: "ucm-ext-wrap" })));
+            set.node));
         bindToolbar();
         poll();
         loadCoverage();
@@ -443,5 +452,5 @@ function ucmViewMain($, ucm) {
         loadExternal();
     }
 
-    loadAll();
+    ucm.withMe(function (who) { me = who; loadAll(); });
 }

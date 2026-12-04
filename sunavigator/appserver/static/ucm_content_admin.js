@@ -24,7 +24,10 @@ function ucmViewMain($, ucm) {
     var reindexBox = el("div", {});
     var auditBox = el("div", {});
     var refreshTimer = null;
-    var bar = ucm.refreshBar(function () { refresh(); loadHint(); renderAudit(); });
+    var me = { can: function () { return true; } };
+    var bar = ucm.refreshBar(function () { refresh(); loadHint(); if (canAudit()) { renderAudit(); } });
+    function canManage() { return me.can("ucm_manage_content"); }
+    function canAudit() { return me.can("ucm_manage_content") || me.can("ucm_admin"); }
     var localCategories = {};
     var current = "fenre";
     var providers = [];
@@ -530,8 +533,8 @@ function ucmViewMain($, ucm) {
         } });
         pollReindex(true);
         return el("div", { "class": "ucm-section" }, el("h3", { text: "Catalogue summaries" }), reindexBox,
-            el("div", { "class": "ucm-sub", text: "Reindex re-derives the searchable summaries and the catalogue facets from the stored records. " +
-                "Run it after an upgrade that adds filters. It needs the ucm_content_manager role." }),
+            ucm.fold("About reindexing", el("div", { "class": "ucm-sub", text: "Reindex re-derives the searchable summaries and the catalogue facets from the stored records. " +
+                "Run it after an upgrade that adds filters. It needs the ucm_content_manager role." })),
             el("div", { "class": "ucm-actions" }, button), message);
     }
 
@@ -565,7 +568,7 @@ function ucmViewMain($, ucm) {
         return el("div", { "class": "ucm-actions" }, el("button", { "class": "btn", type: "button", text: "Verify audit chain", onclick: function () {
             ucm.post("audit/verify", {}).done(function (r) { ucm.clear(out).appendChild(verifyResult(r)); })
                 .fail(function (err) { ucm.clear(out).appendChild(ucm.stateBox("error", "Could not verify the audit chain.", err.message)); });
-        } }), el("span", { "class": "ucm-sub", text: "Each audit row carries a hash of itself and of the row before it. Verification finds an edited row or one removed from the middle." }), out);
+        } }), ucm.fold("How verification works", el("span", { "class": "ucm-sub", text: "Each audit row carries a hash of itself and of the row before it. Verification finds an edited row or one removed from the middle." })), out);
     }
 
     function renderAudit() {
@@ -600,20 +603,29 @@ function ucmViewMain($, ucm) {
         providers = list && list.length ? list : FALLBACK_PROVIDERS;
         if (!providers.some(function (p) { return p.id === current; })) { current = providers[0].id; }
         ucm.clear(root);
+        var sources = [el("div", { "class": "ucm-cards" }, stateCard, platformCard), boundBox];
+        if (canManage()) {
+            sources.push(providerSection(), importSection());
+        } else {
+            sources.push(ucm.readOnlyNote("Synchronising, importing, re-indexing and writing your own use cases need the ucm_manage_content capability. You can read the state of the catalogue here."));
+        }
+        sources.push(jobsBox);
+        var list2 = [{ id: "sources", label: "Content sources", node: sources }];
+        if (canManage()) {
+            list2.push({ id: "custom", label: "Your own use cases", node: customSection() });
+            list2.push({ id: "summaries", label: "Catalogue summaries", node: reindexSection() });
+        }
+        if (canAudit()) { list2.push({ id: "audit", label: "Audit trail", node: auditBox }); }
         root.appendChild(bar.node);
-        root.appendChild(el("div", { "class": "ucm-cards" }, stateCard, platformCard));
-        root.appendChild(boundBox);
-        root.appendChild(reindexSection());
-        root.appendChild(providerSection());
-        root.appendChild(importSection());
-        root.appendChild(customSection());
-        root.appendChild(jobsBox);
-        root.appendChild(auditBox);
+        root.appendChild(ucm.tabs({ param: "tab", tabs: list2 }).node);
         refresh();
         loadHint();
         renderPlatform();
-        renderAudit();
+        if (canAudit()) { renderAudit(); }
     }
 
-    ucm.get("providers").done(function (res) { build(res && res.providers); }).fail(function () { build(null); });
+    ucm.withMe(function (who) {
+        me = who;
+        ucm.get("providers").done(function (res) { build(res && res.providers); }).fail(function () { build(null); });
+    });
 }

@@ -21,6 +21,7 @@ function ucmViewMain($, ucm) {
         q: params.q || "", sort: params.sort || "score", offset: parseInt(params.offset || "0", 10) || 0 };
     var pollTimer = null;
     var activeTotal = null;
+    var me = { can: function () { return true; } };
     var COLUMNS = [
         ["Use case"], ["Criticality"],
         ["State", "Overall readiness from the requirement checks. Hover a state badge for its rule."],
@@ -40,10 +41,10 @@ function ucmViewMain($, ucm) {
     ];
 
     function howToRead() {
-        return el("div", { "class": "ucm-section" },
+        return el("div", { "class": "ucm-section" }, ucm.fold("How to read this page", [
             ucm.legend("How to read this page: readiness states", ucm.READINESS_STATES, ucm.readinessBadge, ucm.READINESS_HELP),
             ucm.legend("How to read this page: data evidence", ucm.DATA_STATES, ucm.dataBadge, ucm.DATA_HELP),
-            ucm.legend("How to read this page: requirement statuses", ucm.STATUSES, ucm.statusBadge, ucm.STATUS_HELP));
+            ucm.legend("How to read this page: requirement statuses", ucm.STATUSES, ucm.statusBadge, ucm.STATUS_HELP)]));
     }
 
     function scoreCell(item) {
@@ -78,7 +79,7 @@ function ucmViewMain($, ucm) {
                 el("dt", { text: "Thresholds" }), el("dd", { text: "ready ≥ " + data.settings.scoring.ready_threshold +
                     ", partial ≥ " + data.settings.scoring.partial_threshold + ", min coverage " +
                     Math.round(data.settings.scoring.min_coverage * 100) + "%" })),
-            el("div", { "class": "ucm-actions" },
+            !me.can("ucm_run_discovery") ? ucm.readOnlyNote("Re-assessing needs the ucm_run_discovery capability. Assessment also runs by itself after each discovery.") : el("div", { "class": "ucm-actions" },
                 el("button", { "class": "btn btn-primary", type: "button", disabled: running || !data.discovery_completed_at ? "disabled" : null,
                     onclick: function () {
                         this.disabled = true;
@@ -258,5 +259,5 @@ function ucmViewMain($, ucm) {
         });
     }
 
-    poll();
+    ucm.withMe(function (who) { me = who; poll(); });
 }

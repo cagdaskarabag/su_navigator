@@ -17,6 +17,7 @@ function ucmViewMain($, ucm) {
     var root = document.getElementById("ucm-usecase");
     var id = ucm.queryParams().id || "";
     var provider = {};
+    var me = { can: function () { return true; } };
 
     function section(title) {
         var body = Array.prototype.slice.call(arguments, 1);
@@ -470,17 +471,17 @@ function ucmViewMain($, ucm) {
 
     function readinessBox(uc) {
         var rd = uc.readiness;
-        var assessBtn = el("button", { "class": "btn", type: "button", text: rd ? "Re-assess now" : "Assess now",
+        var assessBtn = me.can("ucm_run_discovery") ? el("button", { "class": "btn", type: "button", text: rd ? "Re-assess now" : "Assess now",
             onclick: function () {
                 this.disabled = true;
                 ucm.post("readiness/assess", { id: uc.content_id }).done(function () { load(); })
                     .fail(function (err) { ucm.notify(err.message); });
-            } });
+            } }) : null;
         if (!rd) {
             return el("div", {}, ucm.stateBox("info", "Readiness: not assessed",
                 "This use case has not been evaluated against this deployment yet. Assessment runs automatically after " +
                 "environment discovery."),
-                el("div", { "class": "ucm-actions" }, assessBtn));
+                assessBtn ? el("div", { "class": "ucm-actions" }, assessBtn) : null);
         }
         var counts = rd.counts || {};
         var box = el("div", { "class": "ucm-card" },
@@ -505,7 +506,7 @@ function ucmViewMain($, ucm) {
             rd.gaps && rd.gaps.length ? el("div", {}, el("strong", { text: "Unmet required: " }),
                 rd.gaps.map(function (g) { return ucm.badge(g.type + ": " + g.value, "high"); })) : null,
             populatedLine(rd),
-            el("div", { "class": "ucm-sub", text: "Readiness is inventory and validation evidence, not a guarantee that the search returns results." }));
+            ucm.fold("Why this is not a guarantee", el("div", { "class": "ucm-sub", text: "Readiness is inventory and validation evidence, not a guarantee that the search returns results." })));
         return box;
     }
 
@@ -554,7 +555,7 @@ function ucmViewMain($, ucm) {
             v && v.lint === undefined ? el("div", { "class": "ucm-sub", text: "SPL lint has not run for this validation; run Parse and sample fields again to check." }) : null,
             v ? ucm.lintBox(v.lint) : null,
             el("div", { "class": "ucm-sub", text: previewLine }),
-            el("div", { "class": "ucm-actions" },
+            !me.can("ucm_run_discovery") ? ucm.readOnlyNote("Parsing and previewing need the ucm_run_discovery capability.") : el("div", { "class": "ucm-actions" },
                 el("button", { "class": "btn btn-primary", type: "button", text: "Parse and sample fields",
                     onclick: function () {
                         this.disabled = true;
@@ -567,7 +568,7 @@ function ucmViewMain($, ucm) {
                         ucm.post("preview", { id: uc.content_id }).done(load)
                             .fail(function (err) { ucm.notify(err.message); });
                     } })),
-            el("div", { "class": "ucm-sub", text: "Preview forces a short time window and a result cap. Searches with delete, outputlookup, collect, script or similar commands are refused, and so are searches with map, savedsearch, rest or commands outside SUN's read-only list. Field sampling uses a constructed fieldsummary, not the imported pipeline." }));
+            ucm.fold("What the preview does and refuses", el("div", { "class": "ucm-sub", text: "Preview forces a short time window and a result cap. Searches with delete, outputlookup, collect, script or similar commands are refused, and so are searches with map, savedsearch, rest or commands outside SUN's read-only list. Field sampling uses a constructed fieldsummary, not the imported pipeline." })));
     }
 
     /* One sentence per notification, shown to the approver and in the acknowledgment dialog. */
@@ -1020,7 +1021,7 @@ function ucmViewMain($, ucm) {
             el("table", { "class": "ucm-table" }, el("thead", {}, el("tr", {}, ["Time (UTC)", "Actor", "Action", "State", "Rev", "Note"].map(function (t) {
                 return el("th", { text: t });
             }))), hist)));
-        card.appendChild(el("div", { "class": "ucm-sub", text: "Every deploy and rollback writes the saved search disabled. Enabling is a separate, audited step. The search runs as its owner. To see it in Settings > Searches, reports, and alerts, set Owner to All: that page lists only your own searches by default." }));
+        card.appendChild(ucm.fold("How deploying works", el("div", { "class": "ucm-sub", text: "Every deploy and rollback writes the saved search disabled. Enabling is a separate, audited step. The search runs as its owner. To see it in Settings > Searches, reports, and alerts, set Owner to All: that page lists only your own searches by default." })));
         return card;
     }
 
@@ -1099,9 +1100,14 @@ function ucmViewMain($, ucm) {
         if (open) { plan.panel.removeAttribute("hidden"); } else { plan.panel.setAttribute("hidden", "hidden"); }
     }
 
+    var TAB_OF = { "ucm-sec-requirements": "requirements", "ucm-sec-spl": "search", "ucm-sec-selection": "deploy",
+        "ucm-sec-deployment": "deploy", "ucm-sec-details": "details" };
+    var tabset = null;
+
     function jump(id, label) {
         return el("a", { href: "#" + id, text: label, onclick: function (ev) {
             if (ev && ev.preventDefault) { ev.preventDefault(); }
+            if (tabset && TAB_OF[id]) { tabset.select(TAB_OF[id]); }
             if (PLAN_ANCHORS.indexOf(id) >= 0) { setPlan(true); }
             var target = document.getElementById(id);
             if (target && target.scrollIntoView) { target.scrollIntoView(); }
@@ -1111,6 +1117,59 @@ function ucmViewMain($, ucm) {
     function tile(title, anchor, nodes) {
         return el("div", { "class": "ucm-card ucm-tile" }, el("div", { "class": "ucm-sub", text: title }),
             nodes, el("div", {}, jump(anchor, "Details")));
+    }
+
+    /* The one thing to do next, from the readiness state and where the deployment stands (D-105). */
+    function nextStep(uc) {
+        var rd = uc.readiness;
+        var view = uc.deployment || {};
+        var dep = view.deployment;
+        var allowed = view.allowed_actions || [];
+        var kind = "info", title, body, target = "ucm-sec-deployment", label = "Open the Deploy tab";
+        if (!dep && view.blocked) {
+            return ucm.stateBox("info", "Next step: none here", view.blocked);
+        }
+        if (dep) {
+            var live = (dep.live && dep.live.status) || "absent";
+            switch (dep.state) {
+            case "draft":
+                title = "Next step: submit the draft for approval";
+                body = allowed.indexOf("submit") >= 0 ? "A draft is saved. Submit it from the Deploy tab." : "A draft is saved. Someone with ucm_run_discovery or ucm_deploy submits it.";
+                break;
+            case "pending_approval":
+                kind = "warn"; title = "Next step: approval";
+                body = "A person with ucm_deploy approves or rejects the submitted revision." + (allowed.indexOf("approve") >= 0 ? " You can approve it." : "");
+                break;
+            case "approved":
+                title = "Next step: deploy";
+                body = "The revision is approved. Deploying writes the saved search disabled; enabling is a separate step.";
+                break;
+            case "deployed":
+                if (live === "enabled") { kind = "ok"; title = "Running"; body = "The saved search is enabled."; }
+                else { title = "Deployed and disabled"; body = "Review the saved search, then enable it from the Deploy tab."; }
+                break;
+            case "rejected":
+            case "failed":
+                kind = "high"; title = "Next step: fix and resubmit";
+                body = dep.state === "failed" ? "The last deployment failed" + (dep.last_error ? ": " + dep.last_error : ".") : "The revision was rejected. Save a new revision.";
+                break;
+            default:
+                title = "Retired"; body = "This deployment was retired."; label = "Open the Deploy tab";
+            }
+            return ucm.stateBox(kind, title, [body, " ", jump(target, label)]);
+        }
+        if (!rd) {
+            return ucm.stateBox("info", "Next step: assess this use case",
+                ["It has not been evaluated against your data yet. Run discovery on Data Inventory; assessment follows. ", el("a", { href: "ucm_inventory", text: "Open Data Inventory" })]);
+        }
+        var open = (rd.blockers || []).length + (rd.gaps || []).length;
+        if (rd.state === "ready") {
+            return ucm.stateBox("ok", "Next step: select it and plan a deployment",
+                ["Every requirement that was checked is met. ", jump("ucm-sec-deployment", "Open the Deploy tab")]);
+        }
+        kind = rd.state === "partially_ready" ? "warn" : "high";
+        title = (rd.state === "partially_ready" ? "Partly ready" : "Not ready") + (open ? ": " + open + " requirement" + (open === 1 ? "" : "s") + " to fix" : "");
+        return ucm.stateBox(kind, title, ["See what is missing on the Requirements and data tab. ", jump("ucm-sec-requirements", "Open it")]);
     }
 
     /* Requirements -> readiness -> deployment, then the user's own decision. */
@@ -1631,7 +1690,9 @@ function ucmViewMain($, ucm) {
             el("div", { "class": "ucm-plan" }, status,
                 el("div", { "class": "ucm-actions" }, toggle,
                     el("span", { "class": "ucm-sub", text: can.length ? "Available to you now: " + can.join(", ") + "." :
-                        "No deployment action is available to you right now; the panel explains why." })),
+                        ((view.allowed_actions || []).indexOf("draft") >= 0
+                            ? "You can save a draft. The other actions are not available to you now; the panel says why."
+                            : "No deployment action is available to you right now; the panel explains why.") })),
                 panel)));
     }
 
@@ -1668,61 +1729,71 @@ function ucmViewMain($, ucm) {
             el("div", { "class": "ucm-sub", text: [p.provider_version ? "Catalogue version " + p.provider_version : "",
                 p.imported_at ? "imported " + p.imported_at.replace("T", " ").replace("Z", " UTC") : ""].filter(Boolean).join(", ") })));
 
-        root.appendChild(el("div", { "class": "ucm-actions ucm-jump" }, el("span", { "class": "ucm-sub", text: "Jump to:" }),
-            jump("ucm-sec-requirements", "Requirements and readiness"), jump("ucm-sec-spl", "SPL and search"),
-            jump("ucm-sec-selection", "Your selection"), jump("ucm-sec-deployment", "Plan deployment"), jump("ucm-sec-details", "Details")));
-        root.appendChild(summaryStrip(uc));
+        var rd = uc.readiness;
         var elsewhere = externalBox(uc);
-        if (elsewhere) { root.appendChild(elsewhere); }
-
-        root.appendChild(section("Description", text(uc.description)));
-        root.appendChild(section("Business value", text(uc.business_value)));
-        root.appendChild(anchored("ucm-sec-requirements", section("Requirements and readiness",
-            readinessBox(uc),
-            requirementsTable(uc.requirements, uc.readiness),
-            macroBox(uc),
-            el("div", { "class": "ucm-sub", text: "Requirements come from the provider record or are derived from its SPL; derived requirements are hypotheses with lower confidence and weight. " +
-                "Readiness combines the requirement results, and enabling a deployment is gated on it (see Deployment)." }),
-            ucm.legend("What the statuses mean", ucm.STATUSES, ucm.statusBadge, ucm.STATUS_HELP),
-            el("details", { "class": "ucm-details" }, el("summary", { text: "Provider data-source description" }), text(uc.data_sources_text)),
-            uc.required_fields.length ? el("div", {}, el("strong", { text: "Required fields: " }), ucm.chips(uc.required_fields)) : null,
-            uc.datamodel_acceleration_text ? el("details", { "class": "ucm-details" }, el("summary", { text: "Data model acceleration notes" }), text(uc.datamodel_acceleration_text)) : null)));
-        var guidance = guidanceBox(uc);
-        if (guidance) { root.appendChild(guidance); }
-        var handoff = handoffBox(uc);
-        if (handoff) { root.appendChild(handoff); }
         var lineage = lineageBox(uc);
-        if (lineage) { root.appendChild(lineage); }
+        var guidance = guidanceBox(uc);
+        var handoff = handoffBox(uc);
+        var open = rd ? (rd.blockers || []).length + (rd.gaps || []).length : 0;
+
+        var summaryPanel = [summaryStrip(uc), nextStep(uc), elsewhere, lineage,
+            section("Description", text(uc.description)),
+            section("Business value", text(uc.business_value)),
+            section("Scope and testing", scopeAndTesting(uc)),
+            section("Known false positives", text(uc.known_false_positives))];
+
+        var requirementsPanel = [anchored("ucm-sec-requirements", section("Requirements and readiness",
+                readinessBox(uc),
+                requirementsTable(uc.requirements, uc.readiness),
+                macroBox(uc),
+                ucm.fold("Where requirements come from", el("div", { "class": "ucm-sub", text: "Requirements come from the provider record or are derived from its SPL; derived requirements are hypotheses with lower confidence and weight. " +
+                    "Readiness combines the requirement results, and enabling a deployment is gated on it (see Deployment)." })),
+                ucm.legend("What the statuses mean", ucm.STATUSES, ucm.statusBadge, ucm.STATUS_HELP),
+                el("details", { "class": "ucm-details" }, el("summary", { text: "Provider data-source description" }), text(uc.data_sources_text)),
+                uc.required_fields.length ? el("div", {}, el("strong", { text: "Required fields: " }), ucm.chips(uc.required_fields)) : null,
+                uc.datamodel_acceleration_text ? el("details", { "class": "ucm-details" }, el("summary", { text: "Data model acceleration notes" }), text(uc.datamodel_acceleration_text)) : null)),
+            guidance,
+            section("Dependencies", dependencies(uc))];
+
         var sources = [{ label: "Primary search", spl: uc.spl, primary: true }, { label: "CIM search", spl: uc.cim_spl, primary: false }]
             .concat(uc.spl_variants.map(function (v) { return { label: "Variant: " + v.model, spl: v.spl, primary: false }; }));
-        root.appendChild(anchored("ucm-sec-spl", section("SPL and search",
-            ucm.stateBox("info", "Imported SPL is untrusted content.", "It is shown for review. The catalogue and SUNavigator's checks never run it; only the bounded preview and, at your request, the search below do."),
-            spl("Primary search", uc.spl) || text("", "No primary SPL supplied."), spl("CIM search", uc.cim_spl),
-            uc.spl_variants.map(function (v) { return spl("Variant: " + v.model + " (" + v.sourcetypes.join(", ") + ")", v.spl); }),
-            validationBox(uc),
-            searchBox(uc, sources))));
-        root.appendChild(anchored("ucm-sec-details", el("div", { "class": "ucm-section" })));
-        root.appendChild(section("Dependencies", dependencies(uc)));
-        root.appendChild(section("Implementation", text(uc.instructions),
-            uc.detailed_instructions ? el("details", { "class": "ucm-details" }, el("summary", { text: "Detailed implementation guide" }), text(uc.detailed_instructions)) : null,
-            uc.visualization ? el("details", { "class": "ucm-details" }, el("summary", { text: "Suggested visualization" }), text(uc.visualization)) : null));
-        root.appendChild(section("Scope and testing", scopeAndTesting(uc)));
-        root.appendChild(section("Framework mappings", frameworks(uc)));
-        root.appendChild(section("Known false positives", text(uc.known_false_positives)));
-        root.appendChild(section("References", references(uc)));
-        root.appendChild(planSection(uc));
-        root.appendChild(section("Provenance", kv([
-            ["Provider", p.provider], ["Provider record id", p.provider_record_id],
-            ["Catalogue version", p.provider_version], ["Source commit", el("span", { "class": "ucm-mono", text: p.source_ref })],
-            ["Source", p.source_url.indexOf("https://") === 0
-                ? el("a", { href: p.source_url, target: "_blank", rel: "noopener noreferrer", text: p.source_path })
-                : p.source_url],
-            ["Git blob SHA (verified)", el("span", { "class": "ucm-mono", text: p.source_blob_sha })],
-            ["Content hash (SHA-256)", el("span", { "class": "ucm-mono", text: p.source_hash })],
-            ["Schema", p.source_schema], ["Imported (UTC)", p.imported_at],
-            ["Normalizer", p.normalizer_version + (uc.normalized_with !== p.normalizer_version ? " (displayed with " + uc.normalized_with + ")" : "")],
-            ["Last reviewed", uc.last_reviewed], ["Reviewer", uc.reviewer],
-            ["Validation warnings", String(uc.validation_warning_count || 0)]]), providerExtras(uc)));
+        var searchPanel = [anchored("ucm-sec-spl", section("SPL and search",
+                ucm.stateBox("info", "Imported SPL is untrusted content.", "It is shown for review. The catalogue and SUNavigator's checks never run it; only the bounded preview and, at your request, the search below do."),
+                spl("Primary search", uc.spl) || text("", "No primary SPL supplied."), spl("CIM search", uc.cim_spl),
+                uc.spl_variants.map(function (v) { return spl("Variant: " + v.model + " (" + v.sourcetypes.join(", ") + ")", v.spl); }),
+                validationBox(uc),
+                searchBox(uc, sources))),
+            section("Implementation", text(uc.instructions),
+                uc.detailed_instructions ? el("details", { "class": "ucm-details" }, el("summary", { text: "Detailed implementation guide" }), text(uc.detailed_instructions)) : null,
+                uc.visualization ? el("details", { "class": "ucm-details" }, el("summary", { text: "Suggested visualization" }), text(uc.visualization)) : null)];
+
+        var deployPanel = [handoff, planSection(uc)];
+
+        var detailsPanel = [anchored("ucm-sec-details", el("div", { "class": "ucm-section" })),
+            section("Framework mappings", frameworks(uc)),
+            section("References", references(uc)),
+            section("Provenance", kv([
+                ["Provider", p.provider], ["Provider record id", p.provider_record_id],
+                ["Catalogue version", p.provider_version], ["Source commit", el("span", { "class": "ucm-mono", text: p.source_ref })],
+                ["Source", p.source_url.indexOf("https://") === 0
+                    ? el("a", { href: p.source_url, target: "_blank", rel: "noopener noreferrer", text: p.source_path })
+                    : p.source_url],
+                ["Git blob SHA (verified)", el("span", { "class": "ucm-mono", text: p.source_blob_sha })],
+                ["Content hash (SHA-256)", el("span", { "class": "ucm-mono", text: p.source_hash })],
+                ["Schema", p.source_schema], ["Imported (UTC)", p.imported_at],
+                ["Normalizer", p.normalizer_version + (uc.normalized_with !== p.normalizer_version ? " (displayed with " + uc.normalized_with + ")" : "")],
+                ["Last reviewed", uc.last_reviewed], ["Reviewer", uc.reviewer],
+                ["Validation warnings", String(uc.validation_warning_count || 0)]]), providerExtras(uc))];
+
+        var hash = (window.location.hash || "").replace(/^#/, "");
+        tabset = ucm.tabs({ param: "tab", initial: ucm.queryParams().tab || TAB_OF[hash] || "", tabs: [
+            { id: "summary", label: "Summary", node: summaryPanel },
+            { id: "requirements", label: "Requirements and data", count: open, node: requirementsPanel },
+            { id: "search", label: "Search", node: searchPanel },
+            { id: "deploy", label: "Deploy", node: deployPanel },
+            { id: "details", label: "Details", node: detailsPanel }] });
+        if (tabset.current() === "deploy") { plan.open = true; setPlan(true); }
+        root.appendChild(tabset.node);
     }
 
     if (!id) {
@@ -1732,8 +1803,11 @@ function ucmViewMain($, ucm) {
     if (/^#ucm-sec-(selection|deployment)$/.test(window.location.hash || "")) { plan.open = true; }
 
     function load() {
-        ucm.get("usecase", { id: id }).done(render).fail(function (err) {
-            ucm.clear(root).appendChild(ucm.stateBox("error", "The use case could not be loaded.", err.message));
+        ucm.withMe(function (who) {
+            me = who;
+            ucm.get("usecase", { id: id }).done(render).fail(function (err) {
+                ucm.clear(root).appendChild(ucm.stateBox("error", "The use case could not be loaded.", err.message));
+            });
         });
     }
 

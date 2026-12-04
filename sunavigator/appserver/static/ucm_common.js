@@ -926,7 +926,71 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
         return box;
     }
 
-    return {
+    /* Who is asking (D-105). Pages leave out the buttons the caller's role cannot use; the server still checks every
+       request. When the answer cannot be read, everything stays visible, as before. */
+    var whoKnown = null;
+
+    function withMe(callback) {
+        function answer(data) {
+            var caps = data && data.capabilities;
+            callback({ user: (data && data.user) || "", known: !!caps,
+                can: function (cap) { return caps ? caps[cap] === true : true; } });
+        }
+        if (whoKnown) { answer(whoKnown.data); return; }
+        api.get("me").done(function (data) { whoKnown = { data: data }; answer(data); })
+            .fail(function () { whoKnown = { data: null }; answer(null); });
+    }
+
+    /* One line that says what the reader may not do here, in place of the buttons that were left out. */
+    function readOnlyNote(text) {
+        return el("div", { "class": "ucm-sub ucm-readonly", text: text });
+    }
+
+    /* A folded explanation: the answer stays on screen, the reasons are one click away. */
+    function fold(summary, nodes) {
+        return el("details", { "class": "ucm-details ucm-why" }, el("summary", { text: summary }), nodes);
+    }
+
+    /* Tabs (D-105). Every panel is built once and only the chosen one is shown. The choice is kept in ?tab= so a link
+       or a reload lands on the same panel. spec: { param, tabs: [{ id, label, count, node }], initial, onSelect }. */
+    function tabs(spec) {
+        var param = spec.param || "tab";
+        var list = el("div", { "class": "ucm-tabs", role: "tablist" });
+        var panels = el("div", { "class": "ucm-tabpanels" });
+        var parts = {};
+        var current = "";
+        function select(id, keepUrl) {
+            if (!parts[id]) { id = spec.tabs[0].id; }
+            current = id;
+            spec.tabs.forEach(function (t) {
+                var on = t.id === id;
+                parts[t.id].button.setAttribute("aria-selected", on ? "true" : "false");
+                parts[t.id].button.setAttribute("class", "ucm-tab" + (on ? " ucm-tab-on" : ""));
+                if (on) { parts[t.id].panel.removeAttribute("hidden"); } else { parts[t.id].panel.setAttribute("hidden", "hidden"); }
+            });
+            if (!keepUrl) {
+                var q = queryParams();
+                q[param] = id === spec.tabs[0].id ? "" : id;
+                setQueryParams(q);
+            }
+            if (spec.onSelect) { spec.onSelect(id); }
+        }
+        spec.tabs.forEach(function (t) {
+            var button = el("button", { type: "button", role: "tab", "class": "ucm-tab", "aria-selected": "false",
+                "aria-controls": "ucm-tabpanel-" + t.id, onclick: function () { select(t.id); } },
+                t.label, t.count ? el("span", { "class": "ucm-tab-count", text: String(t.count) }) : null);
+            var panel = el("div", { "class": "ucm-tabpanel", role: "tabpanel", id: "ucm-tabpanel-" + t.id, hidden: "hidden" }, t.node);
+            parts[t.id] = { button: button, panel: panel };
+            list.appendChild(button);
+            panels.appendChild(panel);
+        });
+        select(spec.initial || queryParams()[param] || "", true);
+        return { node: el("div", { "class": "ucm-tabset" }, list, panels), select: select, current: function () { return current; },
+            has: function (id) { return !!parts[id]; } };
+    }
+
+    var api = {
+        withMe: withMe, readOnlyNote: readOnlyNote, fold: fold, tabs: tabs,
         accessBadge: accessBadge, accessBox: accessBox, lintBox: lintBox, rowBoundNote: rowBoundNote, jobErrors: jobErrors, jobFailureBox: jobFailureBox, schedulerCard: schedulerCard,
         modal: modal, qualityBadges: qualityBadges, QUALITY_FLAGS: QUALITY_FLAGS, providerBadge: providerBadge, providerLabel: providerLabel, refreshBar: refreshBar, selfApprovalBox: selfApprovalBox, reindexHint: reindexHint, notify: notify, confirmAction: confirmAction, askText: askText,
         get: get, post: post, postRaw: postRaw, el: el, clear: clear, badge: badge,
@@ -946,4 +1010,5 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
         CRITICALITY: ["critical", "high", "medium", "low", "unknown"],
         DIFFICULTY: ["beginner", "intermediate", "advanced", "expert", "unknown"]
     };
+    return api;
 });

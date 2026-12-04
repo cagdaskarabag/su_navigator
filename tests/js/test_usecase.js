@@ -461,10 +461,81 @@ Object.assign(tests, {
         assert.notStrictEqual(planPanel(v).getAttribute("hidden"), null);
         assert.ok(/retired/.test(v.root.textContent.replace(planPanel(v).textContent, "")), "state outside the panel");
     },
-    "the plan comes after the content sections": function () {
+    "the page is five tabs and only the first is shown": function () {
         var v = open(fixture("fenre_plain"));
-        var t = v.root.textContent;
-        assert.ok(t.indexOf("References") < t.indexOf("Plan deployment", t.indexOf("Jump to") + 200));
+        var tabs = v.root.find(function (n) { return n.getAttribute("role") === "tab"; });
+        assert.deepStrictEqual(tabs.map(function (t) { return t.textContent.replace(/\d+$/, ""); }),
+            ["Summary", "Requirements and data", "Search", "Deploy", "Details"]);
+        var panels = v.root.find(function (n) { return n.getAttribute("role") === "tabpanel"; });
+        assert.strictEqual(panels.length, 5);
+        assert.deepStrictEqual(panels.map(function (p) { return p.getAttribute("hidden") === null; }), [true, false, false, false, false]);
+        assert.deepStrictEqual(tabs.map(function (t) { return t.getAttribute("aria-selected"); }), ["true", "false", "false", "false", "false"]);
+    },
+    "a tab opens its panel and the address keeps the use case and the tab": function () {
+        var v = open(fixture("fenre_plain"));
+        var tabs = v.root.find(function (n) { return n.getAttribute("role") === "tab"; });
+        tabs[2].dispatch("click");
+        var panels = v.root.find(function (n) { return n.getAttribute("role") === "tabpanel"; });
+        assert.deepStrictEqual(panels.map(function (p) { return p.getAttribute("hidden") === null; }), [false, false, true, false, false]);
+        assert.ok(/[?&]tab=search/.test(v.urls[v.urls.length - 1]), v.urls.join(" "));
+        assert.ok(/id=/.test(v.urls[v.urls.length - 1]), "the use case id stays in the address");
+        tabs[0].dispatch("click");
+        assert.ok(!/tab=/.test(v.urls[v.urls.length - 1]), "the first tab needs no parameter");
+    },
+    "?tab= and an old #anchor open the right tab, and an unknown tab opens the first": function () {
+        var uc = fixture("fenre_plain");
+        function shown(v) {
+            return v.root.find(function (n) { return n.getAttribute("role") === "tabpanel"; })
+                .map(function (p, i) { return p.getAttribute("hidden") === null ? i : -1; }).filter(function (i) { return i >= 0; })[0];
+        }
+        assert.strictEqual(shown(open(uc, {}, { search: "?id=" + encodeURIComponent(uc.content_id) + "&tab=deploy" })), 3);
+        assert.strictEqual(shown(open(uc, {}, { search: "?id=" + encodeURIComponent(uc.content_id) + "&tab=nonsense" })), 0);
+        assert.strictEqual(shown(open(uc, {}, { hash: "#ucm-sec-spl" })), 2);
+        assert.strictEqual(shown(open(uc, {}, { hash: "#ucm-sec-deployment" })), 3);
+        assert.strictEqual(planPanel(open(uc, {}, { search: "?id=" + encodeURIComponent(uc.content_id) + "&tab=deploy" })).getAttribute("hidden"), null,
+            "the deployment panel is open when the Deploy tab is the one asked for");
+    },
+    "the Details links in the summary switch to the tab that holds the section": function () {
+        var v = open(fixture("fenre_plain"));
+        var links = v.root.find(function (n) { return n.tagName === "A" && n.textContent === "Details" && /^#ucm-sec-/.test(n.getAttribute("href") || ""); });
+        assert.ok(links.length >= 3, "one link per tile");
+        links.filter(function (a) { return a.getAttribute("href") === "#ucm-sec-requirements"; })[0].dispatch("click");
+        assert.ok(/tab=requirements/.test(v.urls[v.urls.length - 1]));
+    },
+    "the summary says what to do next": function () {
+        var uc = fixture("fenre_plain");
+        function next(v) { return v.root.find(function (n) { return /Next step|Partly ready|Not ready|Running|Deployed and disabled|Retired/.test(n.textContent) && /ucm-state/.test(n.getAttribute("class") || ""); }); }
+        var v = open(uc);
+        var box = next(v);
+        assert.ok(box.length > 0, "a next-step box is on the page");
+        var text = box[0].textContent;
+        assert.ok(/Next step|Partly ready|Not ready/.test(text), text);
+        uc.readiness = null;
+        assert.ok(/Next step: assess this use case/.test(open(uc).root.textContent));
+        var ready = fixture("fenre_plain");
+        ready.readiness = Object.assign({}, ready.readiness, { state: "ready", blockers: [], gaps: [] });
+        assert.ok(/Next step: select it and plan a deployment/.test(open(ready).root.textContent));
+        var partial = fixture("fenre_plain");
+        partial.readiness = Object.assign({}, partial.readiness, { state: "partially_ready", blockers: [], gaps: [{ type: "index", value: "x" }, { type: "sourcetype", value: "y" }] });
+        assert.ok(/Partly ready: 2 requirements to fix/.test(open(partial).root.textContent));
+    },
+    "a reader without the run discovery capability does not get the assess or parse buttons": function () {
+        var uc = fixture("fenre_plain");
+        var reader = { user: "reader", capabilities: { ucm_manage_content: false, ucm_run_discovery: false, ucm_deploy: false, ucm_admin: false } };
+        var v = open(uc, { me: reader });
+        var labels = v.root.find(function (n) { return n.tagName === "BUTTON"; }).map(function (b) { return b.textContent; });
+        ["Assess now", "Re-assess now", "Parse and sample fields", "Bounded preview"].forEach(function (l) {
+            assert.strictEqual(labels.indexOf(l), -1, l + " is left out");
+        });
+        assert.ok(/Parsing and previewing need the ucm_run_discovery capability/.test(v.root.textContent));
+        var analyst = Object.assign({}, reader, { capabilities: Object.assign({}, reader.capabilities, { ucm_run_discovery: true }) });
+        var w = open(uc, { me: analyst });
+        var labels2 = w.root.find(function (n) { return n.tagName === "BUTTON"; }).map(function (b) { return b.textContent; });
+        assert.ok(labels2.indexOf("Parse and sample fields") >= 0 && labels2.indexOf("Bounded preview") >= 0);
+        assert.ok(labels2.indexOf("Re-assess now") >= 0 || labels2.indexOf("Assess now") >= 0);
+        var unknown = open(uc, {});
+        assert.ok(unknown.root.find(function (n) { return n.tagName === "BUTTON" && n.textContent === "Parse and sample fields"; }).length === 1,
+            "when who is asking cannot be read, nothing is hidden (the server still decides)");
     },
     "a twin is linked in both directions with the provider role and the deploy-once note": function () {
         var fen = fixture("fenre_plain");

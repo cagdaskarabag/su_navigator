@@ -22,7 +22,8 @@ function ucmViewMain($, ucm) {
         technique: params.technique || "", framework: params.framework || "",
         clause: params.clause || "", gaps: params.gaps || "",
         cat: params.cat || "", catv: params.catv || "", catq: params.catq || "", catu: params.catu || "",
-        catg: params.catg || "", catw: params.catw || ""
+        catg: params.catg || "", catw: params.catw || "",
+        tab: params.tab || ""
     };
     var LEVEL_LABEL = { catalogue: "In catalogue", ready: "Data ready", deployed: "Deployed", enabled: "Enabled",
         operational: "Ran without error (not a statement about data)" };
@@ -48,7 +49,8 @@ function ucmViewMain($, ucm) {
         ucm.setQueryParams({ framework_id: state.framework_id, version: state.version, domain: state.domain,
             operational: state.operational, hours: state.operational ? state.hours : "",
             technique: state.technique, framework: state.framework, clause: state.clause, gaps: state.gaps,
-            cat: state.cat, catv: state.catv, catq: state.catq, catu: state.catu, catg: state.catg, catw: state.catw });
+            cat: state.cat, catv: state.catv, catq: state.catq, catu: state.catu, catg: state.catg, catw: state.catw,
+            tab: state.tab });
     }
 
     function query(extra) {
@@ -533,12 +535,14 @@ function ucmViewMain($, ucm) {
         var frameworksBox = el("div", {});
         var cataloguesBox = el("div", {});
         var opsBox = el("div", {});
+        var guess = state.tab || (state.cat || state.catv || state.catq || state.catu || state.catg || state.catw ? "catalogues"
+            : (state.framework || state.clause ? "frameworks" : ""));
+        var list = [{ id: "attack", label: "Techniques and gaps", node: [matrixBox, techniqueBox] },
+            { id: "frameworks", label: "Other frameworks", node: frameworksBox },
+            { id: "catalogues", label: "Control catalogues", node: cataloguesBox }];
+        if (state.operational) { list.push({ id: "operations", label: "Run status", node: opsBox }); }
         root.appendChild(toolbar);
-        root.appendChild(matrixBox);
-        root.appendChild(techniqueBox);
-        root.appendChild(frameworksBox);
-        root.appendChild(cataloguesBox);
-        root.appendChild(opsBox);
+        root.appendChild(ucm.tabs({ param: "tab", initial: guess, tabs: list, onSelect: function (id) { state.tab = id === "attack" ? "" : id; } }).node);
         ucm.get("frameworks", query()).done(function (data) {
             var allDefs = data.definitions || [];
             var defs = allDefs.filter(function (d) { return d.kind !== "controls"; });
