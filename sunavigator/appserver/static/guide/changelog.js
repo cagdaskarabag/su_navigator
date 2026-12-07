@@ -34,7 +34,7 @@ define([], function () {
     "  remembered, so each category downloaded it again. `release_base._provider` now remembers a read failure for the life of the provider\n" +
     "  (one sync run) and raises the same error; integrity failures still retry. Applies to Sigma and ESCU. Two tests (the first fails without the fix).\n" +
     "- **Not changed.** N-16, N-17, N-18, migration 0008, no feature.\n" +
-    "- **Tests.** 1372 unit tests. __CI__\n" +
+    "- **Tests.** 1372 unit tests. GitHub Actions on the branch (run 47817578717): unit (3.9) and unit (3.13) pass, the package job builds and AppInspect (cloud tags) passes; 0.22.3 package locally: AppInspect plain 0 errors, 0 failures (6 warnings), cloud 0 errors, 0 failures (5 warnings). **Not run on a live Splunk.**\n" +
     "\n" +
     "## 0.22.2 (build 42), 7 Dec 2026\n" +
     "\n" +
