@@ -6,6 +6,8 @@ This document says what exists, why, how it fits together, how to build and test
 
 It describes the state of the code at **SUNavigator 0.22.3 (build 43), 7 Dec 2026**. Version numbers and test counts change every release: read them from `sunavigator/default/app.conf`, `CHANGELOG.md` and the CI run.
 
+Coding agents: read [AGENTS.md](../AGENTS.md) first, then [LOCAL_AGENT_HANDOVER.md](LOCAL_AGENT_HANDOVER.md) for the current state of the work.
+
 Contents
 
 1. What SUNavigator is

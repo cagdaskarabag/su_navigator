@@ -34,6 +34,8 @@ Current state: SUNavigator 0.22.3 (build 43). Last full sweep: 7 Dec 2026 for th
 | `docs/FINAL_REPORT.md` | Historical snapshot (0.11.0 report and 0.17.x sections) | Status note, 30 Nov 2026 | Not updated; add a new dated section for new work |
 | `docs/IMPLEMENTATION_PLAN.md` | Historical (work packages to 0.11.0) | Status note, 30 Nov 2026 | Not updated |
 | `docs/PROJECT_DISCOVERY.md` | Historical (Phase Zero, 19 Nov 2026) | Status note, 30 Nov 2026 | Not updated |
+| `AGENTS.md` | Current (rules for coding agents) | 0.22.3, 7 Dec 2026 | Maintainer, when a rule changes |
+| `docs/LOCAL_AGENT_HANDOVER.md` | Current snapshot (state of the work, open checks) | 7 Dec 2026 | Whoever hands the work over next |
 | `docs/STRATEGY_ROADMAP.md` | Historical proposal (28 Nov 2026) | Status note, 30 Nov 2026 | Not updated; the decisions it lists are in `DECISIONS.md` |
 | `docs/ESCU_REMOTE_ROADMAP.md` | Historical proposal (29 Nov 2026, built in 0.15.0) | Status note, 30 Nov 2026 | Not updated |
 | `docs/IN_APP_HELP_PLAN.md` | Plan (field help panels not built; the documents themselves are in the app since 0.21.0) | Status note, 30 Nov 2026 | Maintainer, if the plan changes |

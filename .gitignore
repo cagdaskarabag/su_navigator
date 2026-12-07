@@ -5,3 +5,8 @@ appinspect.json
 sunavigator/local/
 sunavigator/metadata/local.meta
 .DS_Store
+
+sun_discovery_diag.txt
+.env
+.env.*
+*.env
