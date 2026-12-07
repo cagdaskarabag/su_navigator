@@ -45,6 +45,7 @@ function openSources(opts) {
             { category_id: "1", provider: "escu", name: "Endpoint", imported_count: 0 }] },
         "provider/manifest": function (params) {
             if (opts.refused) { var refused = new Error("invalid ref"); refused.status = 400; return refused; }
+            if (opts.forbidden) { var denied = new Error("missing capability ucm_manage_content"); denied.status = 403; return denied; }
             if (opts.manifestError) { return new Error("ref must be an ESCU release tag such as v6.11.1"); }
             return { provider: params.provider, provider_version: "6.11.1", source_ref: "escu-release:v6.11.1:sha256:" + new Array(65).join("a"),
                 pin_ref: "v6.11.1", requested_ref: "latest", schema_version: "1.0", warnings: [],
@@ -145,6 +146,34 @@ var tests = {
         var v = open({ active: 1, summary: { version: 6, outdated: 0 } });
         press(v, "Verify audit chain");
         assert.ok(/Could not verify the audit chain/.test(v.root.textContent));
+    },
+    "a 403 on Verify audit chain names the missing capability, not a generic failure": function () {
+        var err = new Error("missing capability ucm_manage_content or ucm_admin");
+        err.status = 403;
+        var v = open({ active: 1, summary: { version: 6, outdated: 0 } }, err);
+        press(v, "Verify audit chain");
+        var t = v.root.textContent;
+        assert.ok(/You cannot verify the audit chain/.test(t), t);
+        assert.ok(/ucm_manage_content or ucm_admin/.test(t), t);
+        assert.ok(!/Could not verify the audit chain/.test(t), t);
+    },
+    "a 403 on Check provider names the missing capability, not a network error": function () {
+        var v = openSources({ forbidden: true });
+        press(v, "Check provider for categories");
+        var t = v.root.textContent;
+        assert.ok(/You cannot check the provider/.test(t), t);
+        assert.ok(/missing capability ucm_manage_content/.test(t), t);
+        assert.ok(!/could not be reached/.test(t), t);
+    },
+    "the platform card names kvstore as not readable by this role instead of unknown": function () {
+        var v = runView("ucm_content_admin.js", "ucm-admin", { sync: {}, categories: { categories: [] },
+            platform: { platform: "enterprise", version: "10.6.2.5", shc_member: false,
+                capabilities: [{ name: "kvstore", status: "unavailable", evidence: "not readable by this role" }],
+                security_content: {} },
+            audit: { events: [] }, "catalog/facets": new Error("x") });
+        var t = v.root.textContent;
+        assert.ok(/not readable by this role/.test(t), t);
+        assert.ok(!/kvstore\/status not readable by caller/.test(t), t);
     },
     "the content source drop-down is built from the server list and names each licence": function () {
         var v = openSources();

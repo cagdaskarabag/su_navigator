@@ -24,6 +24,18 @@ These apply to the current code and are not release entries. The release entries
   `admin`) can read the settings page and is refused on write (`conf_write_denied`). An `admin` session writes, including
   stanza names with a colon. The worker picking up a changed interval was not shown. D-110.
 
+## 0.22.6 (build 46), 7 Dec 2026
+
+Decision D-114. Five wording and layout defects, no product change.
+
+- **Check provider (#34).** A 403 or a missing-capability refusal is "You cannot check the provider.", not "The provider could not be reached." A 400 is still a refused ref; anything else is still a reachability error.
+- **Audit-chain refusal (#35).** `GET audit` and `POST audit/verify` now say `missing capability ucm_manage_content or ucm_admin`. The page titles a 403 "You cannot verify the audit chain."
+- **Platform kvstore (#37).** HTTP 401/403 on `kvstore/status` is `unavailable` with evidence "not readable by this role". Other failures stay `unknown`. The Platform card shows that badge.
+- **Enable note (#38).** "Enabling is blocked while readiness is …" is shown only when the use case's readiness state is in `[deployment] block_enable_states`.
+- **Delete mapping (#39).** Deleting a local mapping asks first (`ucm.confirmAction`), same helper as retire.
+- **Not changed.** Deploy, four-eyes, N-16, N-18, Recommended next, custom deploy (D-113).
+- **Tests.** 1381 unit tests. The three new ones are `KvstoreRoleTest` (403/401 vs 500). The audit-chain 403 message is asserted on the existing verify test. Node tests of the five pages.
+
 ## 0.22.5 (build 45), 7 Dec 2026
 
 Decision D-113. A use case written in the app goes through the same deploy workflow as provider content.

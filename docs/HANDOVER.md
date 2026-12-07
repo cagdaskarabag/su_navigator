@@ -469,7 +469,7 @@ Authoritative lists: `docs/ISSUES_PENDING.md`, `docs/ROADMAP.md`, `docs/FEATURE_
 5. **Field-presence check (#31)** is unbuilt. The populated check only says whether a data model has events in the last 24 hours.
 6. **Sigma attribution question for counsel**: `docs/LEGAL_COMPLIANCE_ANALYSIS.md` section 6.
 7. **LDAP and SAML** on a cluster: replication of IdP settings and certificates, signed AuthnRequests, HTTPS and other identity providers (`docs/AUTH_VERIFICATION.md` section 2).
-8. **Scale and usability items**: counts above the KV row bound (#24 in GitHub, N-08 in `ISSUES_PENDING.md`); confirmation before deleting a local mapping (#39), the fixture import control (#40); in-app help (`docs/IN_APP_HELP_PLAN.md`). Role-aware buttons shipped in 0.22.0 (#36, closed).
+8. **Scale and usability items**: counts above the KV row bound (#24 in GitHub, N-08 in `ISSUES_PENDING.md`); the fixture import control (#40); in-app help (`docs/IN_APP_HELP_PLAN.md`). Role-aware buttons shipped in 0.22.0 (#36, closed). Confirmation before deleting a local mapping shipped in 0.22.6 (#39, closed).
 9. **A human security review** (#32) of the paths listed in `docs/SECURITY.md`. Do not describe the app as reviewed.
 10. **Browser smoke test in CI** for the Splunk Web pages (#15).
 11. **Leader gate fails open on a degraded search head cluster (N-16, accepted, not fixed, D-110).** Fail-closed policy, acceptance tests and the cluster checks needed are in N-16. Validated: normal captain election and a planned captain transfer (0.16.1, D-089). Not validated: any degraded state.

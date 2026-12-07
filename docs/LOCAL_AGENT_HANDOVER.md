@@ -10,11 +10,11 @@ rely on any line of it, check it against `git log`, GitHub Actions and the files
 | Item | State |
 |---|---|
 | Repository | https://github.com/cagdaskarabag/su_navigator, default branch `main` |
-| Release | 0.22.5 (build 45) on branch `cursor/custom-deploy`. 0.22.4 (build 44) is `origin/main` until this merges (`e1242ec`). Tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only; the maintainer tags |
-| Tests | 1378 unit tests (also OK with `UCM_TEST_KV=element_match`, 4 skipped); 22 Node test files |
-| Open branch, not merged | This handover's work is `cursor/custom-deploy` (D-113). `cursor/eligibility-first-slice` is in `main` |
+| Release | 0.22.6 (build 46) on branch `cursor/wording-0-22-6`. 0.22.5 (build 45) is `origin/main` until this merges. Tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only; the maintainer tags |
+| Tests | 1381 unit tests (also OK with `UCM_TEST_KV=element_match`, 4 skipped); 22 Node test files |
+| Open branch, not merged | This handover's work is `cursor/wording-0-22-6` (D-114). `cursor/custom-deploy` is in `main` |
 | Merged branches | `cursor/live-lab-findings-8cce` and `cursor/ci-stabilise-0-22-3-8cce` are in `main` and can be deleted |
-| Last releases, in short | 0.22.1: withdrawing a use case now deletes its readiness row, migration `0008_readiness_orphans`, two named KV Store array behaviours (D-107). 0.22.2: two live-test defects, document versions (D-108). 0.22.3: CI installs PyYAML, `fail-fast` off, an unreadable release package is downloaded once per run (D-109). 0.22.4: Phase 0 closed, Recommended next eligibility (D-110 to D-112). 0.22.5: custom use cases use the same deploy workflow (D-113) |
+| Last releases, in short | 0.22.1: withdrawing a use case now deletes its readiness row, migration `0008_readiness_orphans`, two named KV Store array behaviours (D-107). 0.22.2: two live-test defects, document versions (D-108). 0.22.3: CI installs PyYAML, `fail-fast` off, an unreadable release package is downloaded once per run (D-109). 0.22.4: Phase 0 closed, Recommended next eligibility (D-110 to D-112). 0.22.5: custom use cases use the same deploy workflow (D-113). 0.22.6: wording of #34, #35, #37, #38, #39 (D-114) |
 
 ## 2. The lab
 
@@ -55,8 +55,8 @@ Splunk Enterprise 10.6.2.5, standalone, macOS arm64, `/Applications/Splunk`, KV 
 - **Maintainer checklist #47**: private vulnerability reporting is enabled (the Disable button is present; draft advisory
   works). Still open: whether `v0.11.0` stays the latest release, the feedback link in the release notes. The repository
   description and the `feedback` label are set.
-- **Issues closed 7 Dec 2026 after a check:** #43 to #45, #48 to #51, #25, #33, #36. Still open on purpose: #32,
-  #46, #47, #20, #42, #41, #31, #24, #39, #40, #34, #35, #37, #38, #15.
+- **Issues closed 7 Dec 2026 after a check:** #43 to #45, #48 to #51, #25, #33, #36. **0.22.6 (D-114):** #34, #35, #37, #38, #39. Still open on purpose: #32,
+  #46, #47, #20, #42, #41, #31, #24, #40, #15.
 - Deferred, with no evidence of a problem: tidying migration 0008 (it scans twice and deletes row by row).
 
 ## 5. What we learned (so you do not repeat it)

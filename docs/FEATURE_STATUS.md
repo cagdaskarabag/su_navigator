@@ -1,6 +1,6 @@
-# SUNavigator 0.22.5: feature status
+# SUNavigator 0.22.6: feature status
 
-**Beta.** Version 0.22.5, build 45. Releases 0.18.0 to 0.22.1 were checked by unit tests, Node tests and (0.22.0) pictures rendered in a headless browser; 0.22.0 and 0.22.1 were then run on a local live Splunk (matrix below), 0.22.2 only changes tests and documents; 0.22.4 adds eligibility on Recommended next (unit and Node tests, not live); 0.22.5 deploys custom use cases through the existing workflow (unit and Node tests; live `custom/save` then `deployment/draft` on 10.6.2.5, 7 Dec 2026). The validation dates below are those of the last live runs. Tagging is the maintainer's. The open work is in [ROADMAP.md](ROADMAP.md).
+**Beta.** Version 0.22.6, build 46. Releases 0.18.0 to 0.22.1 were checked by unit tests, Node tests and (0.22.0) pictures rendered in a headless browser; 0.22.0 and 0.22.1 were then run on a local live Splunk (matrix below), 0.22.2 only changes tests and documents; 0.22.4 adds eligibility on Recommended next (unit and Node tests, not live); 0.22.5 deploys custom use cases through the existing workflow (unit and Node tests; live `custom/save` then `deployment/draft` on 10.6.2.5, 7 Dec 2026); 0.22.6 is wording and layout (#34, #35, #37, #38, #39; D-114; unit and Node tests, not live). The validation dates below are those of the last live runs. Tagging is the maintainer's. The open work is in [ROADMAP.md](ROADMAP.md).
 **Validation (30 Nov 2026, 0.17.2).** Splunk Enterprise 10.6.2.5 standalone: full live suite on 0.17.2 (87 tests, OK, 3 skipped). Splunk Enterprise 10.6.2.5 search head cluster with a deployer, three indexer peers and ES 8.8.0 with ESCU 6.11.1: validated on 0.16.1 only (29 Nov 2026, D-089), not re-run on 0.17.x. Splunk Enterprise 10.2.9 standalone: full live suite last run at 0.11.0. Splunk Enterprise 10.4.3: walkthrough of every page by role (user guide); the full live suite was not run there (issue #42). LDAP and SAML sign-in: standalone 10.6.2.5 only (0.17.0, D-094). Splunk Cloud: not validated and not planned; an AppInspect precert with the cloud tag is not a Cloud runtime check. The full matrix is below.
 
 ## Validation matrix
@@ -71,7 +71,7 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Search head cluster | Splunk 10.6.2.5 (validated on 0.16.1 only; see the matrix): three members and a deployer, three indexer peers (RF 3, SF 2), ES 8.8.0. Deployer install, jobs on the captain only (move after a captain transfer, no duplicates), KV data the same on every member, rolling restart without manual action, indexes on the peers listed by discovery, scheduler role reads, live suite on the captain and on another member | §3.7, D-089 |
 | ES 8.8 hand-off | ES 8.8.0 and ESCU 6.11.1 detected; the state of ESCU's shipped search is read; the Content Management link (`ess_content_management`) verified; parallel-copy warning shown | §5.2b, D-089 |
 | Packaging | AppInspect precert, 0.22.0: plain 0 errors, 0 failures (6 warnings, 143 success); `cloud` tag 0 errors, 0 failures (5 warnings, 140 success); same warnings as 0.21.1 (package 0.6 MB). Before, 0.21.1: plain 0 errors, 0 failures (6 warnings, 143 success); `cloud` tag 0 errors, 0 failures (5 warnings, 140 success); the sixth warning reads the Splunk version 10.6.2.5 in the guide text as a private IP | D-019, D-097 |
-| Tests | 1378 unit tests (0.22.5); 22 Node test files for the browser code, all exit 0; lab live suite on 10.6.2.5 standalone, 0.22.1: 84 tests, 2 test defects, 7 skipped (see the matrix); 0.17.2: 87 tests, OK, 3 skipped (ESCU not installed on the lab), before and after the cap; earlier, in both configurations, see [FINAL_REPORT.md](FINAL_REPORT.md) §0.17.1 | `docs/IMPLEMENTATION_PLAN.md` |
+| Tests | 1381 unit tests (0.22.6); 22 Node test files for the browser code, all exit 0; lab live suite on 10.6.2.5 standalone, 0.22.1: 84 tests, 2 test defects, 7 skipped (see the matrix); 0.17.2: 87 tests, OK, 3 skipped (ESCU not installed on the lab), before and after the cap; earlier, in both configurations, see [FINAL_REPORT.md](FINAL_REPORT.md) §0.17.1 | `docs/IMPLEMENTATION_PLAN.md` |
 
 ## Built, limited
 
@@ -102,12 +102,12 @@ Found while writing the user guide. None changes data or exposes anything; all a
 
 | Item | Reference |
 |---|---|
-| A refused **Check provider for categories** says "The provider could not be reached" | issue #34 |
-| The audit-chain refusal names only `ucm_admin`, though `ucm_manage_content` also may verify | issue #35 |
+| ~~A refused **Check provider for categories** says "The provider could not be reached"~~ 403 is "You cannot check the provider." (0.22.6) | issue #34 (closed) |
+| ~~The audit-chain refusal names only `ucm_admin`~~ Names `ucm_manage_content or ucm_admin` (0.22.6) | issue #35 (closed) |
 | ~~Buttons are shown to roles that cannot use them~~ Not drawn since 0.22.0 (the server refused them all along). Closed after `GET ucm/me` on 10.6.2.5 (0.22.5) | issue #36 (closed) |
-| The Platform card shows kvstore as unknown to roles that cannot read it | issue #37 |
-| The enable note ("blocked while readiness is blocked") appears on every use case | issue #38 |
-| Deleting a local source mapping has no confirmation | issue #39 |
+| ~~The Platform card shows kvstore as unknown to roles that cannot read it~~ 401/403 is "not readable by this role" (0.22.6) | issue #37 (closed) |
+| ~~The enable note appears on every use case~~ Shown only when readiness is in `block_enable_states` (0.22.6) | issue #38 (closed) |
+| ~~Deleting a local source mapping has no confirmation~~ Asks first (0.22.6) | issue #39 (closed) |
 | Refusal audit limits (20 per user and 200 per instance per hour) are not in the security review checklist | issue #46 |
 | One use case's control-test fixture fails (UC-1.1.8); it is a known content finding in the Fenre corpus | `docs/upstream/FENRE_FINDINGS.md`, F-02 |
 | Unconfirmed: Splunk Web and the management API stopped answering for about six minutes during a discovery run on 10.4.3; cause unknown | issue #41 |

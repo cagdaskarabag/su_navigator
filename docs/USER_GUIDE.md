@@ -1,6 +1,6 @@
 # SUNavigator user guide
 
-This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.5 (build 45)**; most pictures were rendered from 0.22.0; Home (including Recommended next) was re-rendered from 0.22.4; Your own use cases and a custom Deploy tab were rendered from 0.22.5. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.
+This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.6 (build 46)**; most pictures were rendered from 0.22.0; Home (including Recommended next) was re-rendered from 0.22.4; Your own use cases and a custom Deploy tab were rendered from 0.22.5. Wording of five small defects (#34, #35, #37, #38, #39) is 0.22.6. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.
 
 Feedback is welcome: use the [SUNavigator feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml). What works, what does not and what is planned is in [FEATURE_STATUS.md](FEATURE_STATUS.md). Installation is in [OPERATOR_GUIDE.md](OPERATOR_GUIDE.md).
 
@@ -58,6 +58,7 @@ The guide mixes evidence from several runs. The table says what each one covers.
 | Live suite before and after the empty-model cap (GitHub, remote sync and conf writes on) | 0.17.1 export, then 0.17.2 on Splunk Enterprise 10.6.2.5, standalone lab | 30 Nov 2026 | 87 tests each: OK, 3 skipped (ESCU not installed on the lab), 0 failed |
 | Unit suite | 0.17.2, no Splunk | 30 Nov 2026 | 1286 tests, OK |
 | Live suite and manual checks | 0.22.1 on Splunk Enterprise 10.6.2.5, standalone macOS lab (PostgreSQL KV backend) | 7 Dec 2026 | 84 tests, 2 failed (test defects, fixed in 0.22.2), 7 skipped; discovery, ESCU sync, custom use case, two-person deploy and restart persistence passed by REST. Pages: opened with Playwright over HTTP, no `undefined` text; the catalogue was still loading at the first screenshot, so its filters were not checked in the browser |
+| Unit suite and Node tests | 0.22.6, no Splunk | 7 Dec 2026 | Unit tests of the audit-chain refusal and kvstore 401/403/500 split; Node tests of Check provider 403, the enable-blocked note, mapping delete confirmation and the kvstore badge |
 | Unit suite and Node tests | 0.22.5, no Splunk | 7 Dec 2026 | 1378 unit tests, OK; the Node tests of the browser code (tabs, role-based hiding, Home recommendations, custom Save draft, Documentation viewer) all exit 0 |
 | Live custom deploy | 0.22.5 on Splunk Enterprise 10.6.2.5, standalone macOS lab | 7 Dec 2026 | `POST custom/save` then `POST deployment/draft` returned 200; `GET usecase` offered `draft`; `GET ucm/me` returned the four capability booleans; the custom record was retired |
 | Unit suite and Node tests | 0.22.4, no Splunk | 7 Dec 2026 | 1378 unit tests, OK; the Node tests of the browser code (tabs, role-based hiding, Home recommendations, Documentation viewer) all exit 0 |
@@ -852,7 +853,7 @@ Pictures: the ones marked *rendered* are from 0.22.0 with made-up data and the r
 ## Task: handle a blocked enable
 <a id="task-handle-a-blocked-enable"></a>
 
-Two things can stop an enable: readiness `blocked` (setting `block_enable_states`, default `blocked`) and an *access gap*, where the scheduler account cannot read an index the search uses. The use case page says on every use case: "Enabling is blocked while readiness is blocked (an override is audited)." It appears even on a Partially ready use case where nothing is blocked; this is a known wording defect (#38).
+Two things can stop an enable: readiness `blocked` (setting `block_enable_states`, default `blocked`) and an *access gap*, where the scheduler account cannot read an index the search uses. The use case page says "Enabling is blocked while readiness is …" only when that use case's readiness state is in `block_enable_states` (0.22.6, #38).
 
 In the walkthrough I produced an access gap on purpose: I gave `sunguide_scheduler` an extra role that disallows the index `os`, then restored it. I did not reproduce a *blocked readiness* gate because no use case was blocked there. *Not verified on this Splunk:* the blocked-readiness gate itself.
 
@@ -965,8 +966,8 @@ The 0.11.0 walkthrough signed in as one user per role, read each page, and calle
 Notes from the walkthrough:
 
 - The menu is identical for all roles: Home, Content, Data, Deployments, Insights, Administration and Documentation. A viewer sees no limited menu.
-- **Buttons (0.22.0, D-105).** Until 0.21.1 the pages showed every button to every role, and a viewer who clicked **Check provider for categories** got the page text "The provider could not be reached." (#34), with a 403 `missing capability ucm_manage_content` underneath. Since 0.22.0 the page asks `GET ucm/me` and leaves out the buttons the role cannot use, with a one-line note. This is a courtesy and not a control: the server still checks the capability on every request, and a direct call still gets the 403. `GET ucm/me` was checked live on 10.6.2.5 (0.22.5). If `GET ucm/me` fails, every button is shown, as before.
-- Refusal message format: `missing capability ucm_manage_content`; for drafts `missing capability ucm_deploy or ucm_run_discovery`; for the audit chain `missing capability ucm_admin`, although a content manager is allowed to verify it (#35).
+- **Buttons (0.22.0, D-105).** Until 0.21.1 the pages showed every button to every role, and a viewer who clicked **Check provider for categories** got the page text "The provider could not be reached." (#34), with a 403 `missing capability ucm_manage_content` underneath. Since 0.22.0 the page asks `GET ucm/me` and leaves out the buttons the role cannot use, with a one-line note. Since 0.22.6 a 403 on that button is "You cannot check the provider." This is a courtesy and not a control: the server still checks the capability on every request, and a direct call still gets the 403. `GET ucm/me` was checked live on 10.6.2.5 (0.22.5). If `GET ucm/me` fails, every button is shown, as before.
+- Refusal message format: `missing capability ucm_manage_content`; for drafts `missing capability ucm_deploy or ucm_run_discovery`; for the audit chain `missing capability ucm_manage_content or ucm_admin` (0.22.6, #35).
 - The analyst can start a draft but cannot enable, approve or deploy.
 - `ucm_scheduler` has only Splunk search and schedule capabilities and no app capabilities.
 - The Dashboards page offered **Preview** and **Create or regenerate** to every role until 0.21.1. Creating needs the deployment capability; since 0.22.0 other roles get **Preview** only. Creating dashboards was done as an operator only; the refusal for other roles is *Not verified on this Splunk*.
@@ -1033,7 +1034,7 @@ Also checked: KV data written through one member read back identically on the ot
 | Symptom | Cause | Fix | Exact message |
 |---|---|---|---|
 | Overview says no scheduled owner after you set it | The app cached the old config | `POST /services/configs/conf-ucm/_reload` or restart | "No scheduled owner is configured" |
-| A viewer clicks **Check provider for categories** and sees a provider error | The request was refused for lack of permission; the page reports it as a provider problem (#34) | Use a content manager account | Page: "The provider could not be reached." API: `missing capability ucm_manage_content` |
+| A viewer clicks **Check provider for categories** and sees a permission error | The request was refused for lack of permission | Use a content manager account | Page: "You cannot check the provider." API: `missing capability ucm_manage_content` |
 | Sync with a bad ref | The ref is not in `allowed_refs` (Fenre, ESCU) | Use an allowed ref or add it to `allowed_refs` | `ref is not in allowed_refs` |
 | Sigma sync with a bad pin | The pin is not a Sigma release tag | Use a tag such as `r2026-07-01`, or leave it empty | "ref must be a Sigma release tag such as r2026-07-01" |
 | Sigma sync with an unknown pack | `[provider:sigma] pack` is not one of the five packs | Correct the key and reload | "unknown Sigma pack" |
@@ -1055,7 +1056,7 @@ Also checked: KV data written through one member read back identically on the ot
 | Catalogue says *Reindex needed* after an upgrade | Summaries from before version 8 | Let the first worker run finish; if the box stays, run **Reindex catalogue summaries** | "Reindex needed to enable the wave, data maturity, analytic story and data source filters" |
 | Synthetic Windows events not found by use cases | Splunk renamed the sourcetype `WinEventLog:Security` to `WinEventLog` | Use another source name for test data | - |
 | KV Store not ready | The app cannot read its collections; after a restart it can take minutes | Check `splunk show kvstore-status` as an admin. *Not verified on this Splunk:* the exact message of an outage | "KV Store is initializing" (HTTP 503) for a short time after a restart |
-| Platform card shows kvstore as unknown | The caller cannot read `kvstore/status` | Check as an admin | "kvstore/status not readable by caller" (seen as content manager and viewer) |
+| Platform card shows kvstore as not readable by this role | The caller cannot read `kvstore/status` (401/403) | Check as an admin | "not readable by this role" |
 | Search with a side-effect command | Use case SPL has `outputlookup`, `collect`, `delete` etc. | The preview and the run panel refuse | *Not verified on this Splunk*: no shipped use case in the imported categories triggers it |
 
 ---
@@ -1063,7 +1064,7 @@ Also checked: KV data written through one member read back identically on the ot
 ## Limits
 <a id="limits"></a>
 
-Known small defects are filed as issues. The status of each is in [ISSUES_PENDING.md](ISSUES_PENDING.md): a refused **Check provider for categories** reported as "could not be reached" (#34), the audit-chain refusal naming only `ucm_admin` (#35), the Platform card showing kvstore as unknown to some roles (#37), the enable note shown on every use case (#38), deleting a local mapping without confirmation (#39), and control-test fixtures importable only through the REST API (#40). Buttons a role cannot use are left out since 0.22.0 (#36, closed). #43 and #45 were fixed in 0.11.1. The full feature list is in [FEATURE_STATUS.md](FEATURE_STATUS.md) and the roadmap in [ROADMAP.md](ROADMAP.md).
+Known small defects are filed as issues. The status of each is in [ISSUES_PENDING.md](ISSUES_PENDING.md): control-test fixtures importable only through the REST API (#40). #34, #35, #37, #38 and #39 closed in 0.22.6. Buttons a role cannot use are left out since 0.22.0 (#36, closed). #43 and #45 were fixed in 0.11.1. The full feature list is in [FEATURE_STATUS.md](FEATURE_STATUS.md) and the roadmap in [ROADMAP.md](ROADMAP.md).
 
 - No Enterprise Security output mode. The Platform card says behaviour with ES installed is unvalidated. ES 8.8.0 was checked on the decommissioned cluster only (29 Nov 2026).
 - Not validated on Splunk Cloud. Not validated on a search head cluster for 0.17.x (see [the cluster section](#search-head-cluster)).

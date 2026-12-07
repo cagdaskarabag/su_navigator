@@ -76,6 +76,14 @@ var tests = {
         var v = open(deployed(null, { override_status: { reason: "data arrives Monday", by: "bob", expires_at: "2020-01-01T00:00:00Z", expired: true, blocked_by: [] } }));
         assert.ok(/The override expired at 2020-01-01T00:00:00Z UTC/.test(v.root.textContent));
     },
+    "the enable-blocked note is shown only when readiness is in the blocked list": function () {
+        var v = open(deployed());
+        assert.ok(!/Enabling is blocked/.test(v.root.textContent), v.root.textContent);
+        var uc = deployed();
+        uc.readiness.state = "blocked";
+        var blocked = open(uc);
+        assert.ok(/Enabling is blocked while readiness is blocked/.test(blocked.root.textContent), blocked.root.textContent);
+    },
     "the override prompt mentions the expiry from settings": function () {
         var uc = deployed(null, null, { override_days: 14, override_expiry_action: "disable", block_enable_states: ["blocked"] });
         uc.readiness = { state: "blocked" };

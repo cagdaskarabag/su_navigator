@@ -1,9 +1,10 @@
 # Roadmap
 
-Status: 0.22.5 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.
+Status: 0.22.6 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.
 
-## Where things stand at 0.22.5 (7 Dec 2026)
+## Where things stand at 0.22.6 (7 Dec 2026)
 
+- 0.22.6 (7 Dec 2026): wording and layout for #34, #35, #37, #38, #39 (D-114). Unit and Node tests; not a live run.
 - 0.22.5 (7 Dec 2026): custom use cases use the same deploy workflow as provider content (D-113). Unit and Node tests; live `custom/save` then `deployment/draft` on Splunk Enterprise 10.6.2.5 (7 Dec 2026). Next: D6–D8 of adoption wait until Recommended next is used.
 - 0.22.4 (7 Dec 2026): Phase 0 closed (D-110). Recommended next shows eligibility reasons and leaves out an unmet required product (D-111). N-16 stays the accepted fail-open leader gate. N-17 decided (D-112) and built in 0.22.5.
 - 0.22.3 (7 Dec 2026): CI reliability (PyYAML in the runner, both Python versions run) and one download per run for an unreadable release package (D-109). Live recheck the same day (28 tests OK, catalogue filters, App Administration as admin; N-18 known limit).
@@ -63,7 +64,7 @@ The defects of the external code review and the small fixes #43 to #45 are fixed
 | Item | Issue | Notes |
 |---|---|---|
 | Web and API unresponsive during a discovery run on 10.4.3 | [#41](https://github.com/cagdaskarabag/su_navigator/issues/41) | Not reproduced (0.12.2: API 0.02 s at most during a 12 s discovery on a single-host 10.2.9). Needs a report with logs from a large instance. |
-| Wrong or misleading wording and layout (provider message, audit-chain refusal, enable note, kvstore "unknown") | [#34](https://github.com/cagdaskarabag/su_navigator/issues/34), [#35](https://github.com/cagdaskarabag/su_navigator/issues/35), [#38](https://github.com/cagdaskarabag/su_navigator/issues/38), [#37](https://github.com/cagdaskarabag/su_navigator/issues/37) | Cosmetic. |
+| ~~Wrong or misleading wording and layout~~ Closed in 0.22.6 (D-114) | [#34](https://github.com/cagdaskarabag/su_navigator/issues/34), [#35](https://github.com/cagdaskarabag/su_navigator/issues/35), [#38](https://github.com/cagdaskarabag/su_navigator/issues/38), [#37](https://github.com/cagdaskarabag/su_navigator/issues/37) | Cosmetic. Closed. |
 
 ## Security
 
@@ -74,7 +75,7 @@ The defects of the external code review and the small fixes #43 to #45 are fixed
 ## Usability (after beta feedback)
 
 - Controls a role cannot use are hidden since 0.22.0 ([#36](https://github.com/cagdaskarabag/su_navigator/issues/36), closed; D-105). The server refused them already. Live: `GET ucm/me` on 10.6.2.5 (0.22.5).
-- Confirmation before deleting a local source mapping ([#39](https://github.com/cagdaskarabag/su_navigator/issues/39)).
+- Confirmation before deleting a local source mapping ([#39](https://github.com/cagdaskarabag/su_navigator/issues/39), closed in 0.22.6).
 - Control-test fixture import control on Administration ([#40](https://github.com/cagdaskarabag/su_navigator/issues/40)).
 - In-app documents: done in 0.21.0 and 0.22.0 (the Documentation page). Help panels next to each field ([IN_APP_HELP_PLAN.md](IN_APP_HELP_PLAN.md)) are still not built; build them only if feedback shows people get lost.
 

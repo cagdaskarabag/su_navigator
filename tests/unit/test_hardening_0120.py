@@ -72,7 +72,12 @@ class RolesAndAuditTest(unittest.TestCase):
 
     def test_item_2_audit_verify_still_needs_a_capability(self):
         from splunk_ucm.storage.kvstore import InMemoryStore
-        self.assertEqual(call(make_ctx(InMemoryStore(), []), "POST", "audit/verify")[0], 403)
+        status, body = call(make_ctx(InMemoryStore(), []), "POST", "audit/verify")
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"]["message"], "missing capability ucm_manage_content or ucm_admin")
+        status, body = call(make_ctx(InMemoryStore(), []), "GET", "audit")
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"]["message"], "missing capability ucm_manage_content or ucm_admin")
 
 
 class SaveTokenTest(unittest.TestCase):

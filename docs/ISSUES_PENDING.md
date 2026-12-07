@@ -1,5 +1,6 @@
 # Issues: what to close, what stays open, what to file
 
+*Update at 0.22.6 (2026-12-07): wording/layout #34, #35, #37, #38, #39 closed (D-114).*
 *Update at 0.22.5 (2026-12-07): N-17 built (D-113); N-18 closed as a known limit (D-110); N-16 kept as accepted.*
 *Update at 0.17.2 (2026-11-30): new draft N-16 (the leader gate fails open on a degraded search head cluster; accepted for the beta, not fixed). Documentation sweep: GitHub states are now used for every issue (see the table in section 2).*
 *Update at 0.17.1 (2026-11-30, D-095): N-15 is fixed for the standalone 10.6.2.5 instance; its five live tests pass on the
@@ -864,12 +865,12 @@ Filed from the user guide run, as backlog. None is scheduled (see `docs/FEATURE_
 
 | Issue | Title |
 |---|---|
-| #34 | A refused Check provider click says the provider could not be reached |
-| #35 | Audit chain refusal names `ucm_admin` although `ucm_manage_content` may also verify it |
+| #34 | A refused Check provider click says the provider could not be reached. **Closed in 0.22.6 (D-114).** |
+| #35 | Audit chain refusal names `ucm_admin` although `ucm_manage_content` may also verify it. **Closed in 0.22.6 (D-114).** |
 | #36 | Buttons are shown to roles that cannot use them. **Closed 7 Dec 2026.** Addressed in 0.22.0 (D-105); `GET ucm/me` live on 10.6.2.5 (0.22.5) |
-| #37 | Platform card shows kvstore as unknown for users who cannot read it |
-| #38 | The enable note says enabling is blocked on use cases that are not blocked |
-| #39 | Deleting a local source mapping has no confirmation |
+| #37 | Platform card shows kvstore as unknown for users who cannot read it. **Closed in 0.22.6 (D-114).** |
+| #38 | The enable note says enabling is blocked on use cases that are not blocked. **Closed in 0.22.6 (D-114).** |
+| #39 | Deleting a local source mapping has no confirmation. **Closed in 0.22.6 (D-114).** |
 | #40 | Control-test fixtures can only be imported through the REST API |
 | #41 | Unconfirmed: Splunk Web and the management API stopped answering during a discovery run (Splunk 10.4.3) |
 | #42 | Run the live test suite on Splunk 10.4.x |

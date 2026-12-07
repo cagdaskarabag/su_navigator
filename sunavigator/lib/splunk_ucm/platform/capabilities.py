@@ -112,7 +112,9 @@ class PlatformProbe:
                                    "kvstore/status", {"status": kv_status,
                                                       "replication": current.get("replicationStatus")}))
         except StorageError as exc:
-            caps.append(Capability("kvstore", UNKNOWN, "kvstore/status not readable by caller",
+            denied = exc.status in (401, 403)
+            caps.append(Capability("kvstore", UNAVAILABLE if denied else UNKNOWN,
+                                   "not readable by this role" if denied else "kvstore/status not readable by caller",
                                    {"status": exc.status}))
 
         try:

@@ -3400,3 +3400,16 @@ as drift.
   `blocked` note on the use case page is kept for other reasons.
 * **Not in this release.** A live deploy of a custom use case on the lab; extra strictness for custom content.
 
+## D-114 Wording of five small defects
+*0.22.6 (7 Dec 2026).*
+
+* **Context.** GitHub issues #34, #35, #37, #38 and #39 are wording or layout. The capabilities, states and helpers they name already exist. No product decision.
+* **Decision.** Ship them together as 0.22.6.
+  * #34. A 403 or `missing capability` on Check provider is "You cannot check the provider.", not a reachability error.
+  * #35. The audit-chain refusal names `ucm_manage_content or ucm_admin`.
+  * #37. HTTP 401/403 on `kvstore/status` is unavailable, evidence "not readable by this role".
+  * #38. The enable-blocked note is shown only when `readiness.state` is in `block_enable_states`.
+  * #39. Delete on a local mapping uses `ucm.confirmAction` before `POST mappings/delete`.
+* **Tests.** `tests/unit/test_hardening_0120.py` (audit message), `tests/unit/test_hardening.py` `KvstoreRoleTest`, Node tests in `test_admin.js`, `test_lifecycle.js`, `test_simplify.js`.
+* **Not in this release.** #40 (fixture import control), #21/#22, #24, #31, #32, #15 Playwright.
+

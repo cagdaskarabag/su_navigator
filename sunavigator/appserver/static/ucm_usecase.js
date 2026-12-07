@@ -1195,9 +1195,12 @@ function ucmViewMain($, ucm) {
         var depTile = tile("Deployment", "ucm-sec-deployment", [
             el("div", {}, dep ? ucm.badge(dep.state.replace("_", " "), STATE_KIND[dep.state] || "neutral") : ucm.badge("not deployed", "neutral")),
             el("div", { "class": "ucm-sub", text: dep ? "saved search: " + ((dep.live && dep.live.status) || "absent") : "no draft yet" }),
-            (view.settings && (view.settings.block_enable_states || []).length)
-                ? el("div", { "class": "ucm-sub", text: "Enabling is blocked while readiness is " + view.settings.block_enable_states.join(", ") + " (an override is audited)." })
-                : null]);
+            (function () {
+                var blocked = (view.settings && view.settings.block_enable_states) || [];
+                var state = rd && rd.state;
+                if (!state || blocked.indexOf(state) < 0) { return null; }
+                return el("div", { "class": "ucm-sub", text: "Enabling is blocked while readiness is " + blocked.join(", ") + " (an override is audited)." });
+            }())]);
         var sel = uc.selection;
         var selTile = tile("Your selection", "ucm-sec-selection", [
             el("div", {}, sel ? ucm.badge(sel.intent, sel.intent === "select" ? "ok" : "info") : ucm.badge("not selected", "neutral")),

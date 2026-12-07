@@ -217,12 +217,19 @@ function ucmViewMain($, ucm) {
                 ucm.get("provider/manifest", params)
                     .done(renderManifest)
                     .fail(function (err) {
-                        ucm.clear(providerBox).appendChild(err.status === 400
-                            ? ucm.stateBox("error", "The ref was refused.", err.message + (current === "fenre"
+                        var box;
+                        if (err.status === 400) {
+                            box = ucm.stateBox("error", "The ref was refused.", err.message + (current === "fenre"
                                 ? ". Allowed refs are set by [provider:fenre] allowed_refs in ucm.conf."
-                                : ". Version pin: " + (providerInfo(current).ref_hint || "a release tag; leave it empty for the latest release") + "."))
-                            : ucm.stateBox("error", "The provider could not be reached.",
-                                err.message + " Previously imported content remains available. Use offline import if this stack has no outbound access."));
+                                : ". Version pin: " + (providerInfo(current).ref_hint || "a release tag; leave it empty for the latest release") + "."));
+                        } else if (err.status === 403 || /missing capability/.test(err.message || "")) {
+                            box = ucm.stateBox("error", "You cannot check the provider.",
+                                err.message || "This needs the ucm_manage_content capability.");
+                        } else {
+                            box = ucm.stateBox("error", "The provider could not be reached.",
+                                err.message + " Previously imported content remains available. Use offline import if this stack has no outbound access.");
+                        }
+                        ucm.clear(providerBox).appendChild(box);
                     }).always(function () { loadBtn.disabled = false; });
             } });
         renderSourceInfo();
@@ -480,7 +487,10 @@ function ucmViewMain($, ucm) {
             ucm.clear(platformCard).appendChild(el("div", {}, el("h3", { text: "Platform" }),
                 el("div", { "class": "ucm-sub", text: p.platform + " " + p.version + (p.shc_member ? ", search head cluster member" : "") }),
                 el("dl", { "class": "ucm-kv" }, p.capabilities.map(function (c) {
-                    return [el("dt", { text: c.name.replace(/_/g, " ") }), el("dd", {}, statusBadge(c.status), " ", el("span", { "class": "ucm-sub", text: c.evidence }))];
+                    var roleDenied = c.evidence === "not readable by this role";
+                    return [el("dt", { text: c.name.replace(/_/g, " ") }), el("dd", {},
+                        roleDenied ? ucm.badge("not readable by this role", "neutral") : statusBadge(c.status),
+                        roleDenied ? null : el("span", { "class": "ucm-sub", text: " " + (c.evidence || "") }))];
                 }).concat(securityRow(p.security_content)))));
         }).fail(function (err) {
             ucm.clear(platformCard).appendChild(ucm.stateBox("error", "Platform capabilities unavailable.", err.message));
@@ -567,7 +577,11 @@ function ucmViewMain($, ucm) {
         var out = el("div", {});
         return el("div", { "class": "ucm-actions" }, el("button", { "class": "btn", type: "button", text: "Verify audit chain", onclick: function () {
             ucm.post("audit/verify", {}).done(function (r) { ucm.clear(out).appendChild(verifyResult(r)); })
-                .fail(function (err) { ucm.clear(out).appendChild(ucm.stateBox("error", "Could not verify the audit chain.", err.message)); });
+                .fail(function (err) {
+                    ucm.clear(out).appendChild(ucm.stateBox("error",
+                        /missing capability/.test(err.message || "") ? "You cannot verify the audit chain." : "Could not verify the audit chain.",
+                        err.message));
+                });
         } }), ucm.fold("How verification works", el("span", { "class": "ucm-sub", text: "Each audit row carries a hash of itself and of the row before it. Verification finds an edited row or one removed from the middle." })), out);
     }
 

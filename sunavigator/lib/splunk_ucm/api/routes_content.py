@@ -239,18 +239,20 @@ def get_platform(ctx: "Context", req: Request) -> Response:
     return Response(200, out)
 
 
-def get_audit(ctx: "Context", req: Request) -> Response:
+def _require_audit(ctx: "Context") -> None:
     caps = ctx.capabilities()
     if CAP_ADMIN not in caps and CAP_MANAGE_CONTENT not in caps:
-        raise PermissionDenied("missing capability %s" % CAP_ADMIN)
+        raise PermissionDenied("missing capability %s or %s" % (CAP_MANAGE_CONTENT, CAP_ADMIN))
+
+
+def get_audit(ctx: "Context", req: Request) -> Response:
+    _require_audit(ctx)
     limit = max(1, min(200, _int(req.arg("limit"), 50, "limit")))
     return Response(200, {"events": ctx.audit.recent(limit, req.arg("prefix"))})
 
 
 def post_audit_verify(ctx: "Context", req: Request) -> Response:
-    caps = ctx.capabilities()
-    if CAP_ADMIN not in caps and CAP_MANAGE_CONTENT not in caps:
-        raise PermissionDenied("missing capability %s" % CAP_ADMIN)
+    _require_audit(ctx)
     result = ctx.audit.verify_chain()
     window = ctx.config.get_int("audit", "verify_window_seconds", 300, 0, 3600)
     if not result["ok"] or not ctx.audit.written_within("audit.verified", "*", window):

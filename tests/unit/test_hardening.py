@@ -15,7 +15,8 @@ from splunk_ucm.discovery.worker import DiscoveryWorker
 from splunk_ucm.maintenance.migrations import MIGRATIONS, STATE_KEY, MigrationRunner
 from splunk_ucm.maintenance.retention import RetentionService, RetentionSettings
 from splunk_ucm.maintenance.worker import MaintenanceWorker
-from splunk_ucm.platform.capabilities import PlatformProbe
+from splunk_ucm.errors import StorageError
+from splunk_ucm.platform.capabilities import PlatformProbe, UNAVAILABLE, UNKNOWN
 from splunk_ucm.readiness.worker import ReadinessWorker
 from splunk_ucm.storage import collections as C
 from splunk_ucm.storage.kvstore import InMemoryStore
@@ -244,6 +245,51 @@ class RetentionTest(unittest.TestCase):
         clock["now"] = NOW + datetime.timedelta(hours=25)
         self.assertEqual(worker.run_once(), {"action": "idle"})
         self.assertEqual(store.get(C.SYNC_STATE, "maintenance::retention")["last_run_at"], "2026-11-21T13:00:00Z")
+
+
+class KvstoreRoleTest(unittest.TestCase):
+    def _probe(self, kv_status):
+        class Transport:
+            def request(self, method, path, query=None, **kw):
+                if "kvstore/status" in path:
+                    return kv_status, b"{}"
+                if path.endswith("server/info"):
+                    return 200, json.dumps({"entry": [{"content": {"instance_type": "",
+                        "server_roles": ["search_head"], "version": "10.6.2"}}]}).encode()
+                if "current-context" in path:
+                    return 200, json.dumps({"entry": [{"content": {
+                        "username": "viewer", "capabilities": []}}]}).encode()
+                if "shcluster" in path:
+                    return 404, b"{}"
+                if path in ("/services/data/indexes", "/services/apps/local", "/services/data/models"):
+                    return 200, b'{"entry":[]}'
+                return 404, b"{}"
+
+            def json(self, method, path, query=None, **kw):
+                status, body = self.request(method, path, query)
+                if status != 200:
+                    raise StorageError("failed", status)
+                return json.loads(body)
+
+        return PlatformProbe(Transport()).report(False)
+
+    def _kv(self, report):
+        return [c for c in report.capabilities if c.name == "kvstore"][0]
+
+    def test_403_is_not_readable_by_this_role(self):
+        kv = self._kv(self._probe(403))
+        self.assertEqual(kv.status, UNAVAILABLE)
+        self.assertEqual(kv.evidence, "not readable by this role")
+
+    def test_401_is_not_readable_by_this_role(self):
+        kv = self._kv(self._probe(401))
+        self.assertEqual(kv.status, UNAVAILABLE)
+        self.assertEqual(kv.evidence, "not readable by this role")
+
+    def test_500_stays_unknown(self):
+        kv = self._kv(self._probe(500))
+        self.assertEqual(kv.status, UNKNOWN)
+        self.assertEqual(kv.evidence, "kvstore/status not readable by caller")
 
 
 if __name__ == "__main__":

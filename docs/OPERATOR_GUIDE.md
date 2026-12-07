@@ -1,10 +1,10 @@
-# SUNavigator 0.22.5 — operator guide
+# SUNavigator 0.22.6 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.22.5**. It is written for a single Splunk Enterprise instance
+0.22.6**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install, and says where a search head cluster with a
 deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0 on release 0.16.1, D-089; not re-run on 0.17.x).
 Splunk Cloud is **not** validated and not planned (D-078, D-090).
@@ -31,6 +31,17 @@ Related documents (design, not how-to):
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.22.6
+
+0.22.6 (build 46) is wording and layout (D-114). No product change. Covered by unit and Node tests; not a live run.
+
+- **Check provider.** A 403 or a missing-capability refusal is "You cannot check the provider.", not "The provider could not be reached." (#34)
+- **Audit chain.** The 403 names `ucm_manage_content or ucm_admin`. (#35)
+- **Platform kvstore.** A role that cannot read `kvstore/status` sees "not readable by this role", not unknown. (#37)
+- **Enable note.** Shown only when readiness is in `block_enable_states`. (#38)
+- **Delete mapping.** Asks before posting. (#39)
+- **Not changed.** Deploy, four-eyes, N-16, N-18, Recommended next, custom deploy (D-113).
 
 ### 0.22.5
 
@@ -1213,7 +1224,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.22.5.tar.gz
+# writes dist/sunavigator-0.22.6.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -1231,11 +1242,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.5.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.6.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.5.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.6.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -2124,8 +2135,8 @@ use-case evidence shows which rule matched (`matched_by`).
 **Source mappings** (same page): a **local** mapping (kind + value →
 discovered source) is never overwritten by discovery. Auto matches are
 medium/low confidence and are **not** used as readiness evidence. Only
-analysts can create or delete local mappings; auto mappings cannot be
-deleted.
+analysts can create or delete local mappings; deleting a local mapping asks
+first (0.22.6). Auto mappings cannot be deleted.
 
 ![Data Inventory, Discovery and health tab (rendered, made-up data)](images/ui/inventory-discovery.png)
 
@@ -2666,6 +2677,9 @@ tarball.
 
 ### 9.2 Administration: `kvstore/status: unavailable` / `KV get failed`
 
+A Platform badge **not readable by this role** is a 401 or 403 on `kvstore/status`
+for that user (0.22.6, #37), not this outage. Check as an admin.
+
 **Symptom:** Platform pill red/amber; Synchronization state error
 `storage_error`. Catalogue empty even after a “successful” install.
 
@@ -2750,6 +2764,9 @@ three-member cluster, D-055, and on a three-member cluster with a deployer and i
 instance `standalone = 1` is expected.
 
 ### 9.4 Provider could not be reached
+
+A 403 is not this: the page then says "You cannot check the provider." and names
+the missing capability (`ucm_manage_content`). This section is outbound access.
 
 **Typical causes:** no outbound HTTPS, GitHub rate limit (no token), TLS
 intercept without `ca_bundle`, proxy required, `remote_sync_enabled = false`.
@@ -3002,7 +3019,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.22.5)
+## 12. Known limitations (0.22.6)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -3171,7 +3188,7 @@ by design.
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.22.5.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.22.6.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**

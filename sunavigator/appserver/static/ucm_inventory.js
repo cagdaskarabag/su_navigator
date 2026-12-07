@@ -211,7 +211,11 @@ function ucmViewMain($, ucm) {
         data.items.forEach(function (m) {
             var del = m.origin === "local" && me.can("ucm_run_discovery")
                 ? el("button", { "class": "btn", type: "button", text: "Delete", onclick: function () {
-                    ucm.post("mappings/delete", { kind: m.kind, value: m.value }).done(loadAll);
+                    ucm.confirmAction("Delete this local mapping?",
+                        "\"" + m.value + "\" → " + m.canonical_value + " will be removed. Auto mappings are not affected.",
+                        "Delete",
+                        function () { ucm.post("mappings/delete", { kind: m.kind, value: m.value }).done(loadAll); },
+                        true);
                 } })
                 : null;
             body.appendChild(el("tr", {},

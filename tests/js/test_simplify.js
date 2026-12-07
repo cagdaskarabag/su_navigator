@@ -72,6 +72,19 @@ var tests = {
         assert.deepStrictEqual(shown(v), [2]);
         assert.ok(/tab=mappings/.test(v.urls[v.urls.length - 1]));
     },
+    "Delete on a local mapping asks before posting": function () {
+        var v = inventory(caps("ucm_run_discovery"));
+        tabs(v)[2].dispatch("click");
+        var asked = null;
+        v.ucm.confirmAction = function (title, message, label, cb) { asked = { title: title, message: message, label: label, cb: cb }; };
+        v.root.find(function (n) { return n.tagName === "BUTTON" && n.textContent === "Delete"; })[0].dispatch("click");
+        assert.ok(asked && asked.title === "Delete this local mapping?" && asked.label === "Delete");
+        assert.ok(/\"a\" → b will be removed/.test(asked.message), asked.message);
+        assert.strictEqual(v.calls.filter(function (c) { return c.method === "POST"; }).length, 0);
+        asked.cb();
+        var post = v.calls.filter(function (c) { return c.method === "POST" && c.path === "mappings/delete"; })[0];
+        assert.deepStrictEqual(post.params, { kind: "sourcetype", value: "a" });
+    },
     "Data Inventory leaves out discovery, mapping and decision buttons for a reader and says why": function () {
         var reader = inventory(READER);
         var labels = buttons(reader);
