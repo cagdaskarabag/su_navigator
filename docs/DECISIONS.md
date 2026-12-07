@@ -3050,12 +3050,10 @@ as drift.
   applied on top of what is read from the search every time the record is normalized, so an edited search gets its
   requirements read again and the person's changes stay. Added requirements have source `local`. Readiness adds its own
   checks (the search parses, the scheduled account may read the indexes) as for every provider.
-* **Assessed only.** A custom use case cannot be deployed: `DeploymentService.save_draft` refuses it
-  (`custom_not_deployable`, 409), `GET usecase` returns no allowed deployment actions and a `blocked` note, and the page
-  shows "Assessed only, not deployed from here". This is the safe default, chosen because a deployment turns text a
-  person typed into a scheduled search under the app's scheduling account, and the content has no upstream review. **It
-  is not a decision of the owner:** whether a custom use case may ever be deployed, and under which approvals, is open
-  and is recorded in `docs/ISSUES_PENDING.md`. Lifting it is a code change that needs its own decision record.
+* **Assessed only (until 0.22.5).** Through 0.22.4 a custom use case could not be deployed: `DeploymentService.save_draft`
+  refused it (`custom_not_deployable`, 409), `GET usecase` returned no allowed deployment actions and a `blocked` note,
+  and the page showed "Assessed only, not deployed from here". That was the safe default while N-17 was open. **D-113
+  (0.22.5) lifts the refusal** and uses the same deploy workflow as provider content.
 * **Who and how.** Preview, save, retire and the list need `ucm_manage_content`, on the server (routes `custom`,
   `custom/get`, `custom/preview`, `custom/save`, `custom/retire`; exposed in `web.conf`; `custom/` is a governed prefix,
   so a refused request is audited). Saving audits `content.custom.saved` (id, title, SPL SHA-256, override counts) and
@@ -3377,7 +3375,7 @@ as drift.
 * **Tests.** `tests/unit/test_recommend.py` `EnvironmentEligibilityTest`; `tests/js/test_home.js` for the card wording.
 
 ## D-112 Custom use cases may be deployed through the existing workflow (not built)
-*0.22.4 (7 Dec 2026).*
+*0.22.4 (7 Dec 2026). Implemented in D-113 (0.22.5).*
 
 * **Context.** N-17: 0.18.0 assesses a use case written in the app and refuses a deployment draft
   (`custom_not_deployable`). The maintainer chose to allow governed deploy of custom use cases.
@@ -3387,4 +3385,18 @@ as drift.
 * **Not in this release.** The refusal in `deployment/service.py` (`save_draft`) and the `blocked` note on
   `GET usecase` stay. Lifting them needs a design of the tests (draft, four-eyes, disabled-first, scheduler owner,
   retire) and a later change. This record is the direction, not the implementation.
+
+## D-113 Custom use cases use the same deploy workflow
+*0.22.5 (7 Dec 2026).*
+
+* **Context.** D-112 recorded the direction: a use case written in the app may be deployed through the existing draft /
+  submit / approve / deploy-disabled / enable path. 0.22.4 left the refusal in the code.
+* **Decision.** Lift the refusal. `DeploymentService.save_draft` no longer special-cases provider `custom`. `GET usecase`
+  no longer clears `allowed_actions` or sets `blocked`. Preview and stored extras set `deployable` true. Four-eyes,
+  disabled-first and scheduler owner are unchanged (D-112 option b). The use case page shows the same draft form as for
+  provider content.
+* **Tests.** `tests/unit/test_custom_content.py` `CustomDeploymentTest`: a draft returns 200 and `GET usecase` offers
+  `draft`. Those assertions fail with the old refusal. Node: a custom use case shows Save draft. The generic
+  `blocked` note on the use case page is kept for other reasons.
+* **Not in this release.** A live deploy of a custom use case on the lab; extra strictness for custom content.
 

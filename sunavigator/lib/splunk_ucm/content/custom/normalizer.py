@@ -2,7 +2,8 @@
 
 The record is what the person typed (title, SPL, optional notes) plus the changes they made to the requirements the
 app read from the SPL. It is stored like any provider's record, so the catalogue, readiness assessment, selections
-and the use case page treat it as content; it is never deployed (assessment only). Deterministic: the same record
+and the use case page treat it as content. Deploying it uses the same workflow as any other use case (D-113).
+Deterministic: the same record
 gives the same canonical object (``imported_at`` aside), and the requirements follow the SPL, so an edited search
 gets its requirements read again while the person's own changes stay applied.
 """
@@ -174,5 +175,5 @@ class CustomNormalizer(Normalizer):
         uc.provider_extras = {"custom": {
             "created_by": _s(raw.get("created_by")), "created_at": _s(raw.get("created_at")),
             "modified_by": _s(raw.get("modified_by")), "modified_at": _s(raw.get("modified_at")),
-            "requirement_overrides": overrides, "deployable": False}}
+            "requirement_overrides": overrides, "deployable": True}}
         return uc

@@ -55,7 +55,7 @@ function openSources(opts) {
 }
 
 var PREVIEW = {
-    spec: {}, valid: true, problems: [], warnings: ["The search names no index."], exists: false, lint: [], deployable: false,
+    spec: {}, valid: true, problems: [], warnings: ["The search names no index."], exists: false, lint: [], deployable: true,
     analysis: { commands: ["stats"], indexes: ["wineventlog"], sourcetypes: ["WinEventLog:Security"], side_effects: [] },
     derived: [{ req_id: "index:wineventlog", type: "index", value: "wineventlog", level: "required", source: "derived_spl", confidence: "medium", notes: "" },
         { req_id: "sourcetype:WinEventLog:Security", type: "sourcetype", value: "WinEventLog:Security", level: "required", source: "derived_spl", confidence: "medium", notes: "" }],

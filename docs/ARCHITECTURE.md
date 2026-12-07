@@ -1,6 +1,6 @@
 # Architecture — SUNavigator
 
-Status: 0.22.4 (build 44), 7 Dec 2026. Recommended next items carry an `eligibility` object (D-111); no new route or collection. The collections, routes and flows below describe the current code.
+Status: 0.22.5 (build 45), 7 Dec 2026. Custom use cases use the same deploy workflow as provider content (D-113); no new route or collection. The collections, routes and flows below describe the current code.
 
 ## 1. Shape
 
@@ -273,7 +273,7 @@ Downgrades are not supported (D-033).
 | `GET ucm/custom` | `ucm_manage_content` | The use cases written in the app (provider `custom`), with their readiness (D-099). |
 | `GET ucm/custom/get?id=` | `ucm_manage_content` | One written use case as typed: title, SPL, description, criticality, domains, tags and `requirement_overrides`. |
 | `POST ucm/custom/preview` | `ucm_manage_content` | Read a search without storing or running it: analysis, lint, warnings, derived requirements and the requirements after the person's changes (D-099). |
-| `POST ucm/custom/save` | `ucm_manage_content` | Store a written use case through a one-record bundle of provider `custom`, then assess it when discovery exists. Audited as `content.custom.saved`. A deployment of it is refused (`custom_not_deployable`). |
+| `POST ucm/custom/save` | `ucm_manage_content` | Store a written use case through a one-record bundle of provider `custom`, then assess it when discovery exists. Audited as `content.custom.saved`. Deploy it through `deployment/draft` and the rest of the existing workflow (D-113). |
 | `POST ucm/custom/retire` | `ucm_manage_content` | Mark a written use case `withdrawn` and delete its readiness row. Audited as `content.custom.retired`. |
 | `POST ucm/preview` | `ucm_run_discovery` | Bounded preview of imported SPL; refused when side-effect, indirect-execution or unknown commands are present (D-038). |
 | `GET ucm/deployments` | read | Deployments (`state`, `live`, `drift=1`, `summary=1`, paging). |

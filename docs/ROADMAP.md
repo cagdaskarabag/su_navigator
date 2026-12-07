@@ -1,10 +1,11 @@
 # Roadmap
 
-Status: 0.22.4 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.
+Status: 0.22.5 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.
 
-## Where things stand at 0.22.4 (7 Dec 2026)
+## Where things stand at 0.22.5 (7 Dec 2026)
 
-- 0.22.4 (7 Dec 2026): Phase 0 closed (D-110). Recommended next shows eligibility reasons and leaves out an unmet required product (D-111). N-16 stays the accepted fail-open leader gate. N-17 is decided: custom use cases may later use the existing deploy workflow (D-112); not built. Next: design then code for D-112; D6–D8 of adoption wait until Recommended next is used.
+- 0.22.5 (7 Dec 2026): custom use cases use the same deploy workflow as provider content (D-113). Unit and Node tests; not run on a live Splunk. Next: D6–D8 of adoption wait until Recommended next is used; a live custom deploy on the lab.
+- 0.22.4 (7 Dec 2026): Phase 0 closed (D-110). Recommended next shows eligibility reasons and leaves out an unmet required product (D-111). N-16 stays the accepted fail-open leader gate. N-17 decided (D-112) and built in 0.22.5.
 - 0.22.3 (7 Dec 2026): CI reliability (PyYAML in the runner, both Python versions run) and one download per run for an unreadable release package (D-109). Live recheck the same day (28 tests OK, catalogue filters, App Administration as admin; N-18 known limit).
 - 0.22.2 (7 Dec 2026): the two live-test defects from the 0.22.1 run and document versions (D-108). The next validation: rerun `LiveApiTest` and `LiveProviderNavigationTest` on the lab and check the catalogue filters in a browser after the table has loaded.
 - 0.22.1 (7 Dec 2026): fixes from the first live run of 0.22.0 (D-107): readiness rows of withdrawn use cases, and two named KV Store array behaviours. The next validation: rerun the live suite on that lab with `scheduled_owner` set, then discovery, the two-person deployment and the browser steps.

@@ -10,11 +10,11 @@ rely on any line of it, check it against `git log`, GitHub Actions and the files
 | Item | State |
 |---|---|
 | Repository | https://github.com/cagdaskarabag/su_navigator, default branch `main` |
-| Release | 0.22.4 (build 44) on branch `cursor/eligibility-first-slice`; 0.22.3 (build 43) is `origin/main` until this merges. `main` was at `cb7744f` when this was written; GitHub Actions on it is green (unit on Python 3.9 and 3.13, package, AppInspect with the cloud tags). Tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only; the maintainer tags |
+| Release | 0.22.5 (build 45) on branch `cursor/custom-deploy`. 0.22.4 (build 44) is `origin/main` until this merges (`e1242ec`). Tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only; the maintainer tags |
 | Tests | 1378 unit tests (also OK with `UCM_TEST_KV=element_match`, 4 skipped); 22 Node test files |
-| Open branch, not merged | This handover's work is `cursor/eligibility-first-slice` (D-110–D-112, D1–D5). `cursor/adoption-design-doc-8cce` is an older draft of the adoption note; D-111 is the agreed slice, do not merge that draft as-is |
+| Open branch, not merged | This handover's work is `cursor/custom-deploy` (D-113). `cursor/eligibility-first-slice` is in `main` |
 | Merged branches | `cursor/live-lab-findings-8cce` and `cursor/ci-stabilise-0-22-3-8cce` are in `main` and can be deleted |
-| Last releases, in short | 0.22.1: withdrawing a use case now deletes its readiness row, migration `0008_readiness_orphans`, two named KV Store array behaviours (D-107). 0.22.2: two live-test defects, document versions (D-108). 0.22.3: CI installs PyYAML, `fail-fast` off, an unreadable release package is downloaded once per run (D-109). 0.22.4: Phase 0 closed, Recommended next eligibility (D-110 to D-112) |
+| Last releases, in short | 0.22.1: withdrawing a use case now deletes its readiness row, migration `0008_readiness_orphans`, two named KV Store array behaviours (D-107). 0.22.2: two live-test defects, document versions (D-108). 0.22.3: CI installs PyYAML, `fail-fast` off, an unreadable release package is downloaded once per run (D-109). 0.22.4: Phase 0 closed, Recommended next eligibility (D-110 to D-112). 0.22.5: custom use cases use the same deploy workflow (D-113) |
 
 ## 2. The lab
 
@@ -50,8 +50,7 @@ Splunk Enterprise 10.6.2.5, standalone, macOS arm64, `/Applications/Splunk`, KV 
 - **N-16** (leader gate fails open on a degraded cluster): accepted limit (D-110). If cluster support becomes a goal, the agreed
   direction is: confirmed standalone runs, confirmed captain runs, confirmed non-captain skips, unknown skips and retries; no
   setting. Not before the maintainer asks.
-- **N-17 / D-112**: allow custom use cases through the existing deploy workflow. Not built. Needs a design, then code, after
-  this slice is in.
+- **N-17 / D-113**: custom use cases use the existing deploy workflow. Built in 0.22.5. Not run on a live Splunk.
 - **Adoption D6–D8**: parked until Recommended next is used.
 - **Maintainer checklist #47**: private vulnerability reporting is enabled (the Disable button is present; draft advisory
   works). Still open: whether `v0.11.0` stays the latest release, the feedback link in the release notes. The repository

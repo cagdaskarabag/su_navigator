@@ -2,6 +2,7 @@ import json
 import unittest
 
 import helpers  # noqa: F401
+import splunk_ucm.api.app as app_module
 from splunk_ucm.api.app import CAP_MANAGE_CONTENT
 from splunk_ucm.audit import AuditService
 from splunk_ucm.content.custom import normalizer as N
@@ -17,6 +18,7 @@ from splunk_ucm.storage import collections as C
 from splunk_ucm.storage.repositories import CategoryRepository, ContentRepository
 from unit.test_api_worker import call, make_ctx
 from unit.test_readiness import discovered_store
+from unit.test_selection_validation import FakeParser
 
 SPL = 'index=wineventlog sourcetype="WinEventLog:Security" EventCode=4625 | stats count by user'
 
@@ -67,7 +69,7 @@ class PreviewTest(unittest.TestCase):
         reqs = {r["req_id"]: r for r in out["requirements"]}
         self.assertEqual(reqs["index:wineventlog"]["level"], "required")
         self.assertEqual(reqs["sourcetype:WinEventLog:Security"]["level"], "required")
-        self.assertFalse(out["deployable"])
+        self.assertTrue(out["deployable"])
         self.assertEqual(out["analysis"]["indexes"], ["wineventlog"])
 
     def test_preview_writes_nothing(self):
@@ -189,24 +191,32 @@ class SaveTest(unittest.TestCase):
         self.assertEqual(normalizer_for("custom").version, N.NORMALIZER_VERSION)
 
 
-class DeploymentRefusalTest(unittest.TestCase):
-    def test_drafting_a_deployment_for_a_custom_use_case_is_refused(self):
+class CustomDeploymentTest(unittest.TestCase):
+    def setUp(self):
+        self._orig = app_module.SearchClient
+        app_module.SearchClient = lambda transport: FakeParser()
+
+    def tearDown(self):
+        app_module.SearchClient = self._orig
+
+    def test_drafting_a_deployment_for_a_custom_use_case_creates_a_draft(self):
         store = discovered_store()
         cid = service(store).save("alice", body())["content_id"]
         ctx = make_ctx(store, ["ucm_deploy", "ucm_run_discovery"])
         status, payload = call(ctx, "POST", "deployment/draft", body={"id": cid})
-        self.assertEqual(status, 409, payload)
-        self.assertEqual(payload["error"]["details"]["code"], "custom_not_deployable")
-        self.assertEqual(store.count(C.DEPLOYMENTS), 0)
+        self.assertEqual(status, 200, payload)
+        self.assertEqual(payload["deployment"]["state"], "draft")
+        self.assertEqual(payload["deployment"]["content_id"], cid)
+        self.assertEqual(store.count(C.DEPLOYMENTS), 1)
 
-    def test_the_use_case_page_offers_no_deployment_actions(self):
+    def test_the_use_case_page_offers_the_draft_action(self):
         store = discovered_store()
         cid = service(store).save("alice", body())["content_id"]
         ctx = make_ctx(store, ["ucm_deploy", "ucm_run_discovery", "ucm_admin"])
         status, payload = call(ctx, "GET", "usecase", {"id": cid})
         self.assertEqual(status, 200, payload)
-        self.assertEqual(payload["deployment"]["allowed_actions"], [])
-        self.assertIn("not deployed", payload["deployment"]["blocked"])
+        self.assertIn("draft", payload["deployment"]["allowed_actions"])
+        self.assertNotIn("blocked", payload["deployment"])
 
 
 class RoutesTest(unittest.TestCase):

@@ -2,8 +2,8 @@
 
 Saving builds a one-record ``ucm-content-bundle`` of provider ``custom`` and imports it through the same validation
 and normalization path as any other content, so the record is stored, indexed and summarized exactly like a
-provider's. Nothing here deploys: a custom use case can be assessed for readiness and selected, and drafting a
-deployment for it is refused (``DeploymentService.save_draft``).
+provider's. Deploying it uses the same draft / approve / deploy-disabled / enable path as any other use case
+(D-113).
 """
 
 import json
@@ -213,8 +213,8 @@ class CustomContentService:
                              "macros": analysis.macros, "lookups": analysis.lookups,
                              "side_effects": policy.side_effects, "unbounded_index": analysis.unbounded_index,
                              "has_time_bounds": analysis.has_time_bounds},
-                "lint": lint(spec["spl"]), "deployable": False,
-                "note": "A use case you write is assessed for readiness; it is not deployed from SUNavigator."}
+                "lint": lint(spec["spl"]), "deployable": True,
+                "note": "A use case you write is assessed like any other. Deploy it from the use case page through the same draft, approve and enable steps."}
 
     # -- writing -------------------------------------------------------------
 

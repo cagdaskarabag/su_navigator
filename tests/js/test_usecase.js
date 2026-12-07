@@ -69,12 +69,20 @@ var tests = {
         off.deployment = { deployment: null, allowed_actions: ["draft"], settings: { allow_self_approval: false } };
         assert.ok(!hasText(open(off), /Self-approval is on/));
     },
-    "a custom use case says it is assessed only and offers no deployment form": function () {
+    "a custom use case offers the same draft form as any other": function () {
         var uc = fixture("fenre_plain");
-        uc.deployment = { deployment: null, allowed_actions: [], blocked: "a use case you wrote in SUNavigator is assessed for readiness but not deployed from it" };
+        uc.provenance = uc.provenance || {};
+        uc.provenance.provider = "custom";
+        uc.deployment = { deployment: null, allowed_actions: ["draft"] };
         var v = open(uc);
-        assert.ok(hasText(v, /Assessed only, not deployed from here/) && hasText(v, /not deployed from it/));
-        assert.ok(!hasText(v, /Needs the ucm_run_discovery or ucm_deploy capability/));
+        assert.ok(!hasText(v, /Assessed only, not deployed from here/));
+        assert.strictEqual(v.root.find(function (n) { return n.tagName === "BUTTON" && n.textContent === "Save draft"; }).length, 1);
+    },
+    "a blocked deployment with no draft action says why": function () {
+        var uc = fixture("fenre_plain");
+        uc.deployment = { deployment: null, allowed_actions: [], blocked: "this use case cannot be deployed from here" };
+        var v = open(uc);
+        assert.ok(hasText(v, /Assessed only, not deployed from here/) && hasText(v, /cannot be deployed from here/));
         assert.strictEqual(v.root.find(function (n) { return n.tagName === "BUTTON" && n.textContent === "Save draft"; }).length, 0);
     },
     "plain use case: run is enabled but nothing runs on load": function () {

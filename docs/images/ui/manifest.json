@@ -227,6 +227,20 @@
    "guide_section": "page-content-administration"
   },
   {
+   "file": "content-admin-custom.png",
+   "view": "ucm_content_admin?tab=custom",
+   "role": "content",
+   "shows": "Content Administration, Your own use cases tab: the list and the write form (0.22.5).",
+   "guide_section": "page-content-administration"
+  },
+  {
+   "file": "usecase-deploy-custom.png",
+   "view": "ucm_usecase?id=custom_UC-mine-1&tab=deploy",
+   "role": "operator",
+   "shows": "Use case page, Deploy tab of a use case written in the app: Save draft is offered (0.22.5).",
+   "guide_section": "task-write-my-own-use-case"
+  },
+  {
    "file": "content-admin-audit.png",
    "view": "ucm_content_admin?tab=audit",
    "role": "admin",

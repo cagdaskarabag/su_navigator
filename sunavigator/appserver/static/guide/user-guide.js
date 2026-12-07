@@ -3,7 +3,7 @@ define([], function () {
   return (
     "# SUNavigator user guide\n" +
     "\n" +
-    "This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.4 (build 44)**; most pictures were rendered from 0.22.0; Home (including Recommended next) was re-rendered from 0.22.4. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.\n" +
+    "This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.5 (build 45)**; most pictures were rendered from 0.22.0; Home (including Recommended next) was re-rendered from 0.22.4; Your own use cases and a custom Deploy tab were rendered from 0.22.5. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.\n" +
     "\n" +
     "Feedback is welcome: use the [SUNavigator feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml). What works, what does not and what is planned is in [FEATURE_STATUS.md](FEATURE_STATUS.md). Installation is in [OPERATOR_GUIDE.md](OPERATOR_GUIDE.md).\n" +
     "\n" +
@@ -61,11 +61,12 @@ define([], function () {
     "| Live suite before and after the empty-model cap (GitHub, remote sync and conf writes on) | 0.17.1 export, then 0.17.2 on Splunk Enterprise 10.6.2.5, standalone lab | 30 Nov 2026 | 87 tests each: OK, 3 skipped (ESCU not installed on the lab), 0 failed |\n" +
     "| Unit suite | 0.17.2, no Splunk | 30 Nov 2026 | 1286 tests, OK |\n" +
     "| Live suite and manual checks | 0.22.1 on Splunk Enterprise 10.6.2.5, standalone macOS lab (PostgreSQL KV backend) | 7 Dec 2026 | 84 tests, 2 failed (test defects, fixed in 0.22.2), 7 skipped; discovery, ESCU sync, custom use case, two-person deploy and restart persistence passed by REST. Pages: opened with Playwright over HTTP, no `undefined` text; the catalogue was still loading at the first screenshot, so its filters were not checked in the browser |\n" +
+    "| Unit suite and Node tests | 0.22.5, no Splunk | 7 Dec 2026 | 1378 unit tests, OK; the Node tests of the browser code (tabs, role-based hiding, Home recommendations, custom Save draft, Documentation viewer) all exit 0 |\n" +
     "| Unit suite and Node tests | 0.22.4, no Splunk | 7 Dec 2026 | 1378 unit tests, OK; the Node tests of the browser code (tabs, role-based hiding, Home recommendations, Documentation viewer) all exit 0 |\n" +
     "| Live recheck (Prompt 2) | 0.22.3 on Splunk Enterprise 10.6.2.5, standalone macOS lab | 7 Dec 2026 | 28 live tests OK, 1 skipped (GitHub); catalogue 18233, ready 1340, lockout 8 after the table loaded; App Administration writes as admin; `ucm_admin`-only write refused |\n" +
     "| Unit suite and Node tests | 0.22.3, no Splunk | 7 Dec 2026 | 1372 unit tests, OK; the Node tests of the browser code (tabs, role-based hiding, Documentation viewer) all exit 0 |\n" +
     "| Unit suite and Node tests (earlier) | 0.22.0, no Splunk | 4 Dec 2026 | 1356 unit tests, OK; the Node tests of the browser code (tabs, role-based hiding, Documentation viewer) all exit 0 |\n" +
-    "| Rendered pictures (`docs/images/ui/`) | 0.22.0 for most pages; Home and Recommended next re-rendered 7 Dec 2026 from 0.22.4. Real page scripts and `ucm.css` in headless Chromium, stand-in Splunk chrome, mock backend with made-up data. Deployment states come from the real deployment service in memory | 7 Dec 2026 | The layout, wording, tabs and which buttons a role gets, as the code draws them. **Not a session on a live Splunk:** no Splunk chrome, no real data, no real search |\n" +
+    "| Rendered pictures (`docs/images/ui/`) | 0.22.0 for most pages; Home and Recommended next re-rendered 7 Dec 2026 from 0.22.4; Your own use cases and a custom Deploy tab from 0.22.5. Real page scripts and `ucm.css` in headless Chromium, stand-in Splunk chrome, mock backend with made-up data. Deployment states come from the real deployment service in memory | 7 Dec 2026 | The layout, wording, tabs and which buttons a role gets, as the code draws them. **Not a session on a live Splunk:** no Splunk chrome, no real data, no real search |\n" +
     "| Five screenshots from the lab (Sigma source, Add macro preview, empty-model chip, control catalogues, control family) | 0.17.1 on Splunk Enterprise 10.6.2.5, standalone lab, headless Chromium | 30 Nov 2026 | Exactly what those images show. The lab holds test data |\n" +
     "| Search head cluster validation | 0.16.1 on Splunk Enterprise 10.6.2.5: three search heads, a deployer, three indexer peers, ES 8.8.0 | 29 Nov 2026 | The cluster items in [the cluster section](#search-head-cluster). That lab is decommissioned |\n" +
     "| Walkthrough screenshots that are still used (Overview, the control test, drift, revisions, rollback, withdraw, retire, history, the access gap and override flow, Splunk's own Settings and Triggered Alerts pages, and the audit chain) | 0.11.0 on Splunk Enterprise 10.4.3, macOS | 25 Nov 2026 | Layout and wording of 0.11.0, before the tabs. Each chapter that uses one says so. The pictures that showed the pages as they were in 0.11.0 were replaced by rendered ones in 0.22.0 |\n" +
@@ -97,6 +98,7 @@ define([], function () {
     "| 0.21.0, 0.21.1 | The guide inside the app, without screenshots, with links to the pages (D-103, D-104) | [Documentation](#page-documentation) |\n" +
     "| 0.22.0 | **Simpler pages (D-105):** tabs on the use case page, Data Inventory, Content Administration and Coverage; small print behind a fold; buttons your role cannot use are left out; the menu is regrouped. **Documentation** shows seven documents (D-106). New pictures | Every page, [Finding your way around](#finding-your-way) |\n" +
     "| 0.22.4 | Recommended next says why a use case is eligible, shows notes (twin, data unknown) and left-out counts, and leaves out an unmet required product (D-111) | [Home](#page-home) |\n" +
+    "| 0.22.5 | A use case you wrote is deployed from the use case page through the same draft, approve and enable steps as other content (D-113) | [Content Administration](#page-content-administration), [write my own use case](#task-write-my-own-use-case) |\n" +
     "\n" +
     "---\n" +
     "\n" +
@@ -510,7 +512,7 @@ define([], function () {
     "\n" +
     "The Sigma source is selected in the first picture above (the drop-down's option text can be cut short in a narrow window; the full text is the one in the list).\n" +
     "\n" +
-    "**Your own use cases (0.18.0, D-099).** The *Your own use cases* tab lists the use cases you wrote and has a form to write one: **Title**, **Criticality**, **Domain**, the **Search (SPL)**, an optional description and tags. See [the task](#task-write-my-own-use-case). It needs the `ucm_manage_content` capability. A custom use case is assessed on the Readiness page and is listed in the catalogue as provider *Custom*; it is **not deployed** by SUNavigator.\n" +
+    "**Your own use cases (0.18.0, D-099; deploy from 0.22.5, D-113).** The *Your own use cases* tab lists the use cases you wrote and has a form to write one: **Title**, **Criticality**, **Domain**, the **Search (SPL)**, an optional description and tags. See [the task](#task-write-my-own-use-case). It needs the `ucm_manage_content` capability. A custom use case is assessed on the Readiness page, listed in the catalogue as provider *Custom*, and deployed from the use case page through the same draft, approve and enable steps as other content.\n" +
     "\n" +
     "**Offline import.** **Import bundle** takes a `ucm-content-bundle` built with `tools/ucm_cli.py build-bundle`. Every record is verified against its git blob hash, validated and normalized like a remote sync. See [the air-gapped task](#task-air-gapped).\n" +
     "\n" +
@@ -522,7 +524,7 @@ define([], function () {
     "\n" +
     "**Common mistakes.** Running a remote sync on a Splunk that cannot reach GitHub. See [troubleshooting](#troubleshooting).\n" +
     "\n" +
-    "Picture: rendered from the 0.22.0 page script with made-up data (see [how far this guide can be trusted](#verification-scope)). The reindex confirmation is from 0.11.0.\n" +
+    "Picture: Content sources and the reader view are rendered from the 0.22.0 page script with made-up data (see [how far this guide can be trusted](#verification-scope)). Your own use cases is from 0.22.5. The reindex confirmation is from 0.11.0.\n" +
     "\n" +
     "---\n" +
     "\n" +
@@ -629,8 +631,9 @@ define([], function () {
     "4. Adjust the requirements if you want: change a **Level**, choose **ignore (do not check)** for one that does not matter, or add one the search cannot show (an add-on, a product, a lookup) with **Add requirement**. Each change checks the search again. Your changes are kept when you edit the search later; the requirements read from the search are read again.\n" +
     "5. Press **Save use case**. The message names the use case id (`custom:UC-...`) and, when discovery exists, its readiness state and score. Without discovery it says \"Not assessed yet: run environment discovery\". Pressing the button again with nothing changed says \"unchanged\".\n" +
     "6. Open the use case from the list, or from **Readiness** with the Provider filter set to Custom. **Edit** loads it back into the form; **Retire** removes it from the catalogue and the Readiness page (it can be saved again).\n" +
+    "7. On the use case page, open the **Deploy** tab. Save a draft, submit it, have a second person approve it, deploy it disabled, then enable it \u2014 the same steps as for Fenre, ESCU or Sigma ([task](#task-deploy-as-two-people)). You need `ucm_run_discovery` or `ucm_deploy` to draft, and `ucm_deploy` for the later steps.\n" +
     "\n" +
-    "The use case page says \"Assessed only, not deployed from here\" and offers no deployment form. Copy the search into a saved search yourself if you want it to run. You can also import many at once as a bundle with provider `custom` (same format as the other bundles; it never retires the use cases it does not list).\n" +
+    "You can also import many at once as a bundle with provider `custom` (same format as the other bundles; it never retires the use cases it does not list).\n" +
     "\n" +
     "**Common mistakes.** Expecting **Check the search** to run the search; it reads it. Use the use case page's validation for that. Writing `index=*`: the preview warns about it and the app cannot read an index name from it, so add the index you need as a requirement.\n" +
     "\n" +

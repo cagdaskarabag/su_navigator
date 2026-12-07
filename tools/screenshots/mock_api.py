@@ -144,6 +144,17 @@ def inventory_pairs():
 
 
 def usecase(uid):
+    if str(uid).startswith("custom"):
+        uc = copy.deepcopy(fixture("fenre_plain"))
+        uc["content_id"] = "custom:UC-mine-1"
+        uc["key"] = "custom_UC-mine-1"
+        uc["title"] = "Failed logins on the wineventlog index"
+        uc["provenance"] = dict(uc.get("provenance") or {})
+        uc["provenance"]["provider"] = "custom"
+        uc["provenance"]["provider_record_id"] = "mine-1"
+        settings = (uc.get("deployment") or {}).get("settings") or {}
+        uc["deployment"] = {"deployment": None, "allowed_actions": ["draft"], "settings": settings}
+        return uc
     name = {"fenre_UC-1.1.8": "fenre_plain", "fenre_UC-22.50.46": "fenre_plain", "fenre_UC-9.1.1": "fenre_deployed", "fenre_UC-1.1.9": "fenre_deployed"}.get(uid, "fenre_deployed")
     if name not in USECASES:
         USECASES[name] = fixture(name)
@@ -246,7 +257,11 @@ def handle(role, method, path, params, body):
     if path == "catalog/reindex":
         return 200, {"job": None, "summary": {"computed_at": "2026-12-03T08:00:00Z"}}
     if path == "custom":
-        return 200, {"items": [], "total": 0}
+        return 200, {"items": [
+            {"content_id": "custom:UC-mine-1", "title": "Failed logins on the wineventlog index", "criticality": "high",
+             "provider_status": "active", "readiness": {"state": "ready", "score": 95}},
+            {"content_id": "custom:UC-old", "title": "Old retired search", "criticality": "low",
+             "provider_status": "withdrawn", "readiness": None}], "total": 2}
     if path == "dashboards":
         return 200, {"templates": [
             {"id": "domain_overview", "title": "Domain overview", "description": "Readiness, deployments and MITRE coverage for one monitoring domain.",

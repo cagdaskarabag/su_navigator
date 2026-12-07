@@ -3,7 +3,7 @@ define([], function () {
   return (
     "# Architecture \u2014 SUNavigator\n" +
     "\n" +
-    "Status: 0.22.4 (build 44), 7 Dec 2026. Recommended next items carry an `eligibility` object (D-111); no new route or collection. The collections, routes and flows below describe the current code.\n" +
+    "Status: 0.22.5 (build 45), 7 Dec 2026. Custom use cases use the same deploy workflow as provider content (D-113); no new route or collection. The collections, routes and flows below describe the current code.\n" +
     "\n" +
     "## 1. Shape\n" +
     "\n" +
@@ -276,7 +276,7 @@ define([], function () {
     "| `GET ucm/custom` | `ucm_manage_content` | The use cases written in the app (provider `custom`), with their readiness (D-099). |\n" +
     "| `GET ucm/custom/get?id=` | `ucm_manage_content` | One written use case as typed: title, SPL, description, criticality, domains, tags and `requirement_overrides`. |\n" +
     "| `POST ucm/custom/preview` | `ucm_manage_content` | Read a search without storing or running it: analysis, lint, warnings, derived requirements and the requirements after the person's changes (D-099). |\n" +
-    "| `POST ucm/custom/save` | `ucm_manage_content` | Store a written use case through a one-record bundle of provider `custom`, then assess it when discovery exists. Audited as `content.custom.saved`. A deployment of it is refused (`custom_not_deployable`). |\n" +
+    "| `POST ucm/custom/save` | `ucm_manage_content` | Store a written use case through a one-record bundle of provider `custom`, then assess it when discovery exists. Audited as `content.custom.saved`. Deploy it through `deployment/draft` and the rest of the existing workflow (D-113). |\n" +
     "| `POST ucm/custom/retire` | `ucm_manage_content` | Mark a written use case `withdrawn` and delete its readiness row. Audited as `content.custom.retired`. |\n" +
     "| `POST ucm/preview` | `ucm_run_discovery` | Bounded preview of imported SPL; refused when side-effect, indirect-execution or unknown commands are present (D-038). |\n" +
     "| `GET ucm/deployments` | read | Deployments (`state`, `live`, `drift=1`, `summary=1`, paging). |\n" +

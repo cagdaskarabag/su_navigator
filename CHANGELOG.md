@@ -24,6 +24,18 @@ These apply to the current code and are not release entries. The release entries
   `admin`) can read the settings page and is refused on write (`conf_write_denied`). An `admin` session writes, including
   stanza names with a colon. The worker picking up a changed interval was not shown. D-110.
 
+## 0.22.5 (build 45), 7 Dec 2026
+
+Decision D-113. A use case written in the app goes through the same deploy workflow as provider content.
+
+- **Custom use cases (D-113).** `deployment/draft` for provider `custom` is no longer refused. The use case page offers
+  Save draft, Submit, Approve, Deploy (disabled) and Enable under the same four-eyes, disabled-first and scheduler-owner
+  rules as Fenre, ESCU and Sigma. Preview marks the record deployable. The Content Administration copy and the user guide
+  say to deploy from the use case page.
+- **Not changed.** Approval settings, the scheduler owner, N-16, N-18, Recommended next eligibility (D-111).
+- **Tests.** 1378 unit tests. `CustomDeploymentTest` in `tests/unit/test_custom_content.py` would fail with the old
+  refusal. Node tests of the use case page cover Save draft on a custom record. **Not run on a live Splunk.**
+
 ## 0.22.4 (build 44), 7 Dec 2026
 
 Decisions D-110, D-111, D-112. Phase 0 closed; Recommended next shows why a use case is eligible.

@@ -266,7 +266,7 @@ function ucmViewMain($, ucm) {
         "lookup", "data_source", "event_condition", "freshness", "version", "other"];
     var LEVELS = ["critical", "required", "recommended", "informational"];
 
-    /* Use cases written in the app (D-099): assessed for readiness, never deployed. */
+    /* Use cases written in the app (D-099, D-113): assessed and deployed through the same workflow as other content. */
     function customSection() {
         var listBox = el("div", {});
         var previewBox = el("div", {});
@@ -446,7 +446,7 @@ function ucmViewMain($, ucm) {
         loadList();
         return el("div", { "class": "ucm-section" }, el("h3", { text: "Your own use cases" }),
             el("div", { "class": "ucm-sub", text: "Paste or type a search. SUNavigator reads the data it needs, lists it in the catalogue as provider Custom, " +
-                "and checks it on the Readiness page like any other use case. It is assessed only: SUNavigator does not deploy it. " +
+                "and checks it on the Readiness page like any other use case. Deploy it from the use case page through the same draft, approve and enable steps as other content. " +
                 "Importing a bundle with provider \"custom\" above works too and never retires the use cases it does not list." }),
             listBox,
             formTitle,

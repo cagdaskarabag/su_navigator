@@ -1,6 +1,6 @@
 # Issues: what to close, what stays open, what to file
 
-*Update at 0.22.4 (2026-12-07): N-18 closed as a known limit (D-110); N-16 kept as accepted; N-17 decided (D-112, not built).*
+*Update at 0.22.5 (2026-12-07): N-17 built (D-113); N-18 closed as a known limit (D-110); N-16 kept as accepted.*
 *Update at 0.17.2 (2026-11-30): new draft N-16 (the leader gate fails open on a degraded search head cluster; accepted for the beta, not fixed). Documentation sweep: GitHub states are now used for every issue (see the table in section 2).*
 *Update at 0.17.1 (2026-11-30, D-095): N-15 is fixed for the standalone 10.6.2.5 instance; its five live tests pass on the
 0.17.1 code. The cluster and other Splunk versions are not measured. Nothing was posted to GitHub.*
@@ -839,22 +839,15 @@ unknown state at the same time. No unplanned failover was run.
 *Decision for the owner.* Accept the risk for the beta, or make the fix a condition of 1.0. The fix changes behaviour only on
 a degraded cluster or when the captain cannot be read; standalone and healthy-captain runs do not change.
 
-### N-17 May a use case written in the app ever be deployed? (decided D-112, not built, 0.22.4)
+### N-17 May a use case written in the app ever be deployed? (built D-113, 0.22.5)
 
-*Decision recorded; the refusal is still in the code.* 0.18.0 lets an administrator write a use case in the app (provider
-`custom`). It is assessed for readiness and can be selected, but drafting a deployment for it is refused
-(`custom_not_deployable`). D-112: it may later use the same draft / approve / deploy-disabled / enable path as provider
-content. Not built in 0.22.4.
+*Built.* 0.18.0 lets an administrator write a use case in the app (provider `custom`). Through 0.22.4 it was assessed
+and selected, but drafting a deployment was refused (`custom_not_deployable`). D-112 chose the existing workflow;
+0.22.5 (D-113) lifts the refusal. Four-eyes, disabled-first and scheduler owner are unchanged. Not run on a live Splunk.
 
-*Why it matters.* A deployment turns text typed in a browser into a scheduled search that runs as the app's scheduling
-account. The existing deployment workflow (draft, submit, approve by a second person, deploy disabled, enable) already
-governs that for provider content; the open point is whether the same workflow is enough for content nobody reviewed
-upstream, or whether it needs more (for example a mandatory second person even when `require_approval` is off, or
-`ucm_admin` only).
-
-*Options.* (a) Keep assessment only (today). (b) Allow it through the normal workflow, unchanged. (c) Allow it with a
-stricter rule for custom content. Lifting the refusal is one condition in `deployment/service.py` (`save_draft`) plus the
-`blocked` note in `api/routes_content.py`; it needs a decision record and tests for the chosen rule.
+*Why it mattered.* A deployment turns text typed in a browser into a scheduled search that runs as the app's scheduling
+account. The existing deployment workflow already governs that for provider content. The extra-strictness options
+(mandatory second person when `require_approval` is off, or `ucm_admin` only) were not chosen (D-112 option b).
 
 ### N-18 App Administration: write path on a live Splunk (0.20.0, D-102; closed as known limit, D-110)
 

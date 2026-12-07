@@ -1,10 +1,10 @@
-# SUNavigator 0.22.4 — operator guide
+# SUNavigator 0.22.5 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.22.4**. It is written for a single Splunk Enterprise instance
+0.22.5**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install, and says where a search head cluster with a
 deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0 on release 0.16.1, D-089; not re-run on 0.17.x).
 Splunk Cloud is **not** validated and not planned (D-078, D-090).
@@ -31,6 +31,17 @@ Related documents (design, not how-to):
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.22.5
+
+0.22.5 (build 45) lets a use case written in the app be deployed through the same workflow as provider content (D-113).
+Covered by unit and Node tests; not run on a live Splunk.
+
+- **Custom use cases.** `deployment/draft` for provider `custom` succeeds. The use case page offers the same draft /
+  submit / approve / deploy-disabled / enable path as Fenre, ESCU and Sigma. Four-eyes, disabled-first and
+  `[deployment] scheduled_owner` are unchanged. §6.2d.
+- **Not changed.** Recommended next eligibility (D-111). Leader gate on a degraded cluster (N-16, accepted). App
+  Administration write needs Splunk's conf write (N-18).
 
 ### 0.22.4
 
@@ -179,9 +190,8 @@ this release, so the unit and browser tests are the evidence.
   total. `collections.conf` declares `field.provider` for `uc_readiness`.
 - **Your own use cases (D-099).** An administrator with `ucm_manage_content` can write a use case in Content
   Administration (section "Your own use cases", §6.2d). It is stored as provider `custom` (category "My use cases"),
-  listed in the catalogue, and assessed like any other. **It is assessed only: drafting a deployment for it is
-  refused** (`custom_not_deployable`). The owner has decided they may later use the same deploy workflow as provider
-  content (D-112, N-17); that is not built in 0.22.4.
+  listed in the catalogue, and assessed like any other. Through 0.22.4 it was assessed only (`custom_not_deployable`).
+  From 0.22.5 it uses the same deploy workflow as provider content (D-113).
 - **What changes for you.** Nothing is switched on by the upgrade: there is no custom content until someone writes
   some. New routes `custom`, `custom/get`, `custom/preview`, `custom/save`, `custom/retire` (`web.conf` exposes
   `ucm/custom/*`); all need `ucm_manage_content`. New audit actions `content.custom.saved` and `content.custom.retired`.
@@ -1202,7 +1212,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.22.4.tar.gz
+# writes dist/sunavigator-0.22.5.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -1220,11 +1230,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.4.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.5.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.4.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.5.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -2028,10 +2038,10 @@ here (title, criticality, readiness state and score) and holds the form to write
    none yet. Content that is identical to the saved version is not written again, unless it was retired.
 4. **Edit** loads the record from `custom/get`. **Retire** (`custom/retire`) marks it `withdrawn` and deletes its
    readiness row; saving it again reactivates it.
-5. **Not deployed (yet).** `deployment/draft` for a custom use case returns 409 `custom_not_deployable`, the use case page
-   offers no deployment actions, and the Deployments page never lists one. Readiness, selections, the backlog,
-   coverage and the catalogue treat it like any other use case. D-112 records that this refusal may be lifted through
-   the existing workflow; it is not lifted in 0.22.4.
+5. **Deploy (0.22.5, D-113).** Open the use case and use the Deploy tab. `deployment/draft` for a custom use case
+   creates a draft like any other provider. Submit, approve, deploy disabled and enable follow the same four-eyes,
+   disabled-first and scheduler-owner rules. The Deployments page lists it. Readiness, selections, the backlog,
+   coverage and the catalogue already treated it like any other use case.
 6. **Bundles.** A `ucm-content-bundle` with `"provider": "custom"` imports through Offline import. It is always treated
    as `partial`, so it never retires a custom use case it does not list. A record is `{id, title, spl, description?,
    criticality?, domains?, tags?, requirement_overrides?}` (limits in D-099).
@@ -2991,7 +3001,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.22.4)
+## 12. Known limitations (0.22.5)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -3160,7 +3170,7 @@ by design.
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.22.4.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.22.5.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**
