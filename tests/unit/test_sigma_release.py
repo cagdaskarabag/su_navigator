@@ -239,6 +239,31 @@ class SigmaReleaseProviderTest(unittest.TestCase):
         self.assertTrue(prov.get_manifest().categories[0].tree_sha.startswith("sigma-release:r2026-07-01:"))
         self.assertIn(":core+:", prov.get_manifest().categories[0].tree_sha)
 
+    def test_a_package_that_cannot_be_read_is_downloaded_once_per_run(self):
+        """Unreadable content does not change between categories; CI showed three downloads for one release (0.22.2)."""
+        fake = FakeRelease(package=make_zip({"readme.md": "not a rule"}))
+        prov = provider(fake)
+        manifest = prov.get_manifest()
+        messages = []
+        for category in manifest.categories[:3]:
+            with self.assertRaises(ProviderError) as ctx:
+                prov.list_records(manifest, category)
+            messages.append(ctx.exception.message)
+        self.assertEqual(len(fake.downloads), 1)
+        self.assertEqual(messages, ["the downloaded package could not be read: the package holds no Sigma rules"] * 3)
+        fake = FakeRelease(package=make_zip({"readme.md": "not a rule"}))
+        run_sync(InMemoryStore(), provider(fake))
+        self.assertEqual(len(fake.downloads), 1)
+
+    def test_a_download_that_fails_the_integrity_check_is_tried_again(self):
+        fake = FakeRelease(digest="sha256:" + "0" * 64)
+        prov = provider(fake)
+        manifest = prov.get_manifest()
+        for _ in range(2):
+            with self.assertRaises(IntegrityError):
+                prov.list_records(manifest, manifest.categories[0])
+        self.assertEqual(len(fake.downloads), 2)
+
     def test_an_unchanged_release_costs_one_api_call(self):
         store = InMemoryStore()
         first = FakeRelease()

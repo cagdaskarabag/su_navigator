@@ -4,7 +4,7 @@ Audience: a developer who has not seen this project and has to run it, change it
 
 This document says what exists, why, how it fits together, how to build and test it, and what to be careful about. It does not repeat the specifications; it points to them. Where this document and a decision record (`docs/DECISIONS.md`) disagree, the decision record wins and this document needs fixing.
 
-It describes the state of the code at **SUNavigator 0.22.2 (build 42), 7 Dec 2026**. Version numbers and test counts change every release: read them from `sunavigator/default/app.conf`, `CHANGELOG.md` and the CI run.
+It describes the state of the code at **SUNavigator 0.22.3 (build 43), 7 Dec 2026**. Version numbers and test counts change every release: read them from `sunavigator/default/app.conf`, `CHANGELOG.md` and the CI run.
 
 Contents
 
@@ -311,7 +311,7 @@ Layers:
 
 On a search head cluster, run the live suite against the captain and then against another member. Captain-only work (discovery, readiness, scheduler jobs) runs once, on the captain.
 
-CI (`.github/workflows/ci.yml`): unit tests on Python 3.9 and 3.13; a compile check; a grep that forbids `subprocess`, `os.system`, `pickle` and unverified TLS contexts in `sunavigator/`; the browser-dialog grep; then package build and AppInspect with the cloud tags.
+CI (`.github/workflows/ci.yml`): unit tests on Python 3.9 and 3.13 (PyYAML 6.0.2 is installed for them; `fail-fast` is off; D-109). **Read the CI result after every push**: it was red from 29 Nov to 7 Dec without anyone looking, because the tests passed on machines that have PyYAML. To reproduce a CI failure without PyYAML, put a `yaml.py` that raises `ImportError` first on `PYTHONPATH`; a compile check; a grep that forbids `subprocess`, `os.system`, `pickle` and unverified TLS contexts in `sunavigator/`; the browser-dialog grep; then package build and AppInspect with the cloud tags.
 
 Evidence rule used throughout the project: report the command, the counts and the failing assertion text. Do not call a failure flaky without a reproduction.
 

@@ -1,6 +1,6 @@
 # Architecture — SUNavigator
 
-Status: 0.22.2 (build 42), 7 Dec 2026. The collections, routes and flows below describe the current code.
+Status: 0.22.3 (build 43), 7 Dec 2026. The collections, routes and flows below describe the current code.
 
 ## 1. Shape
 

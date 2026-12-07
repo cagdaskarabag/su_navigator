@@ -24,6 +24,18 @@ define([], function () {
     "  0.16.1 (D-089); degraded states were not. Details, the proposed fail-closed policy and the acceptance tests:\n" +
     "  [ISSUES_PENDING.md](docs/ISSUES_PENDING.md), N-16.\n" +
     "\n" +
+    "## 0.22.3 (build 43), 7 Dec 2026\n" +
+    "\n" +
+    "Decision D-109. Stabilisation: the CI run had been red since Sigma landed (last green run 29 Nov, 0.15.0). Release commit: see the git log for \"Version 0.22.3 (build 43)\".\n" +
+    "\n" +
+    "- **CI.** The GitHub runner had no PyYAML, so 7 Sigma tests errored and one failed (1361 tests run). The unit job now installs\n" +
+    "  `pyyaml==6.0.2`, and `fail-fast: false` lets the Python 3.9 and 3.13 jobs finish independently (3.9 had been cancelled, never run).\n" +
+    "- **Repeated downloads.** The failure `3 != 1` was the same cause seen differently: a package that downloaded but could not be read was not\n" +
+    "  remembered, so each category downloaded it again. `release_base._provider` now remembers a read failure for the life of the provider\n" +
+    "  (one sync run) and raises the same error; integrity failures still retry. Applies to Sigma and ESCU. Two tests (the first fails without the fix).\n" +
+    "- **Not changed.** N-16, N-17, N-18, migration 0008, no feature.\n" +
+    "- **Tests.** 1372 unit tests. __CI__\n" +
+    "\n" +
     "## 0.22.2 (build 42), 7 Dec 2026\n" +
     "\n" +
     "Decision D-108. Follow-up to the live run of 0.22.1 on a local Splunk Enterprise 10.6.2.5 (macOS). Release commit: see the git log for \"Version 0.22.2 (build 42)\".\n" +

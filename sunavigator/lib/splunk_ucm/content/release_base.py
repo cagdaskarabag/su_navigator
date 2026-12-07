@@ -81,6 +81,7 @@ class GithubReleaseProvider(ContentProvider):
         self.fetcher = fetcher
         self._release: Optional[Dict[str, Any]] = None
         self._inner: Optional[OfflineBundleProvider] = None
+        self._unreadable: Optional[ProviderError] = None
         self._manifest: Optional[ProviderManifest] = None
         self.downloads = 0
 
@@ -190,6 +191,10 @@ class GithubReleaseProvider(ContentProvider):
     def _provider(self) -> OfflineBundleProvider:
         if self._inner is not None:
             return self._inner
+        if self._unreadable is not None:
+            # The release asset is immutable: a package that was downloaded and could not be read will not read
+            # differently on the next category. Transient and integrity failures are not remembered; they retry.
+            raise self._unreadable
         rel = self.resolve_release()
         self.downloads += 1
         resp = self.fetcher.get(rel["url"], {"Accept": "application/octet-stream"},
@@ -204,8 +209,8 @@ class GithubReleaseProvider(ContentProvider):
         try:
             bundle, report = self.build_bundle(body, rel)
         except ValidationError as exc:
-            raise ProviderError("the downloaded package could not be read: " + exc.message,
-                                exc.details) from exc
+            self._unreadable = ProviderError("the downloaded package could not be read: " + exc.message, exc.details)
+            raise self._unreadable from exc
         bundle["source_ref"] = self.get_manifest().source_ref
         bundle["notices"]["components"][0]["component"] += " (GitHub release %s)" % rel["tag"]
         if report.get("provider_version") not in (None, "unknown", self.version_of(rel["tag"])):

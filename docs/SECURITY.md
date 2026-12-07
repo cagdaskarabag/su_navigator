@@ -1,6 +1,6 @@
 # Security model
 
-Status: 0.22.2 (7 Dec 2026; no security change since 0.22.0; the validation figures below are those of 0.17.2, 30 Nov 2026). The trust boundaries and capability tables below describe the current code. The
+Status: 0.22.3 (7 Dec 2026; no security change since 0.22.0; the validation figures below are those of 0.17.2, 30 Nov 2026). The trust boundaries and capability tables below describe the current code. The
 "Patch" and "Hardening" sections are the history of each release and are kept as written.
 
 ## Current status (30 Nov 2026, 0.17.2)

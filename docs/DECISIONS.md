@@ -3314,3 +3314,22 @@ as drift.
   showing after 2.5 s) were not verified; HTTPS on port 8000 is not offered on that lab so the browser checks used HTTP; the
   changes of this release are tests and documents and were not run live.
 * **Tests.** `test_release_consistency.py` (document versions), `test_kv_semantics.py` (renamed constant).
+
+## D-109 CI reliability and unreadable release packages
+*0.22.3 (7 Dec 2026).*
+
+* **Context.** An independent review of 0.22.2 pointed at the red CI. Checking the runs showed the last green one was 29 Nov (0.15.0);
+  every run since Sigma landed was red, and I had not looked: unit tests passed on my machines, which have PyYAML.
+* **Cause.** The runner has no PyYAML. Blocking `import yaml` locally gives the CI result exactly: 1361 tests, 1 failure, 7 errors.
+  `3 != 1` is a consequence: `release_base._provider` kept the parsed package only on success, so a package that downloaded but
+  could not be read was downloaded again for each category (three in the test).
+* **Decision.** (a) The unit job installs `pyyaml==6.0.2`, the version in Splunk 10.6's Python; the app code stays standard-library
+  only. Skipping the Sigma tests without PyYAML was rejected: it would turn CI green and leave Sigma untested.
+  (b) `fail-fast: false`, because the 3.9 job was cancelled by the 3.13 failure and has never been seen. (c) A read failure
+  (`ValidationError` turned into `ProviderError`) is remembered on the provider instance and raised again; the asset is
+  immutable, so reading it again cannot succeed. Integrity failures (size or digest) are not remembered, since a truncated
+  download may succeed on retry. No cache across runs.
+* **Not done.** N-16 (when taken up: skip when the cluster state is unknown, no setting), N-17, N-18 (needs the lab), and the migration
+  0008 scan and delete pattern (no evidence of a problem).
+* **Process.** After every push, read the CI result before reporting; a local pass is not a CI pass.
+* **Tests.** `test_sigma_release.py`: unreadable package downloaded once; integrity failure retried. The first fails without the fix (`3 != 1`).

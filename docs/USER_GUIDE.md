@@ -1,6 +1,6 @@
 # SUNavigator user guide
 
-This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.2 (build 42)**; the pictures were rendered from 0.22.0 and the pages have not changed since. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.
+This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.3 (build 43)**; the pictures were rendered from 0.22.0 and the pages have not changed since. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.
 
 Feedback is welcome: use the [SUNavigator feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml). What works, what does not and what is planned is in [FEATURE_STATUS.md](FEATURE_STATUS.md). Installation is in [OPERATOR_GUIDE.md](OPERATOR_GUIDE.md).
 
@@ -58,7 +58,7 @@ The guide mixes evidence from several runs. The table says what each one covers.
 | Live suite before and after the empty-model cap (GitHub, remote sync and conf writes on) | 0.17.1 export, then 0.17.2 on Splunk Enterprise 10.6.2.5, standalone lab | 30 Nov 2026 | 87 tests each: OK, 3 skipped (ESCU not installed on the lab), 0 failed |
 | Unit suite | 0.17.2, no Splunk | 30 Nov 2026 | 1286 tests, OK |
 | Live suite and manual checks | 0.22.1 on Splunk Enterprise 10.6.2.5, standalone macOS lab (PostgreSQL KV backend) | 7 Dec 2026 | 84 tests, 2 failed (test defects, fixed in 0.22.2), 7 skipped; discovery, ESCU sync, custom use case, two-person deploy and restart persistence passed by REST. Pages: opened with Playwright over HTTP, no `undefined` text; the catalogue was still loading at the first screenshot, so its filters were not checked in the browser |
-| Unit suite and Node tests | 0.22.2, no Splunk | 7 Dec 2026 | 1370 unit tests, OK; the Node tests of the browser code (tabs, role-based hiding, Documentation viewer) all exit 0 |
+| Unit suite and Node tests | 0.22.3, no Splunk | 7 Dec 2026 | 1372 unit tests, OK; the Node tests of the browser code (tabs, role-based hiding, Documentation viewer) all exit 0 |
 | Unit suite and Node tests (earlier) | 0.22.0, no Splunk | 4 Dec 2026 | 1356 unit tests, OK; the Node tests of the browser code (tabs, role-based hiding, Documentation viewer) all exit 0 |
 | Rendered pictures (`docs/images/ui/`) | 0.22.0: the real page scripts and `ucm.css` in headless Chromium, with a stand-in for Splunk's menu, header and base CSS, and a mock backend with made-up data. The deployment states come from the real deployment service run in memory | 4 Dec 2026 | The layout, wording, tabs and which buttons a role gets, as the code draws them. **Not a session on a live Splunk:** no Splunk chrome, no real data, no real search |
 | Five screenshots from the lab (Sigma source, Add macro preview, empty-model chip, control catalogues, control family) | 0.17.1 on Splunk Enterprise 10.6.2.5, standalone lab, headless Chromium | 30 Nov 2026 | Exactly what those images show. The lab holds test data |
