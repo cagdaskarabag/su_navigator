@@ -37,7 +37,9 @@ define([], function () {
     "  say to deploy from the use case page.\n" +
     "- **Not changed.** Approval settings, the scheduler owner, N-16, N-18, Recommended next eligibility (D-111).\n" +
     "- **Tests.** 1378 unit tests. `CustomDeploymentTest` in `tests/unit/test_custom_content.py` would fail with the old\n" +
-    "  refusal. Node tests of the use case page cover Save draft on a custom record. **Not run on a live Splunk.**\n" +
+    "  refusal. Node tests of the use case page cover Save draft on a custom record. **Live on Splunk Enterprise 10.6.2.5\n" +
+    "  (7 Dec 2026):** `POST custom/save` then `POST deployment/draft` returned 200; `GET usecase` offered `draft`; the record\n" +
+    "  was retired. GitHub issues that already shipped (#25, #33, #36, #43\u2013#45, #48\u2013#51) were closed the same day.\n" +
     "\n" +
     "## 0.22.4 (build 44), 7 Dec 2026\n" +
     "\n" +

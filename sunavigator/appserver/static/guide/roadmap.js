@@ -7,7 +7,7 @@ define([], function () {
     "\n" +
     "## Where things stand at 0.22.5 (7 Dec 2026)\n" +
     "\n" +
-    "- 0.22.5 (7 Dec 2026): custom use cases use the same deploy workflow as provider content (D-113). Unit and Node tests; not run on a live Splunk. Next: D6\u2013D8 of adoption wait until Recommended next is used; a live custom deploy on the lab.\n" +
+    "- 0.22.5 (7 Dec 2026): custom use cases use the same deploy workflow as provider content (D-113). Unit and Node tests; live `custom/save` then `deployment/draft` on Splunk Enterprise 10.6.2.5 (7 Dec 2026). Next: D6\u2013D8 of adoption wait until Recommended next is used.\n" +
     "- 0.22.4 (7 Dec 2026): Phase 0 closed (D-110). Recommended next shows eligibility reasons and leaves out an unmet required product (D-111). N-16 stays the accepted fail-open leader gate. N-17 decided (D-112) and built in 0.22.5.\n" +
     "- 0.22.3 (7 Dec 2026): CI reliability (PyYAML in the runner, both Python versions run) and one download per run for an unreadable release package (D-109). Live recheck the same day (28 tests OK, catalogue filters, App Administration as admin; N-18 known limit).\n" +
     "- 0.22.2 (7 Dec 2026): the two live-test defects from the 0.22.1 run and document versions (D-108). The next validation: rerun `LiveApiTest` and `LiveProviderNavigationTest` on the lab and check the catalogue filters in a browser after the table has loaded.\n" +
@@ -61,7 +61,7 @@ define([], function () {
     "\n" +
     "## Known defects (open at 0.17.2)\n" +
     "\n" +
-    "The defects of the external code review and the small fixes #43 to #45 are fixed in 0.11.1, and #48 to #51 are fixed in 0.11.1 or 0.12.0. They are still open on GitHub; the owner closes them after review. The items below are the ones still open.\n" +
+    "The defects of the external code review and the small fixes #43 to #45 are fixed in 0.11.1, and #48 to #51 are fixed in 0.11.1 or 0.12.0. Closed on GitHub on 7 Dec 2026. The items below are the ones still open.\n" +
     "\n" +
     "| Item | Issue | Notes |\n" +
     "|---|---|---|\n" +
@@ -70,20 +70,20 @@ define([], function () {
     "\n" +
     "## Security\n" +
     "\n" +
-    "- The hardening items from the external code review are in 0.12.0 ([#51](https://github.com/cagdaskarabag/su_navigator/issues/51), open on GitHub); `docs/SECURITY.md` lists what each one does. Left as they were: drafting over a pending or approved revision needs only `ucm_run_discovery`.\n" +
+    "- The hardening items from the external code review are in 0.12.0 ([#51](https://github.com/cagdaskarabag/su_navigator/issues/51), closed); `docs/SECURITY.md` lists what each one does. Left as they were: drafting over a pending or approved revision needs only `ucm_run_discovery`.\n" +
     "- Complete the human review of the security paths. It is open in [#32](https://github.com/cagdaskarabag/su_navigator/issues/32), with the refusal-audit limits added in [#46](https://github.com/cagdaskarabag/su_navigator/issues/46).\n" +
     "- A public beta is reasonable while #32 is open, as long as the beta label is clear (see the README).\n" +
     "\n" +
     "## Usability (after beta feedback)\n" +
     "\n" +
-    "- Controls a role cannot use are hidden since 0.22.0 ([#36](https://github.com/cagdaskarabag/su_navigator/issues/36), D-105). The server refused them already. Close the issue after a live check.\n" +
+    "- Controls a role cannot use are hidden since 0.22.0 ([#36](https://github.com/cagdaskarabag/su_navigator/issues/36), closed; D-105). The server refused them already. Live: `GET ucm/me` on 10.6.2.5 (0.22.5).\n" +
     "- Confirmation before deleting a local source mapping ([#39](https://github.com/cagdaskarabag/su_navigator/issues/39)).\n" +
     "- Control-test fixture import control on Administration ([#40](https://github.com/cagdaskarabag/su_navigator/issues/40)).\n" +
     "- In-app documents: done in 0.21.0 and 0.22.0 (the Documentation page). Help panels next to each field ([IN_APP_HELP_PLAN.md](IN_APP_HELP_PLAN.md)) are still not built; build them only if feedback shows people get lost.\n" +
     "\n" +
     "## Scale and reliability\n" +
     "\n" +
-    "- Background Reindex ([#25](https://github.com/cagdaskarabag/su_navigator/issues/25)). Done in 0.12.2: the page queues a job, the worker runs it, the page polls. Close the issue after your own check.\n" +
+    "- Background Reindex ([#25](https://github.com/cagdaskarabag/su_navigator/issues/25), closed). Done in 0.12.2: the page queues a job, the worker runs it, the page polls. Live: `GET catalog/reindex` on 10.6.2.5 showed a succeeded job.\n" +
     "- Counts above the KV bound ([#24](https://github.com/cagdaskarabag/su_navigator/issues/24)).\n" +
     "\n" +
     "## Coverage and validation\n" +

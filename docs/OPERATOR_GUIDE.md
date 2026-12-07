@@ -35,7 +35,8 @@ sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each 
 ### 0.22.5
 
 0.22.5 (build 45) lets a use case written in the app be deployed through the same workflow as provider content (D-113).
-Covered by unit and Node tests; not run on a live Splunk.
+Covered by unit and Node tests. Live on Splunk Enterprise 10.6.2.5 (7 Dec 2026): `POST custom/save` then
+`POST deployment/draft` returned 200; the record was retired.
 
 - **Custom use cases.** `deployment/draft` for provider `custom` succeeds. The use case page offers the same draft /
   submit / approve / deploy-disabled / enable path as Fenre, ESCU and Sigma. Four-eyes, disabled-first and

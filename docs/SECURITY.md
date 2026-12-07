@@ -362,7 +362,7 @@ writes; keep it separate from production indexes and set its retention. A search
 
 ## Hiding buttons is not a control (D-105)
 
-Since 0.22.0 the pages leave out buttons the signed-in user's role cannot use. `GET ucm/me` returns the user name and four booleans (`ucm_manage_content`, `ucm_run_discovery`, `ucm_deploy`, `ucm_admin`) from the caller's own session, so it shows a person only what Splunk already says about them. It needs no capability, grants nothing and changes no role. Every state-changing route still calls `require` for its capability, and the unit test that calls every POST route without capabilities still expects 403. If the call fails the page shows every button. A hidden button therefore never hides a check, and a user who calls a route by hand gets the same 403 as before. Not run on a live Splunk.
+Since 0.22.0 the pages leave out buttons the signed-in user's role cannot use. `GET ucm/me` returns the user name and four booleans (`ucm_manage_content`, `ucm_run_discovery`, `ucm_deploy`, `ucm_admin`) from the caller's own session, so it shows a person only what Splunk already says about them. It needs no capability, grants nothing and changes no role. Every state-changing route still calls `require` for its capability, and the unit test that calls every POST route without capabilities still expects 403. If the call fails the page shows every button. A hidden button therefore never hides a check, and a user who calls a route by hand gets the same 403 as before. Live: `GET ucm/me` as admin on Splunk Enterprise 10.6.2.5 (0.22.5, 7 Dec 2026) returned the four booleans.
 
 ## App Administration writes `ucm.conf` (D-102)
 

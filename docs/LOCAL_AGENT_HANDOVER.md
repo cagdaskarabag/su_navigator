@@ -50,13 +50,13 @@ Splunk Enterprise 10.6.2.5, standalone, macOS arm64, `/Applications/Splunk`, KV 
 - **N-16** (leader gate fails open on a degraded cluster): accepted limit (D-110). If cluster support becomes a goal, the agreed
   direction is: confirmed standalone runs, confirmed captain runs, confirmed non-captain skips, unknown skips and retries; no
   setting. Not before the maintainer asks.
-- **N-17 / D-113**: custom use cases use the existing deploy workflow. Built in 0.22.5. Not run on a live Splunk.
+- **N-17 / D-113**: custom use cases use the existing deploy workflow. Built in 0.22.5. Live on 10.6.2.5 (7 Dec 2026): `POST custom/save` then `POST deployment/draft` 200; record retired.
 - **Adoption D6–D8**: parked until Recommended next is used.
 - **Maintainer checklist #47**: private vulnerability reporting is enabled (the Disable button is present; draft advisory
   works). Still open: whether `v0.11.0` stays the latest release, the feedback link in the release notes. The repository
   description and the `feedback` label are set.
-- **Issues to close after a check** (the maintainer closes them): #43 to #45, #48 to #51, #25, #36. Still open on purpose: #32,
-  #46, #20, #42, #41, #31, #24, #39, #40, #34, #35, #37, #38.
+- **Issues closed 7 Dec 2026 after a check:** #43 to #45, #48 to #51, #25, #33, #36. Still open on purpose: #32,
+  #46, #47, #20, #42, #41, #31, #24, #39, #40, #34, #35, #37, #38, #15.
 - Deferred, with no evidence of a problem: tidying migration 0008 (it scans twice and deletes row by row).
 
 ## 5. What we learned (so you do not repeat it)

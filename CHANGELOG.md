@@ -34,7 +34,9 @@ Decision D-113. A use case written in the app goes through the same deploy workf
   say to deploy from the use case page.
 - **Not changed.** Approval settings, the scheduler owner, N-16, N-18, Recommended next eligibility (D-111).
 - **Tests.** 1378 unit tests. `CustomDeploymentTest` in `tests/unit/test_custom_content.py` would fail with the old
-  refusal. Node tests of the use case page cover Save draft on a custom record. **Not run on a live Splunk.**
+  refusal. Node tests of the use case page cover Save draft on a custom record. **Live on Splunk Enterprise 10.6.2.5
+  (7 Dec 2026):** `POST custom/save` then `POST deployment/draft` returned 200; `GET usecase` offered `draft`; the record
+  was retired. GitHub issues that already shipped (#25, #33, #36, #43–#45, #48–#51) were closed the same day.
 
 ## 0.22.4 (build 44), 7 Dec 2026
 

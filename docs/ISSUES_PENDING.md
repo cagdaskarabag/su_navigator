@@ -263,7 +263,7 @@ The state column is the GitHub state checked on 30 Nov 2026 (`gh issue list --st
 | #13 | Readiness treats an installed CIM data model as met without checking it is populated | **Done in 0.17.0 (D-093). GitHub: closed as completed on 25 Nov 2026, before the build.** The populated check (D-067) stores `yes`, `no` or `unverified` per model. An empty model is partial (D-072); unverified changes nothing; `[discovery] populated_check = false` makes every model unverified. Scores are unchanged in 0.17.0. From 0.17.2 an installed model with no events keeps its use case below ready (D-097, the owner's decision). Live: `LivePopulatedTest` ok on a 10.6.2.5 standalone instance (30 Nov 2026). | The closure predates D-093 and D-097; the owner decides whether to reopen or to record them. Field presence, tagging and acceleration checks are issue #31 (draft N-14). |
 | #14 | Catalogue and scans silently bounded (see §1) | Catalogue part done. **GitHub: closed as completed on 25 Nov 2026.** The remaining bound on counts is open as N-08 (#24). | None for #14. Follow N-08 (#24). |
 | #15 | Add automated tests for UI JavaScript | **GitHub: open.** Mostly done: `tests/js/` has 11 Node suites with a fake DOM that throws on `innerHTML`, run inside the unit suite when Node exists; 0.9.1 adds a static test over every view script. Not done: a Playwright smoke script, an explicit Node step in CI. | Add the CI step and the optional smoke script, then close. README now documents how to run the tests. |
-| #16 | Tracking: open items after T-01..T-25 | Umbrella. **GitHub: closed as not planned on 25 Nov 2026**; its tracking list moved to #33 (open). | Use #33 for the tracking checklist. |
+| #16 | Tracking: open items after T-01..T-25 | Umbrella. **GitHub: closed as not planned on 25 Nov 2026**; its tracking list moved to #33 (closed 7 Dec 2026). | Later tracking is `docs/ROADMAP.md` and `docs/FEATURE_STATUS.md`. |
 
 Comment to post on **#4** (decision note, D-067):
 
@@ -843,7 +843,7 @@ a degraded cluster or when the captain cannot be read; standalone and healthy-ca
 
 *Built.* 0.18.0 lets an administrator write a use case in the app (provider `custom`). Through 0.22.4 it was assessed
 and selected, but drafting a deployment was refused (`custom_not_deployable`). D-112 chose the existing workflow;
-0.22.5 (D-113) lifts the refusal. Four-eyes, disabled-first and scheduler owner are unchanged. Not run on a live Splunk.
+0.22.5 (D-113) lifts the refusal. Four-eyes, disabled-first and scheduler owner are unchanged. Live on Splunk Enterprise 10.6.2.5 (7 Dec 2026): `POST custom/save` then `POST deployment/draft` returned 200; the record was retired.
 
 *Why it mattered.* A deployment turns text typed in a browser into a scheduled search that runs as the app's scheduling
 account. The existing deployment workflow already governs that for provider content. The extra-strictness options
@@ -866,7 +866,7 @@ Filed from the user guide run, as backlog. None is scheduled (see `docs/FEATURE_
 |---|---|
 | #34 | A refused Check provider click says the provider could not be reached |
 | #35 | Audit chain refusal names `ucm_admin` although `ucm_manage_content` may also verify it |
-| #36 | Buttons are shown to roles that cannot use them. **Addressed in 0.22.0 (D-105): the pages leave them out.** Not run on a live Splunk; close after a live check |
+| #36 | Buttons are shown to roles that cannot use them. **Closed 7 Dec 2026.** Addressed in 0.22.0 (D-105); `GET ucm/me` live on 10.6.2.5 (0.22.5) |
 | #37 | Platform card shows kvstore as unknown for users who cannot read it |
 | #38 | The enable note says enabling is blocked on use cases that are not blocked |
 | #39 | Deleting a local source mapping has no confirmation |
@@ -878,9 +878,9 @@ Filed from the user guide run, as backlog. None is scheduled (see `docs/FEATURE_
 
 | Issue | Title | Status |
 |---|---|---|
-| #43 | Run search stays disabled after a search returns zero rows | Fixed in 0.11.1; still open on GitHub (30 Nov 2026) |
-| #44 | Remove the Splunk trademark from the product name in app metadata and the export header | Fixed in 0.11.1 (metadata, export header, NOTICE); the repository description is a manual setting (#47). Still open on GitHub. |
-| #45 | POA&M banner says the threshold is met while the system security plan is missing | Fixed in 0.11.1 (the POA&M module was retired in 0.14.0, D-086); still open on GitHub |
+| #43 | Run search stays disabled after a search returns zero rows | Fixed in 0.11.1; closed on GitHub 7 Dec 2026 |
+| #44 | Remove the Splunk trademark from the product name in app metadata and the export header | Fixed in 0.11.1 (metadata, export header, NOTICE); the repository description is a manual setting (#47). Closed on GitHub 7 Dec 2026 |
+| #45 | POA&M banner says the threshold is met while the system security plan is missing | Fixed in 0.11.1 (the POA&M module was retired in 0.14.0, D-086); closed on GitHub 7 Dec 2026 |
 | #46 | Refusal audit limits as a checklist item for the human security review (#32) | Open; checklist (open on GitHub) |
 | #47 | Maintainer checklist before the beta announcement | Manual repository settings |
 
@@ -890,7 +890,7 @@ Closed by documentation in this beta: the README clone URL and prerequisites, th
 
 | Issue | Title | Status |
 |---|---|---|
-| #48 | Drift check misses the alert trigger and email message settings | Fixed in 0.11.1; still open on GitHub |
-| #49 | Outbound HTTP follows redirects past the host allowlist and forwards the token | Fixed in 0.11.1; still open on GitHub |
-| #50 | Control-test scoping: a subsearch or append clause without an index runs on the default indexes | Fixed in 0.11.1; still open on GitHub |
-| #51 | Hardening candidates from the external code review (11 low-severity items) | Done in 0.12.0 (item 4's optional capability check is not built); still open on GitHub |
+| #48 | Drift check misses the alert trigger and email message settings | Fixed in 0.11.1; closed on GitHub 7 Dec 2026 |
+| #49 | Outbound HTTP follows redirects past the host allowlist and forwards the token | Fixed in 0.11.1; closed on GitHub 7 Dec 2026 |
+| #50 | Control-test scoping: a subsearch or append clause without an index runs on the default indexes | Fixed in 0.11.1; closed on GitHub 7 Dec 2026 |
+| #51 | Hardening candidates from the external code review (11 low-severity items) | Done in 0.12.0 (item 4's optional capability check is not built); closed on GitHub 7 Dec 2026 |
