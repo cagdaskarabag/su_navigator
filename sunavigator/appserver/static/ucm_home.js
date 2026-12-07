@@ -274,7 +274,11 @@ function ucmViewMain($, ucm) {
     var EXCLUDED_LABEL = { not_in_active_catalogue: "not in the active catalogue", already_deployed: "already deployed",
         rejected_by_you: "rejected by you", blocked: "blocked", not_ready: "not ready", insufficient_evidence: "insufficient evidence",
         has_blockers: "with unmet critical requirements", quality_flagged: "left out by the review-quality option",
-        no_data_seen: "with no data seen for what they read" };
+        no_data_seen: "with no data seen for what they read", needs_product_not_installed: "missing a required product" };
+    function excludedPhrase(excluded) {
+        return Object.keys(excluded || {}).filter(function (k) { return excluded[k]; })
+            .map(function (k) { return excluded[k] + " " + (EXCLUDED_LABEL[k] || k); }).join(", ");
+    }
     var QUALITY_OPTION = ["ai_reviewed", "unreviewed"];
     var PART_LABEL = [["readiness", "readiness score"], ["criticality", "criticality"], ["mitre_gain", "new MITRE coverage"],
         ["coverage", "requirement coverage"]];
@@ -284,19 +288,27 @@ function ucmViewMain($, ucm) {
             return ucm.badge(f === "deployment_in_progress" ? "Deployment " + String(it.deployment_state || "").replace(/_/g, " ") : FLAG_LABEL[f] || f, "info");
         });
         var parts = PART_LABEL.map(function (p) { return p[1] + " " + ((it.score_parts || {})[p[0]] || 0); }).join(" + ");
-        return el("div", { "class": "ucm-card ucm-recommendation" },
+        var elig = it.eligibility || {};
+        var card = [
             el("div", {}, ucm.providerBadge(String(it.content_id || "").split(":")[0]),
                 el("a", { href: "ucm_usecase?id=" + encodeURIComponent(it.content_id), text: it.title }),
                 el("span", { "class": "ucm-sub ucm-mono", text: " " + it.content_id })),
             el("div", { "class": "ucm-actions" }, ucm.readinessBadge(it.state), ucm.criticalityBadge(it.criticality), flags),
-            el("div", { "class": "ucm-sub", text: "Draft score " + it.draft_score + " = " + parts }),
-            el("details", { "class": "ucm-details" }, el("summary", { text: "Why this use case" }),
-                el("ul", { "class": "ucm-list" }, (it.reasons || []).map(function (r) { return el("li", { text: r }); }))));
+            el("div", { "class": "ucm-sub", text: "Draft score " + it.draft_score + " = " + parts })
+        ];
+        if ((elig.reasons || []).length) {
+            card.push(el("div", { "class": "ucm-sub", text: (elig.reasons || []).join(" ") }));
+        }
+        if ((elig.notes || []).length) {
+            card.push(el("div", { "class": "ucm-sub", text: "Notes: " + elig.notes.join(" ") }));
+        }
+        card.push(el("details", { "class": "ucm-details" }, el("summary", { text: "Why this use case" }),
+            el("ul", { "class": "ucm-list" }, (it.reasons || []).map(function (r) { return el("li", { text: r }); }))));
+        return el("div", { "class": "ucm-card ucm-recommendation" }, card);
     }
 
     function recommendationEmpty(data) {
-        var excluded = data.excluded || {};
-        var why = Object.keys(excluded).map(function (k) { return excluded[k] + " " + (EXCLUDED_LABEL[k] || k); }).join(", ");
+        var why = excludedPhrase(data.excluded);
         switch (data.empty) {
         case "no_catalogue":
             return el("div", {}, ucm.stateBox("empty", "No use cases have been imported yet.", "Recommendations need content in the catalogue."),
@@ -325,10 +337,12 @@ function ucmViewMain($, ucm) {
                 data.exclude_quality.map(function (f) { return ucm.QUALITY_FLAGS[f] ? ucm.QUALITY_FLAGS[f][0] : f; }).join(" or ") +
                 (data.excluded && data.excluded.quality_flagged ? " (" + data.excluded.quality_flagged + " otherwise eligible)" : "") + "." }));
         }
+        var left = excludedPhrase(data.excluded);
         body.appendChild(el("div", { "class": "ucm-sub", text: "Showing " + data.items.length + " of " + data.eligible_total + " eligible use cases. " +
             "Draft score = " + pct("readiness") + " readiness score + " + pct("criticality") + " criticality + " + pct("mitre_gain") +
             " new MITRE coverage + " + pct("coverage") + " requirement coverage. The weights are a starting point, not measured. " +
-            "Ready use cases come before partially ready ones. This is a suggestion from stored results; nothing is selected or deployed for you." }));
+            "Ready use cases come before partially ready ones. This is a suggestion from stored results; nothing is selected or deployed for you." +
+            (left ? " Left out: " + left + "." : "") }));
         body.appendChild(el("div", { "class": "ucm-cards" }, data.items.map(recommendationItem)));
     }
 

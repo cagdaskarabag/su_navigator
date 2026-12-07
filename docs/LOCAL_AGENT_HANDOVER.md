@@ -10,11 +10,11 @@ rely on any line of it, check it against `git log`, GitHub Actions and the files
 | Item | State |
 |---|---|
 | Repository | https://github.com/cagdaskarabag/su_navigator, default branch `main` |
-| Release | 0.22.3 (build 43). `main` was at `cb7744f` when this was written; GitHub Actions on it is green (unit on Python 3.9 and 3.13, package, AppInspect with the cloud tags). Tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only; the maintainer tags |
-| Tests | 1372 unit tests (also OK with `UCM_TEST_KV=element_match`, 4 skipped); 22 Node test files |
-| Open branch, not merged | `cursor/adoption-design-doc-8cce`: `docs/ENVIRONMENT_AWARE_ADOPTION.md`, a draft design that is **not agreed**. Do not merge it or build from it until the maintainer decides |
+| Release | 0.22.4 (build 44) on branch `cursor/eligibility-first-slice`; 0.22.3 (build 43) is `origin/main` until this merges. `main` was at `cb7744f` when this was written; GitHub Actions on it is green (unit on Python 3.9 and 3.13, package, AppInspect with the cloud tags). Tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only; the maintainer tags |
+| Tests | 1378 unit tests (also OK with `UCM_TEST_KV=element_match`, 4 skipped); 22 Node test files |
+| Open branch, not merged | This handover's work is `cursor/eligibility-first-slice` (D-110–D-112, D1–D5). `cursor/adoption-design-doc-8cce` is an older draft of the adoption note; D-111 is the agreed slice, do not merge that draft as-is |
 | Merged branches | `cursor/live-lab-findings-8cce` and `cursor/ci-stabilise-0-22-3-8cce` are in `main` and can be deleted |
-| Last releases, in short | 0.22.1: withdrawing a use case now deletes its readiness row, migration `0008_readiness_orphans`, two named KV Store array behaviours (D-107). 0.22.2: two live-test defects, document versions (D-108). 0.22.3: CI installs PyYAML, `fail-fast` off, an unreadable release package is downloaded once per run (D-109) |
+| Last releases, in short | 0.22.1: withdrawing a use case now deletes its readiness row, migration `0008_readiness_orphans`, two named KV Store array behaviours (D-107). 0.22.2: two live-test defects, document versions (D-108). 0.22.3: CI installs PyYAML, `fail-fast` off, an unreadable release package is downloaded once per run (D-109). 0.22.4: Phase 0 closed, Recommended next eligibility (D-110 to D-112) |
 
 ## 2. The lab
 
@@ -34,32 +34,28 @@ Splunk Enterprise 10.6.2.5, standalone, macOS arm64, `/Applications/Splunk`, KV 
   that lived in `/tmp` and may be gone (recreate it: venv, `pip install playwright`, `playwright install chromium`).
 - Unit tests need PyYAML. The system Python 3.9 has none; Splunk's Python has 6.0.2 (`$SPLUNK_HOME/bin/splunk cmd python3`).
 
-## 3. Phase 0 (stabilisation): what is done and what is not
+## 3. Phase 0 (stabilisation): closed (D-110)
 
 | Check | State |
 |---|---|
 | CI green on Python 3.9 and 3.13, packaging and AppInspect | Done on `main` (0.22.3) |
-| 0.22.1 live run: install, 84 live tests, discovery, ESCU sync twice, custom use case and retire, two-person deploy, restart persistence, AppInspect | Done 7 Dec. Two live tests failed; both were test defects, fixed in 0.22.2. Migration 0008 removed 0 rows, so the 27-row readiness gap seen on 0.22.0 is **not** confirmed as the orphan-row bug |
-| Rerun of `LiveApiTest`, `LiveProviderNavigationTest`, `LiveKVStoreParityTest` on 0.22.3 | **Open.** The prompt in `docs/LOCAL_TEST_PROMPT.md` (Prompt 2) was started on the Mac on 7 Dec; its report is expected as `SUNavigator-0.22.3-live-recheck.md`. Look for it before starting anything. If it is still running, let it finish and do not start a second run |
-| Catalogue page in a browser, waiting for the table (about 20k rows) | **Open**, part of Prompt 2 |
-| App Administration write path on a live `splunkd` (N-18) | **Open**, part of Prompt 2. Four questions to answer: may a `ucm_admin` user without the `admin` role write the file, does the stanza-creating POST accept a colon name such as `provider:fenre`, is a written value visible to the next read without a reload, does the worker pick it up |
-| Agree `docs/ENVIRONMENT_AWARE_ADOPTION.md` | **Open**, waits for the maintainer; see section 4 |
-
-When Prompt 2 is done and its failures are fixed (with tests, on a branch, with a green CI run), update the validation matrix in
-`docs/FEATURE_STATUS.md`, the roadmap status line and `docs/HANDOVER.md` item 3 of section 18, and tell the maintainer
-Phase 0 can be closed.
+| 0.22.1 live run | Done 7 Dec. Two live tests failed; both were test defects, fixed in 0.22.2. Migration 0008 removed 0 rows |
+| Prompt 2 live recheck on 0.22.3 | **Done** 7 Dec. Report: `su_navigator-work/reports/SUNavigator-0.22.3-live-recheck.md`. 28 live tests OK, skipped=1 GitHub; catalogue 18233 / ready 1340 / lockout 8 |
+| Catalogue page in a browser, waiting for the table | **Done** (3.6 s to load; Availability and lockout search matched REST) |
+| App Administration write path (N-18) | **Closed as known limit.** `admin` writes; `ucm_admin`-only 403 `conf_write_denied`; colon stanza OK; next GET without reload; worker pickup not shown |
+| Adoption D1–D5 | **Built** on `cursor/eligibility-first-slice` (D-111), 0.22.4 |
 
 ## 4. Waiting for the maintainer (do not decide these)
 
-- **N-16** (leader gate fails open on a degraded cluster): accepted limit. If cluster support becomes a goal, the agreed
+- **N-16** (leader gate fails open on a degraded cluster): accepted limit (D-110). If cluster support becomes a goal, the agreed
   direction is: confirmed standalone runs, confirmed captain runs, confirmed non-captain skips, unknown skips and retries; no
   setting. Not before the maintainer asks.
-- **N-17** (may a custom use case be deployed): stays assessment-only.
-- **The design draft** (`docs/ENVIRONMENT_AWARE_ADOPTION.md`, section 8 has a table of decisions D1 to D8 and the scope
-  question). Nothing is built until the maintainer marks it. The first step it proposes is small: an exclusion reason for a
-  missing required product and reasons on each Recommended next item.
-- **Maintainer checklist #47**: private vulnerability reporting, whether `v0.11.0` stays the latest release, the feedback link in
-  the release notes. The repository description and the `feedback` label are set.
+- **N-17 / D-112**: allow custom use cases through the existing deploy workflow. Not built. Needs a design, then code, after
+  this slice is in.
+- **Adoption D6–D8**: parked until Recommended next is used.
+- **Maintainer checklist #47**: private vulnerability reporting is enabled (the Disable button is present; draft advisory
+  works). Still open: whether `v0.11.0` stays the latest release, the feedback link in the release notes. The repository
+  description and the `feedback` label are set.
 - **Issues to close after a check** (the maintainer closes them): #43 to #45, #48 to #51, #25, #36. Still open on purpose: #32,
   #46, #20, #42, #41, #31, #24, #39, #40, #34, #35, #37, #38.
 - Deferred, with no evidence of a problem: tidying migration 0008 (it scans twice and deletes row by row).

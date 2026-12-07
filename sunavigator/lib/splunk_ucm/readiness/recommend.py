@@ -6,13 +6,17 @@ own selections. Nothing is estimated, nothing is learned and nothing is written.
 
 Eligible: an active catalogue entry with a ``uc_readiness`` row whose state is ``ready`` or
 ``partially_ready`` without blockers, that the calling user has not rejected, that is not
-already deployed and whose data evidence is not ``none`` (D-070: checked and not seen). "Deployed" is decided by ``CoverageService.use_case_levels`` (a
+already deployed, whose data evidence is not ``none`` (D-070: checked and not seen) and that
+does not have an unmet required product (D-111). Data that was never checked stays eligible
+with a note. A twin in another provider stays eligible with a note unless ``exclude_quality``
+includes ``provider_twin``. "Deployed" is decided by ``CoverageService.use_case_levels`` (a
 ``uc_deployments`` row with ``deployed_revision >= 1``, enabled or not), so this list and the
 coverage matrix cannot disagree.
 
 Order: ``ready`` before ``partially_ready``; within a state by draft score, then criticality
 rank, readiness score and content id. The draft score weights are product defaults, not
-measured, and are returned with every response.
+measured, and are returned with every response. Eligibility (why the item is on the list) is
+a separate object from the ranking ``reasons``; the formula is unchanged.
 """
 
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set
@@ -25,7 +29,7 @@ from ..model.canonical import CRITICALITY_RANK
 from ..storage import collections as C
 from ..storage.elements import element_path
 from ..storage.kvstore import DocumentStore
-from .evidence import DATA_NONE, summary_line
+from .evidence import DATA_NONE, DATA_UNVERIFIED, summary_line
 from .scoring import STATE_BLOCKED, STATE_INSUFFICIENT, STATE_NOT_READY, STATE_PARTIAL, STATE_READY
 
 FORMULA_VERSION = "ucm.recommend/2"
@@ -43,6 +47,11 @@ EMPTY_NO_CATALOGUE = "no_catalogue"
 EMPTY_NO_DISCOVERY = "no_discovery"
 EMPTY_NO_ASSESSMENT = "no_assessment"
 EMPTY_NONE_ELIGIBLE = "none_eligible"
+
+
+def _missing_required_product(row: Dict[str, Any]) -> bool:
+    """True when a required product requirement is not met (stored as a readiness gap)."""
+    return any(g.get("type") == "product" for g in (row.get("gaps") or []))
 
 
 def _paged(store: DocumentStore, collection: str, query: Optional[Dict[str, Any]],
@@ -134,7 +143,7 @@ class RecommendationService:
         covered = self._covered_techniques(levels)
         excluded = {"not_in_active_catalogue": 0, "already_deployed": 0, "rejected_by_you": 0,
                     "blocked": 0, "not_ready": 0, "insufficient_evidence": 0, "has_blockers": 0, "quality_flagged": 0,
-                    "no_data_seen": 0}
+                    "no_data_seen": 0, "needs_product_not_installed": 0}
         candidates: List[Dict[str, Any]] = []
         for key, state in assessed.items():
             if key not in levels:
@@ -165,6 +174,9 @@ class RecommendationService:
                 continue
             if row.get("data_state") == DATA_NONE:
                 excluded["no_data_seen"] += 1
+                continue
+            if _missing_required_product(row):
+                excluded["needs_product_not_installed"] += 1
                 continue
             candidates.append(self._candidate(row, level, mine.get(key), deployments.get(key), covered))
         candidates.sort(key=lambda c: (0 if c["state"] == STATE_READY else 1, -c["draft_score"],
@@ -234,7 +246,9 @@ class RecommendationService:
         }
 
     def _with_reasons(self, c: Dict[str, Any]) -> Dict[str, Any]:
-        doc = self.store.get(C.READINESS, c.pop("_key")) or {}
+        key = c.pop("_key")
+        doc = self.store.get(C.READINESS, key) or {}
+        catalog = self.store.get(C.CATALOG, key) or {}
         reasons: List[str] = []
         pct = int(round(100 * float(c["coverage"] or 0)))
         reasons.append("Readiness %s: score %s, %d%% of the requirement weight decided."
@@ -262,4 +276,22 @@ class RecommendationService:
             reasons.append(summary_line(c["data_evidence"]))
         reasons.extend(_data_model_reasons(doc.get("results") or []))
         c["reasons"] = reasons
+        c["eligibility"] = _eligibility(c, catalog)
         return c
+
+
+def _eligibility(c: Dict[str, Any], catalog: Dict[str, Any]) -> Dict[str, List[str]]:
+    """Why this use case is on the list (D-111). Separate from ranking ``reasons``."""
+    if c.get("state") == STATE_READY:
+        reasons = ["Assessed ready."]
+    else:
+        reasons = ["Assessed partially ready, with no unmet critical requirement."]
+    notes: List[str] = []
+    if "provider_twin" in (catalog.get("quality_flags") or []):
+        notes.append("Twin in another provider (same primary SPL).")
+    if c.get("data_state") in (None, "", DATA_UNVERIFIED):
+        notes.append("Data evidence unknown.")
+    n = c.get("unverified") or 0
+    if n:
+        notes.append("%d requirement%s not verified yet." % (n, "" if n == 1 else "s"))
+    return {"reasons": reasons, "notes": notes}

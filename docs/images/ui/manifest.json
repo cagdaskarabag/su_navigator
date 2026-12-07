@@ -59,6 +59,13 @@
    "guide_section": "page-home"
   },
   {
+   "file": "home-recommendations.png",
+   "view": "ucm_home",
+   "role": "analyst",
+   "shows": "Home, Recommended next: eligibility sentences, notes, left-out counts and ranking reasons (0.22.4).",
+   "guide_section": "page-home"
+  },
+  {
    "file": "overview.png",
    "view": "ucm_overview",
    "role": "viewer",

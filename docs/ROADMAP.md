@@ -1,10 +1,11 @@
 # Roadmap
 
-Status: 0.22.3 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.
+Status: 0.22.4 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.
 
-## Where things stand at 0.22.0 (4 Dec 2026)
+## Where things stand at 0.22.4 (7 Dec 2026)
 
-- 0.22.3 (7 Dec 2026): CI reliability (PyYAML in the runner, both Python versions run) and one download per run for an unreadable release package (D-109). Open from the review: a live rerun including App Administration writes (N-18), N-16 and N-17 decisions.
+- 0.22.4 (7 Dec 2026): Phase 0 closed (D-110). Recommended next shows eligibility reasons and leaves out an unmet required product (D-111). N-16 stays the accepted fail-open leader gate. N-17 is decided: custom use cases may later use the existing deploy workflow (D-112); not built. Next: design then code for D-112; D6–D8 of adoption wait until Recommended next is used.
+- 0.22.3 (7 Dec 2026): CI reliability (PyYAML in the runner, both Python versions run) and one download per run for an unreadable release package (D-109). Live recheck the same day (28 tests OK, catalogue filters, App Administration as admin; N-18 known limit).
 - 0.22.2 (7 Dec 2026): the two live-test defects from the 0.22.1 run and document versions (D-108). The next validation: rerun `LiveApiTest` and `LiveProviderNavigationTest` on the lab and check the catalogue filters in a browser after the table has loaded.
 - 0.22.1 (7 Dec 2026): fixes from the first live run of 0.22.0 (D-107): readiness rows of withdrawn use cases, and two named KV Store array behaviours. The next validation: rerun the live suite on that lab with `scheduled_owner` set, then discovery, the two-person deployment and the browser steps.
 - Since 0.17.2 (none run on a live Splunk): use cases you write yourself (0.18.0), the Getting started box and Refresh (0.19.0), App Administration for the settings (0.20.0), the documents inside the app (0.21.0, seven since 0.22.0), and in 0.22.0 tabs, folded small print, buttons hidden by role (#36) and a regrouped menu (D-105, D-106). A live check of 0.18.0 to 0.22.0 is the next validation to do.
@@ -36,8 +37,8 @@ third content source (0.16.0, D-088; investigation in [SIGMA_INVESTIGATION.md](S
 
 These are repository settings and documentation. Tracked in [#47](https://github.com/cagdaskarabag/su_navigator/issues/47).
 
-- Enable private vulnerability reporting (Settings, Security). `.github/SECURITY.md` already points reporters to it.
-- Create the `feedback` label used by the feedback form.
+- Enable private vulnerability reporting (Settings, Security). Done on the website (7 Dec 2026); `.github/SECURITY.md` already points reporters to it.
+- Create the `feedback` label used by the feedback form. Done.
 - Set the repository description to "SUNavigator: a use-case navigator for Splunk Enterprise".
 - Decide whether release `v0.11.0` stays the latest release or is marked as a pre-release for the beta.
 - Add the feedback link to the release notes.

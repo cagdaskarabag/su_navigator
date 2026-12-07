@@ -4,7 +4,7 @@ Audience: a developer who has not seen this project and has to run it, change it
 
 This document says what exists, why, how it fits together, how to build and test it, and what to be careful about. It does not repeat the specifications; it points to them. Where this document and a decision record (`docs/DECISIONS.md`) disagree, the decision record wins and this document needs fixing.
 
-It describes the state of the code at **SUNavigator 0.22.3 (build 43), 7 Dec 2026**. Version numbers and test counts change every release: read them from `sunavigator/default/app.conf`, `CHANGELOG.md` and the CI run.
+It describes the state of the code at **SUNavigator 0.22.4 (build 44), 7 Dec 2026**. Version numbers and test counts change every release: read them from `sunavigator/default/app.conf`, `CHANGELOG.md` and the CI run.
 
 Coding agents: read [AGENTS.md](../AGENTS.md) first, then [LOCAL_AGENT_HANDOVER.md](LOCAL_AGENT_HANDOVER.md) for the current state of the work.
 
@@ -390,7 +390,7 @@ Document map:
 | `docs/OPERATOR_GUIDE.md` | Installation, configuration, roles, clusters, upgrade, troubleshooting, "what changed" per release, known limitations (section 12). | Every release. |
 | `docs/ARCHITECTURE.md` | Components, flows, canonical model, KV schema, REST table. | Any collection, route or flow change. |
 | `docs/SECURITY.md` | Trust boundaries, roles, per-release hardening notes. | Anything touching trust, roles, guards. |
-| `docs/DECISIONS.md` | Architecture decision records, D-001 to D-107. The authority. | Any decision, including reversals. |
+| `docs/DECISIONS.md` | Architecture decision records, D-001 to D-112. The authority. | Any decision, including reversals. |
 | `docs/DOCUMENTATION_STATUS.md` | Every Markdown file: current, historical or generated, when it was last checked, and who updates it. | A document is added, removed or changes status. |
 | `docs/FEATURE_STATUS.md` | What works, what does not, per feature, with the validation platform. | Every release. |
 | `docs/ISSUES_PENDING.md` | Issue-by-issue status, draft issues N-xx, closing comments. | Issues change. |
@@ -472,7 +472,11 @@ Authoritative lists: `docs/ISSUES_PENDING.md`, `docs/ROADMAP.md`, `docs/FEATURE_
 8. **Scale and usability items**: counts above the KV row bound (#24 in GitHub, N-08 in `ISSUES_PENDING.md`); hide controls a role cannot use (#36), confirmation before deleting a local mapping (#39), the fixture import control (#40); in-app help (`docs/IN_APP_HELP_PLAN.md`).
 9. **A human security review** (#32) of the paths listed in `docs/SECURITY.md`. Do not describe the app as reviewed.
 10. **Browser smoke test in CI** for the Splunk Web pages (#15).
-11. **Leader gate fails open on a degraded search head cluster (N-16, accepted, not fixed).** Fail-closed policy, acceptance tests and the cluster checks needed are in N-16. Validated: normal captain election and a planned captain transfer (0.16.1, D-089). Not validated: any degraded state.
+11. **Leader gate fails open on a degraded search head cluster (N-16, accepted, not fixed, D-110).** Fail-closed policy, acceptance tests and the cluster checks needed are in N-16. Validated: normal captain election and a planned captain transfer (0.16.1, D-089). Not validated: any degraded state.
+12. **Custom use case deploy (N-17 / D-112).** Direction: allow through the existing workflow. Still refused in the code (`custom_not_deployable`). Needs a design then tests, after D-111 has been used.
+13. **Adoption D6–D8.** Parked until Recommended next (D-111) is used: first-run path, coverage view, environment-aware ranking.
+
+Phase 0 is closed (D-110). N-18 is a known limit (`ucm_admin` without Splunk `admin` cannot write `ucm.conf`).
 
 Explicitly not planned unless there is demand: Splunk Cloud (#3, D-078), an ES 8 findings or risk output mode (#4), more compliance frameworks, AI-generated SPL, CMMC conditional status. Do not start these without a decision record.
 

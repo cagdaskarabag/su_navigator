@@ -19,7 +19,28 @@ These apply to the current code and are not release entries. The release entries
   cluster membership endpoint answers 503 or cannot be reached, or the captain cannot be identified, a member runs its
   jobs, so two members can run the same job. Normal captain election and a planned captain transfer were checked on
   0.16.1 (D-089); degraded states were not. Details, the proposed fail-closed policy and the acceptance tests:
-  [ISSUES_PENDING.md](docs/ISSUES_PENDING.md), N-16.
+  [ISSUES_PENDING.md](docs/ISSUES_PENDING.md), N-16. Kept as an accepted limit (D-110).
+- **App Administration write needs Splunk's conf write (N-18, known limit).** A user with only `ucm_admin` (no Splunk
+  `admin`) can read the settings page and is refused on write (`conf_write_denied`). An `admin` session writes, including
+  stanza names with a colon. The worker picking up a changed interval was not shown. D-110.
+
+## 0.22.4 (build 44), 7 Dec 2026
+
+Decisions D-110, D-111, D-112. Phase 0 closed; Recommended next shows why a use case is eligible.
+
+- **Phase 0.** The 0.22.3 live recheck on Splunk Enterprise 10.6.2.5 standalone (Prompt 2): 28 live tests OK (GitHub skipped),
+  catalogue 18233 / ready 1340 / lockout 8 after the table loaded, App Administration writes as `admin`. N-18 is recorded as
+  a known limit, not an open check. N-16 stays the accepted fail-open leader gate (D-110).
+- **Recommended next (D-111).** A use case with an unmet required product is left out (`needs_product_not_installed`). Each
+  listed item has an `eligibility` object (why it is on the list) separate from the ranking reasons. Data that was never
+  checked stays eligible with a note; a twin in another provider stays eligible with a note unless the existing quality
+  option includes `provider_twin`. The draft-score formula is unchanged (`ucm.recommend/2`). The Home card shows the
+  eligibility sentences and the left-out counts. No new page, no schema change.
+- **Custom use cases (D-112).** They may later be deployed through the existing draft / approve / deploy-disabled / enable
+  workflow. Not built in this release: drafting a custom use case is still refused (`custom_not_deployable`).
+- **Not changed.** N-16 behaviour, custom deploy refusal, the ranking weights, no new KV collection.
+- **Tests.** 1378 unit tests. The six new ones are in `tests/unit/test_recommend.py` (`EnvironmentEligibilityTest`). Node
+  tests of the Home page cover the new wording. **The 0.22.4 eligibility change was not run on a live Splunk.**
 
 ## 0.22.3 (build 43), 7 Dec 2026
 

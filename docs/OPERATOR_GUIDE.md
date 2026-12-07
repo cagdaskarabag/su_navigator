@@ -1,10 +1,10 @@
-# SUNavigator 0.22.3 — operator guide
+# SUNavigator 0.22.4 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.22.3**. It is written for a single Splunk Enterprise instance
+0.22.4**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install, and says where a search head cluster with a
 deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0 on release 0.16.1, D-089; not re-run on 0.17.x).
 Splunk Cloud is **not** validated and not planned (D-078, D-090).
@@ -31,6 +31,22 @@ Related documents (design, not how-to):
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.22.4
+
+0.22.4 (build 44) closes Phase 0 and makes Recommended next say why a use case is eligible (D-110, D-111, D-112).
+The eligibility change is covered by unit and Node tests; it has not been run on a live Splunk. The 0.22.3 live recheck
+(7 Dec 2026) is the last live evidence.
+
+- **Recommended next.** A use case with an unmet required product is left out. Each listed item shows why it is eligible
+  (assessed ready, or partially ready with no unmet critical requirement) and notes (twin in another provider, data
+  evidence unknown, unverified requirements). Counts of what was left out appear on the list, not only when it is empty.
+  The draft-score formula is unchanged. §6.0.
+- **App Administration.** Live as `admin` on 10.6.2.5: writes, colon stanzas, next GET without a reload. A user with only
+  `ucm_admin` cannot write `local/ucm.conf` (`conf_write_denied`). Known limit (N-18, D-110). §6.2e, §12.
+- **Custom use cases.** Still assessed only. They may later use the same deploy workflow as provider content (D-112); that
+  is not built. §6.2d.
+- **Not changed.** Leader gate on a degraded cluster (N-16, accepted). Migration 0008.
 
 ### 0.22.3
 
@@ -164,8 +180,8 @@ this release, so the unit and browser tests are the evidence.
 - **Your own use cases (D-099).** An administrator with `ucm_manage_content` can write a use case in Content
   Administration (section "Your own use cases", §6.2d). It is stored as provider `custom` (category "My use cases"),
   listed in the catalogue, and assessed like any other. **It is assessed only: drafting a deployment for it is
-  refused** (`custom_not_deployable`). Whether that may ever change is an open question for the owner (N-17 in
-  `docs/ISSUES_PENDING.md`).
+  refused** (`custom_not_deployable`). The owner has decided they may later use the same deploy workflow as provider
+  content (D-112, N-17); that is not built in 0.22.4.
 - **What changes for you.** Nothing is switched on by the upgrade: there is no custom content until someone writes
   some. New routes `custom`, `custom/get`, `custom/preview`, `custom/save`, `custom/retire` (`web.conf` exposes
   `ucm/custom/*`); all need `ucm_manage_content`. New audit actions `content.custom.saved` and `content.custom.retired`.
@@ -1186,7 +1202,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.22.3.tar.gz
+# writes dist/sunavigator-0.22.4.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -1204,11 +1220,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.3.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.4.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.3.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.4.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -1722,11 +1738,14 @@ state only and runs no search:
   highlighted "next step" is the first one with no stored result: no
   catalogue, then no completed discovery, then no assessment; after that,
   Choose. It is a pointer, not a check that earlier results are current.
-- **Recommended next** (from 0.8.4): up to 10 use cases, each linking to its
-  use-case page, with a "Why this use case" list. A use case is eligible when it
+- **Recommended next** (from 0.8.4; eligibility reasons from 0.22.4, D-111): up to 10 use cases, each linking to its
+  use-case page, with why it is eligible, notes, and a "Why this use case" list (ranking). A use case is eligible when it
   has a stored readiness result of *ready* (or *partially ready* with no unmet
   critical requirement), is active in the catalogue, is not already deployed
-  (enabled or not) and you have not rejected it. Your own rejects are the only
+  (enabled or not), you have not rejected it, its data evidence is not *No data seen*,
+  and it has no unmet required product. Data that was never checked stays eligible
+  with a note. A twin in another provider stays eligible with a note unless you tick
+  the quality option. Your own rejects are the only
   ones used. Use cases you selected or deferred stay in the list and say so;
   nothing is boosted for that. A use case with a deployment draft in progress is
   listed and flagged. *Ready* use cases come before *partially ready* ones; inside
@@ -1745,7 +1764,8 @@ state only and runs no search:
   installed model with no events caps the state below ready (D-097).
 
   If the list is empty the page says why: no catalogue, discovery not completed,
-  not assessed, or no use case eligible (with counts of what was left out).
+  not assessed, or no use case eligible (with counts of what was left out). The same
+  left-out counts appear when the list is not empty.
 - **Explore by domain**: opens the Domain dashboard
   (`ucm_domain?form.domain=<domain>`) for each of the 13 domains, or all.
 - **Documentation** (0.22.0, D-106; the section was called *The user guide* in 0.21.x and before that a placeholder): the
@@ -2008,9 +2028,10 @@ here (title, criticality, readiness state and score) and holds the form to write
    none yet. Content that is identical to the saved version is not written again, unless it was retired.
 4. **Edit** loads the record from `custom/get`. **Retire** (`custom/retire`) marks it `withdrawn` and deletes its
    readiness row; saving it again reactivates it.
-5. **Not deployed.** `deployment/draft` for a custom use case returns 409 `custom_not_deployable`, the use case page
+5. **Not deployed (yet).** `deployment/draft` for a custom use case returns 409 `custom_not_deployable`, the use case page
    offers no deployment actions, and the Deployments page never lists one. Readiness, selections, the backlog,
-   coverage and the catalogue treat it like any other use case.
+   coverage and the catalogue treat it like any other use case. D-112 records that this refusal may be lifted through
+   the existing workflow; it is not lifted in 0.22.4.
 6. **Bundles.** A `ucm-content-bundle` with `"provider": "custom"` imports through Offline import. It is always treated
    as `partial`, so it never retires a custom use case it does not list. A record is `{id, title, spl, description?,
    criticality?, domains?, tags?, requirement_overrides?}` (limits in D-099).
@@ -2059,9 +2080,11 @@ Everything the page writes goes to `local/ucm.conf` (never `default`); the same 
   from (`owner`, `repo`, `ref`, `allowed_refs`, `api_base`, `raw_base`, `download_base`, `content_root`, `schema_path`,
   `version_path`, `allowed_hosts`, `asset_name`, `pack`), and per-provider `timeout`, `max_attempts` and `max_package_mb`.
   They stay in `local/ucm.conf`.
-- **Not run on a live Splunk.** The write path (`POST /servicesNS/nobody/sunavigator/configs/conf-ucm/<stanza>`, creating the
-  stanza with `name=` when it does not exist) is covered by a test double that behaves like splunkd's endpoint, not by a real
-  splunkd. The read-back check is there so that a difference shows up in the page instead of passing silently.
+- **Live check (N-18, D-110).** On Splunk Enterprise 10.6.2.5 standalone (7 Dec 2026, 0.22.3): an `admin` session writes
+  operational and governance settings, including a stanza name with a colon (`provider:fenre`); the next GET shows the
+  value without a reload. A user with only `ucm_admin` (no Splunk `admin`) can read the 86 settings and is refused on
+  write (`conf_write_denied`). The worker picking up a changed interval was not shown in 90 s. Reset writes the shipped
+  default as an explicit line in `local/ucm.conf`; it does not delete the key. Known limit, not a defect.
 
 ### 6.3 Data Inventory
 
@@ -2968,7 +2991,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.22.3)
+## 12. Known limitations (0.22.4)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -3055,9 +3078,12 @@ by design.
   cluster; Splunk Cloud was not tested (#17 is open).
 - Discovery scans internal indexes only with `[discovery] include_internal = true`
   (§6.4); until then requirements on internal indexes stay `unverified` (#19).
-- Recommended next (D-060) is an ordering heuristic with starting weights that are
+- Recommended next (D-060, D-111) is an ordering heuristic with starting weights that are
   not calibrated. MITRE gain compares technique ids exactly (a sub-technique does not
-  credit its parent). It claims no data or CIM population. No issue: by design.
+  credit its parent). Eligibility (0.22.4) leaves out an unmet required product and data
+  that was checked and not seen; it does not re-rank by data seen. No issue: by design.
+- **App Administration writes (N-18, known limit).** A `ucm_admin` user without Splunk `admin` cannot write
+  `local/ucm.conf` (`conf_write_denied`). An `admin` session can. D-110.
 
 **SPL checks**
 
@@ -3134,7 +3160,7 @@ by design.
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.22.3.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.22.4.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**

@@ -1,6 +1,6 @@
 # Architecture — SUNavigator
 
-Status: 0.22.3 (build 43), 7 Dec 2026. The collections, routes and flows below describe the current code.
+Status: 0.22.4 (build 44), 7 Dec 2026. Recommended next items carry an `eligibility` object (D-111); no new route or collection. The collections, routes and flows below describe the current code.
 
 ## 1. Shape
 

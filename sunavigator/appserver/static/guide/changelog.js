@@ -22,7 +22,28 @@ define([], function () {
     "  cluster membership endpoint answers 503 or cannot be reached, or the captain cannot be identified, a member runs its\n" +
     "  jobs, so two members can run the same job. Normal captain election and a planned captain transfer were checked on\n" +
     "  0.16.1 (D-089); degraded states were not. Details, the proposed fail-closed policy and the acceptance tests:\n" +
-    "  [ISSUES_PENDING.md](docs/ISSUES_PENDING.md), N-16.\n" +
+    "  [ISSUES_PENDING.md](docs/ISSUES_PENDING.md), N-16. Kept as an accepted limit (D-110).\n" +
+    "- **App Administration write needs Splunk's conf write (N-18, known limit).** A user with only `ucm_admin` (no Splunk\n" +
+    "  `admin`) can read the settings page and is refused on write (`conf_write_denied`). An `admin` session writes, including\n" +
+    "  stanza names with a colon. The worker picking up a changed interval was not shown. D-110.\n" +
+    "\n" +
+    "## 0.22.4 (build 44), 7 Dec 2026\n" +
+    "\n" +
+    "Decisions D-110, D-111, D-112. Phase 0 closed; Recommended next shows why a use case is eligible.\n" +
+    "\n" +
+    "- **Phase 0.** The 0.22.3 live recheck on Splunk Enterprise 10.6.2.5 standalone (Prompt 2): 28 live tests OK (GitHub skipped),\n" +
+    "  catalogue 18233 / ready 1340 / lockout 8 after the table loaded, App Administration writes as `admin`. N-18 is recorded as\n" +
+    "  a known limit, not an open check. N-16 stays the accepted fail-open leader gate (D-110).\n" +
+    "- **Recommended next (D-111).** A use case with an unmet required product is left out (`needs_product_not_installed`). Each\n" +
+    "  listed item has an `eligibility` object (why it is on the list) separate from the ranking reasons. Data that was never\n" +
+    "  checked stays eligible with a note; a twin in another provider stays eligible with a note unless the existing quality\n" +
+    "  option includes `provider_twin`. The draft-score formula is unchanged (`ucm.recommend/2`). The Home card shows the\n" +
+    "  eligibility sentences and the left-out counts. No new page, no schema change.\n" +
+    "- **Custom use cases (D-112).** They may later be deployed through the existing draft / approve / deploy-disabled / enable\n" +
+    "  workflow. Not built in this release: drafting a custom use case is still refused (`custom_not_deployable`).\n" +
+    "- **Not changed.** N-16 behaviour, custom deploy refusal, the ranking weights, no new KV collection.\n" +
+    "- **Tests.** 1378 unit tests. The six new ones are in `tests/unit/test_recommend.py` (`EnvironmentEligibilityTest`). Node\n" +
+    "  tests of the Home page cover the new wording. **The 0.22.4 eligibility change was not run on a live Splunk.**\n" +
     "\n" +
     "## 0.22.3 (build 43), 7 Dec 2026\n" +
     "\n" +

@@ -92,15 +92,19 @@ def recommendation():
     first = {"content_id": "fenre:UC-9.1.1", "record_id": "9.1.1", "title": "Brute-force login detection (Windows)", "state": "ready", "score": 100,
              "coverage": 1, "criticality": "critical", "criticality_rank": 4, "domains": ["security", "identity"], "draft_score": 90.0,
              "score_parts": parts, "mitre_total": 2, "mitre_new": ["T1110", "T1078"], "unverified": 0, "flags": ["in_backlog"], "deployment_state": None,
-             "reasons": ["Readiness ready: score 100, 100% of the requirement weight decided.", "Adds 2 MITRE techniques you do not cover yet."]}
+             "reasons": ["Readiness ready: score 100, 100% of the requirement weight decided.", "Adds 2 MITRE techniques you do not cover yet."],
+             "eligibility": {"reasons": ["Assessed ready."], "notes": ["Twin in another provider (same primary SPL)."]}}
     second = dict(first, content_id="fenre:UC-9.2.4", record_id="9.2.4", title="Disabled account used to sign in", criticality="high", criticality_rank=3,
                   draft_score=81.5, score_parts={"readiness": 40.0, "criticality": 18.75, "mitre_gain": 7.5, "coverage": 15.0}, mitre_new=["T1078"],
-                  mitre_total=1, flags=[], reasons=["Readiness ready: score 100, 100% of the requirement weight decided."])
+                  mitre_total=1, flags=[], reasons=["Readiness ready: score 100, 100% of the requirement weight decided."],
+                  eligibility={"reasons": ["Assessed ready."], "notes": ["Data evidence unknown."]})
     third = dict(second, content_id="fenre:UC-5.2.3", record_id="5.2.3", title="Firewall deny spikes by destination port", criticality="medium",
                  criticality_rank=2, draft_score=70.25, score_parts={"readiness": 40.0, "criticality": 12.5, "mitre_gain": 2.75, "coverage": 15.0},
-                 mitre_new=[], mitre_total=0, flags=["bookmarked"])
-    return {"items": [first, second, third], "eligible_total": 111, "empty": None, "excluded": {"already_deployed": 3, "rejected_by_you": 1},
-            "formula": {"version": "ucm.recommend/1", "weights": {"readiness": 0.4, "criticality": 0.25, "mitre_gain": 0.2, "coverage": 0.15}}}
+                 mitre_new=[], mitre_total=0, flags=["bookmarked"],
+                 eligibility={"reasons": ["Assessed ready."], "notes": []})
+    return {"items": [first, second, third], "eligible_total": 111, "empty": None,
+            "excluded": {"already_deployed": 3, "rejected_by_you": 1, "needs_product_not_installed": 4},
+            "formula": {"version": "ucm.recommend/2", "weights": {"readiness": 0.4, "criticality": 0.25, "mitre_gain": 0.2, "coverage": 0.15}}}
 
 
 def readiness_summary():

@@ -3,7 +3,7 @@ define([], function () {
   return (
     "# SUNavigator user guide\n" +
     "\n" +
-    "This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.3 (build 43)**; the pictures were rendered from 0.22.0 and the pages have not changed since. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.\n" +
+    "This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.4 (build 44)**; most pictures were rendered from 0.22.0; Home (including Recommended next) was re-rendered from 0.22.4. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.\n" +
     "\n" +
     "Feedback is welcome: use the [SUNavigator feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml). What works, what does not and what is planned is in [FEATURE_STATUS.md](FEATURE_STATUS.md). Installation is in [OPERATOR_GUIDE.md](OPERATOR_GUIDE.md).\n" +
     "\n" +
@@ -61,9 +61,11 @@ define([], function () {
     "| Live suite before and after the empty-model cap (GitHub, remote sync and conf writes on) | 0.17.1 export, then 0.17.2 on Splunk Enterprise 10.6.2.5, standalone lab | 30 Nov 2026 | 87 tests each: OK, 3 skipped (ESCU not installed on the lab), 0 failed |\n" +
     "| Unit suite | 0.17.2, no Splunk | 30 Nov 2026 | 1286 tests, OK |\n" +
     "| Live suite and manual checks | 0.22.1 on Splunk Enterprise 10.6.2.5, standalone macOS lab (PostgreSQL KV backend) | 7 Dec 2026 | 84 tests, 2 failed (test defects, fixed in 0.22.2), 7 skipped; discovery, ESCU sync, custom use case, two-person deploy and restart persistence passed by REST. Pages: opened with Playwright over HTTP, no `undefined` text; the catalogue was still loading at the first screenshot, so its filters were not checked in the browser |\n" +
+    "| Unit suite and Node tests | 0.22.4, no Splunk | 7 Dec 2026 | 1378 unit tests, OK; the Node tests of the browser code (tabs, role-based hiding, Home recommendations, Documentation viewer) all exit 0 |\n" +
+    "| Live recheck (Prompt 2) | 0.22.3 on Splunk Enterprise 10.6.2.5, standalone macOS lab | 7 Dec 2026 | 28 live tests OK, 1 skipped (GitHub); catalogue 18233, ready 1340, lockout 8 after the table loaded; App Administration writes as admin; `ucm_admin`-only write refused |\n" +
     "| Unit suite and Node tests | 0.22.3, no Splunk | 7 Dec 2026 | 1372 unit tests, OK; the Node tests of the browser code (tabs, role-based hiding, Documentation viewer) all exit 0 |\n" +
     "| Unit suite and Node tests (earlier) | 0.22.0, no Splunk | 4 Dec 2026 | 1356 unit tests, OK; the Node tests of the browser code (tabs, role-based hiding, Documentation viewer) all exit 0 |\n" +
-    "| Rendered pictures (`docs/images/ui/`) | 0.22.0: the real page scripts and `ucm.css` in headless Chromium, with a stand-in for Splunk's menu, header and base CSS, and a mock backend with made-up data. The deployment states come from the real deployment service run in memory | 4 Dec 2026 | The layout, wording, tabs and which buttons a role gets, as the code draws them. **Not a session on a live Splunk:** no Splunk chrome, no real data, no real search |\n" +
+    "| Rendered pictures (`docs/images/ui/`) | 0.22.0 for most pages; Home and Recommended next re-rendered 7 Dec 2026 from 0.22.4. Real page scripts and `ucm.css` in headless Chromium, stand-in Splunk chrome, mock backend with made-up data. Deployment states come from the real deployment service in memory | 7 Dec 2026 | The layout, wording, tabs and which buttons a role gets, as the code draws them. **Not a session on a live Splunk:** no Splunk chrome, no real data, no real search |\n" +
     "| Five screenshots from the lab (Sigma source, Add macro preview, empty-model chip, control catalogues, control family) | 0.17.1 on Splunk Enterprise 10.6.2.5, standalone lab, headless Chromium | 30 Nov 2026 | Exactly what those images show. The lab holds test data |\n" +
     "| Search head cluster validation | 0.16.1 on Splunk Enterprise 10.6.2.5: three search heads, a deployer, three indexer peers, ES 8.8.0 | 29 Nov 2026 | The cluster items in [the cluster section](#search-head-cluster). That lab is decommissioned |\n" +
     "| Walkthrough screenshots that are still used (Overview, the control test, drift, revisions, rollback, withdraw, retire, history, the access gap and override flow, Splunk's own Settings and Triggered Alerts pages, and the audit chain) | 0.11.0 on Splunk Enterprise 10.4.3, macOS | 25 Nov 2026 | Layout and wording of 0.11.0, before the tabs. Each chapter that uses one says so. The pictures that showed the pages as they were in 0.11.0 were replaced by rendered ones in 0.22.0 |\n" +
@@ -94,6 +96,7 @@ define([], function () {
     "| 0.20.0 | **App Administration** page for the settings (D-102) | [App Administration](#page-app-administration) |\n" +
     "| 0.21.0, 0.21.1 | The guide inside the app, without screenshots, with links to the pages (D-103, D-104) | [Documentation](#page-documentation) |\n" +
     "| 0.22.0 | **Simpler pages (D-105):** tabs on the use case page, Data Inventory, Content Administration and Coverage; small print behind a fold; buttons your role cannot use are left out; the menu is regrouped. **Documentation** shows seven documents (D-106). New pictures | Every page, [Finding your way around](#finding-your-way) |\n" +
+    "| 0.22.4 | Recommended next says why a use case is eligible, shows notes (twin, data unknown) and left-out counts, and leaves out an unmet required product (D-111) | [Home](#page-home) |\n" +
     "\n" +
     "---\n" +
     "\n" +
@@ -172,7 +175,7 @@ define([], function () {
     "\n" +
     "**Links.** `ucm_usecase?id=<id>&tab=<tab>`, `ucm_inventory?tab=mappings`, `ucm_coverage?tab=catalogues`, `ucm_content_admin?tab=audit` and `ucm_guide?doc=<document>&c=<chapter>` open a place directly.\n" +
     "\n" +
-    "Picture: rendered from the 0.22.0 page script with made-up data.\n" +
+    "Picture: rendered from the 0.22.4 page script with made-up data. The in-app copy of this guide does not include pictures.\n" +
     "\n" +
     "---\n" +
     "\n" +
@@ -185,13 +188,13 @@ define([], function () {
     "\n" +
     "- *Where things stand*: Catalogue (use case count, last sync, content version), Last discovery (index and sourcetype pairs found), Readiness (counts per state). These come from the app's stored state, not from a live search. Hover a state to see its rule.\n" +
     "- *From content to monitoring*: six steps (Get content, Discover, Assess, Choose, Validate and deploy, Monitor) each with the page that does it. The highlighted step is the first one without a result.\n" +
-    "- *Recommended next*: up to 10 use cases. The draft score is 40% readiness score + 25% criticality + 20% new MITRE coverage + 15% requirement coverage. The text says the weights are a starting point, not measured. Ready use cases come before partially ready ones. **Why this use case** shows the breakdown. The checkbox \"Leave out AI-reviewed and unreviewed use cases\" narrows the list. Nothing is selected or deployed for you.\n" +
+    "- *Recommended next*: up to 10 use cases. The draft score is 40% readiness score + 25% criticality + 20% new MITRE coverage + 15% requirement coverage. The text says the weights are a starting point, not measured. Ready use cases come before partially ready ones. Each card says why it is eligible (assessed ready, or partially ready with no unmet critical requirement) and any notes (twin, data unknown). **Why this use case** is the ranking breakdown. Left-out counts (including a missing required product) are on the list. The checkbox \"Leave out AI-reviewed and unreviewed use cases\" narrows the list. Nothing is selected or deployed for you.\n" +
     "\n" +
     "- *Getting started* (a new install) and *Documentation* (0.22.0): the second lists the user guide with its main chapters and the other documents (operator guide, feature status, security, changelog). They open inside the app (menu entry **Documentation**), see [the Documentation page](#page-documentation).\n" +
     "\n" +
     "**Common mistakes.** Treating the recommended list as an instruction. It ranks stored results; it does not know your priorities.\n" +
     "\n" +
-    "Picture: see [Finding your way around](#finding-your-way) (rendered from the 0.22.0 page script with made-up data).\n" +
+    "Picture: rendered from the 0.22.4 page script with made-up data. Same session as the Home picture above.\n" +
     "\n" +
     "---\n" +
     "\n" +
@@ -536,7 +539,7 @@ define([], function () {
     "- While **Allow self-approval** is on, a yellow banner says so on this page, on Deployments and on a use case's deployment card.\n" +
     "- Not here, on purpose: the GitHub token, proxy and CA bundle, and where content comes from. They stay in `local/ucm.conf`.\n" +
     "\n" +
-    "- *Not run on a live Splunk.* If Splunk does not let your account write the file you get `conf_write_denied`; ask a Splunk administrator.\n" +
+    "- A user with only `ucm_admin` (no Splunk `admin`) can open the page and cannot save: `conf_write_denied`. An administrator whose Splunk account may write `local/ucm.conf` can save; the next read shows the value without a reload. Known limit (N-18).\n" +
     "\n" +
     "## Documentation\n" +
     "<a id=\"page-documentation\"></a>\n" +

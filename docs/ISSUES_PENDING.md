@@ -1,5 +1,6 @@
 # Issues: what to close, what stays open, what to file
 
+*Update at 0.22.4 (2026-12-07): N-18 closed as a known limit (D-110); N-16 kept as accepted; N-17 decided (D-112, not built).*
 *Update at 0.17.2 (2026-11-30): new draft N-16 (the leader gate fails open on a degraded search head cluster; accepted for the beta, not fixed). Documentation sweep: GitHub states are now used for every issue (see the table in section 2).*
 *Update at 0.17.1 (2026-11-30, D-095): N-15 is fixed for the standalone 10.6.2.5 instance; its five live tests pass on the
 0.17.1 code. The cluster and other Splunk versions are not measured. Nothing was posted to GitHub.*
@@ -784,7 +785,7 @@ assertion text and the run.
 
 *Labels: platform, reliability, security (suggested).*
 
-**Status: open. Accepted as a known limit for 0.17.2; not fixed.** Found in a review of the 0.17.x code on 30 Nov 2026 and
+**Status: open, accepted, not fixed (D-110, 0.22.4).** The maintainer kept the fail-open leader gate. Found in a review of the 0.17.x code on 30 Nov 2026 and
 confirmed by reading the code and its unit tests. Not reproduced on a cluster. Validated only for normal captain election
 and a planned captain transfer (0.16.1, D-089).
 
@@ -838,11 +839,12 @@ unknown state at the same time. No unplanned failover was run.
 *Decision for the owner.* Accept the risk for the beta, or make the fix a condition of 1.0. The fix changes behaviour only on
 a degraded cluster or when the captain cannot be read; standalone and healthy-captain runs do not change.
 
-### N-17 May a use case written in the app ever be deployed? (open question for the owner, 0.18.0, D-099)
+### N-17 May a use case written in the app ever be deployed? (decided D-112, not built, 0.22.4)
 
-*Not a defect; a decision that has not been made.* 0.18.0 lets an administrator write a use case in the app (provider
+*Decision recorded; the refusal is still in the code.* 0.18.0 lets an administrator write a use case in the app (provider
 `custom`). It is assessed for readiness and can be selected, but drafting a deployment for it is refused
-(`custom_not_deployable`). That is the restrictive default chosen by the maintainer's assistant, not a decision of the owner.
+(`custom_not_deployable`). D-112: it may later use the same draft / approve / deploy-disabled / enable path as provider
+content. Not built in 0.22.4.
 
 *Why it matters.* A deployment turns text typed in a browser into a scheduled search that runs as the app's scheduling
 account. The existing deployment workflow (draft, submit, approve by a second person, deploy disabled, enable) already
@@ -854,16 +856,14 @@ upstream, or whether it needs more (for example a mandatory second person even w
 stricter rule for custom content. Lifting the refusal is one condition in `deployment/service.py` (`save_draft`) plus the
 `blocked` note in `api/routes_content.py`; it needs a decision record and tests for the chosen rule.
 
-### N-18 App Administration: write path not run on a live Splunk (0.20.0, D-102)
+### N-18 App Administration: write path on a live Splunk (0.20.0, D-102; closed as known limit, D-110)
 
-*Open check, not a known defect.* The settings page writes `local/ucm.conf` with `POST /servicesNS/nobody/sunavigator/configs/conf-ucm/<stanza>`
-(creating the stanza with `name=` when splunkd answers 404) using the caller's session, and reads the value back. The unit
-tests run against a double of that endpoint. Not yet verified on a real splunkd: (1) that a `ucm_admin` user without the
-`admin` role may write the file; (2) that the stanza-creating POST accepts a stanza name with a colon (`provider:fenre`);
-(3) that a written value is visible to the next read without a reload; (4) the worker picking it up on its next run. The
-read-back check turns a mismatch into a `write_not_effective` error instead of a silent success. Acceptance: run the page on
-a lab as `admin` and as a user with only `ucm_admin`, change one operational and one governance setting, reset both, and
-compare `local/ucm.conf` with the audit rows.
+*Known limit, not a defect.* Live on Splunk Enterprise 10.6.2.5 standalone, 7 Dec 2026, 0.22.3: (1) a `ucm_admin` user
+without Splunk `admin` can GET the 86 settings and is refused on write, HTTP 403 `conf_write_denied`; (2) as `admin`, a
+stanza name with a colon (`provider:fenre`) is accepted; (3) a written value is on the next GET without a reload; (4) the
+worker picking up a changed interval was not shown in 90 s. Reset writes shipped defaults as explicit lines in
+`local/ucm.conf` (does not delete keys). The app already accepts `ucm_admin`; Splunk's conf ACL must also allow the write.
+No code change.
 
 ## 4. Issues filed after the 10.4.3 walkthrough
 

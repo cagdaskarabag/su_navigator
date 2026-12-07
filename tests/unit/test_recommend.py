@@ -110,10 +110,18 @@ class EligibilityTest(unittest.TestCase):
         out = self.svc.recommend("alice", DISCOVERY, limit=10)
         recommended = {i["content_id"] for i in out["items"]}
         self.assertFalse(recommended & {levels[k]["content_id"] for k in deployed})
-        full = {levels[k]["content_id"] for k in levels
-                if levels[k]["level"] not in ("deployed", "enabled", "operational")
-                and self.store.get(C.READINESS, k) and self.store.get(C.READINESS, k)["state"] in ("ready", "partially_ready")
-                and not self.store.get(C.READINESS, k)["blockers"]}
+        full = set()
+        for k, item in levels.items():
+            if item["level"] in ("deployed", "enabled", "operational"):
+                continue
+            row = self.store.get(C.READINESS, k)
+            if not row or row["state"] not in ("ready", "partially_ready") or row["blockers"]:
+                continue
+            if any(g.get("type") == "product" for g in (row.get("gaps") or [])):
+                continue
+            if row.get("data_state") == "none":
+                continue
+            full.add(item["content_id"])
         self.assertEqual(out["eligible_total"], len(full))
 
     def test_deployment_in_progress_is_flagged_not_hidden(self):
@@ -395,6 +403,68 @@ class ApiTest(unittest.TestCase):
         before = snapshot()
         call(make_ctx(self.store, [], user="bob"), "GET", "readiness/recommendations")
         self.assertEqual(snapshot(), before)
+
+
+class EnvironmentEligibilityTest(unittest.TestCase):
+    """D-111 first slice: product exclusion and eligibility notes; ranking formula unchanged."""
+
+    def test_unmet_required_product_is_excluded(self):
+        store = InMemoryStore()
+        uc(store, 1, "partially_ready", score=70, gaps=[{"type": "product", "value": "Splunk Enterprise Security"}])
+        uc(store, 2, "ready")
+        out = RecommendationService(store).recommend("u", DISCOVERY)
+        self.assertEqual(ids(out), ["fenre:UC-2"])
+        self.assertEqual(out["excluded"]["needs_product_not_installed"], 1)
+        self.assertEqual(out["formula"]["version"], "ucm.recommend/2")
+
+    def test_unknown_data_stays_eligible_with_a_note(self):
+        store = InMemoryStore()
+        uc(store, 1)
+        item = RecommendationService(store).recommend("u", DISCOVERY)["items"][0]
+        self.assertEqual(item["content_id"], "fenre:UC-1")
+        self.assertEqual(item["eligibility"]["reasons"], ["Assessed ready."])
+        self.assertIn("Data evidence unknown.", item["eligibility"]["notes"])
+
+    def test_checked_data_seen_has_no_unknown_note(self):
+        store = InMemoryStore()
+        key, _ = uc(store, 1)
+        doc = store.get(C.READINESS, key)
+        doc["data_state"] = "seen"
+        store.upsert(C.READINESS, doc)
+        item = RecommendationService(store).recommend("u", DISCOVERY)["items"][0]
+        self.assertNotIn("Data evidence unknown.", item["eligibility"]["notes"])
+
+    def test_twin_is_eligible_with_a_note_and_optional_exclusion(self):
+        store = InMemoryStore()
+        k1, _ = uc(store, 1)
+        uc(store, 2, crit="low")
+        store.upsert(C.CATALOG, with_flags(store.get(C.CATALOG, k1), ["provider_twin"]))
+        svc = RecommendationService(store)
+        item = {i["content_id"]: i for i in svc.recommend("u", DISCOVERY)["items"]}["fenre:UC-1"]
+        self.assertIn("Twin in another provider (same primary SPL).", item["eligibility"]["notes"])
+        self.assertEqual(item["eligibility"]["reasons"], ["Assessed ready."])
+        out = svc.recommend("u", DISCOVERY, exclude_quality=["provider_twin"])
+        self.assertEqual(ids(out), ["fenre:UC-2"])
+        self.assertEqual(out["excluded"]["quality_flagged"], 1)
+
+    def test_ranking_reasons_and_formula_are_unchanged_for_a_ready_use_case(self):
+        store = InMemoryStore()
+        uc(store, 1)
+        out = RecommendationService(store).recommend("u", DISCOVERY)
+        item = out["items"][0]
+        self.assertEqual(out["formula"], {"version": "ucm.recommend/2", "weights": dict(WEIGHTS)})
+        self.assertEqual(item["draft_score"], 73.75)
+        self.assertEqual(item["score_parts"], {"readiness": 40.0, "criticality": 18.75, "mitre_gain": 0.0, "coverage": 15.0})
+        self.assertIn("Readiness ready: score 100, 100% of the requirement weight decided.", item["reasons"])
+        self.assertEqual(item["eligibility"]["reasons"], ["Assessed ready."])
+        self.assertNotEqual(item["eligibility"]["reasons"], item["reasons"])
+
+    def test_partially_ready_eligibility_wording(self):
+        store = InMemoryStore()
+        uc(store, 1, "partially_ready", score=70, gaps=[{"type": "sourcetype", "value": "wineventlog"}])
+        item = RecommendationService(store).recommend("u", DISCOVERY)["items"][0]
+        self.assertEqual(item["eligibility"]["reasons"],
+                         ["Assessed partially ready, with no unmet critical requirement."])
 
 
 if __name__ == "__main__":

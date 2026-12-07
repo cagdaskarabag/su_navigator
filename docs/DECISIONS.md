@@ -3333,3 +3333,58 @@ as drift.
   0008 scan and delete pattern (no evidence of a problem).
 * **Process.** After every push, read the CI result before reporting; a local pass is not a CI pass.
 * **Tests.** `test_sigma_release.py`: unreadable package downloaded once; integrity failure retried. The first fails without the fix (`3 != 1`).
+
+## D-110 Phase 0 closed; N-18 is a known limit; N-16 stays accepted
+*0.22.4 (7 Dec 2026).*
+
+* **Context.** Phase 0 (stabilisation) asked for a live rerun of 0.22.3 including App Administration writes (N-18) and
+  decisions on N-16 and N-17. Prompt 2 ran on Splunk Enterprise 10.6.2.5 standalone, macOS, KV Store `element_match`,
+  SUNavigator 0.22.3 at `e53cbc3`. The report is outside the repository (`su_navigator-work/reports/SUNavigator-0.22.3-live-recheck.md`).
+* **Live recheck.** 1372 unit tests OK under Splunk's Python; Node tests of the browser code exit 0; 28 live tests OK,
+  1 skipped (GitHub remote). Catalogue after load: 18233 use cases, Availability ready 1340 matching the summary,
+  search `lockout` 8. App Administration as `admin`: operational write, governance write with reason and confirmation,
+  colon stanza `[provider:fenre]`, next GET without reload. Viewer 403. Reset writes shipped defaults as explicit lines
+  in `local/ucm.conf` (does not delete keys).
+* **N-18.** Closed as a known limit, not a defect. (1) A user with only `ucm_admin` (no Splunk `admin`) may read the 86
+  settings and is refused on write: HTTP 403 `conf_write_denied` ("Splunk did not allow this account to write
+  local/ucm.conf"). The app already accepts `ucm_admin`; Splunk's conf ACL also has to allow the write. (2) A colon in
+  the stanza name is accepted as `admin`. (3) A written value is on the next GET without a reload. (4) The worker
+  picking up a changed interval was not shown in 90 s (the worker only logs when a job is not idle). No code change for
+  this limit.
+* **N-16.** Kept as the accepted fail-open leader gate. Not fixed. When cluster support becomes a goal the direction
+  remains: confirmed standalone runs, confirmed captain runs, confirmed non-captain skips, unknown skips and retries;
+  no setting.
+* **Phase 0.** Closed. Remaining product work is adoption (D-111) and, later, governed deploy of custom use cases (D-112).
+* **Tests.** None new for D-110 (documentation of a live check).
+
+## D-111 Recommended next: eligibility from stored assessment (D1–D5)
+*0.22.4 (7 Dec 2026).*
+
+* **Context.** Adoption should follow what this environment already has, without a new collection or a new ranking
+  formula. The maintainer agreed D1–D5 on Recommended next only; D6–D8 (a first-run path, a coverage view, and
+  environment-aware ranking) wait until this slice is used.
+* **Decision.** Eligibility is computed at read time from stored readiness, catalogue quality flags and data evidence.
+  (D1) No new KV collection. (D2) Eligibility is not ranking: `eligibility.reasons` / `eligibility.notes` are separate
+  from the existing ranking `reasons`; `ucm.recommend/2` and the weights are unchanged. (D3) Exclude data only when it
+  was checked and is absent (`data_state` `none`, already the case); unknown or unverified data stays eligible with the
+  note "Data evidence unknown." (D4) Exclude a use case whose stored gaps include a required product
+  (`needs_product_not_installed`). (D5) A `provider_twin` stays eligible with a note; the existing `exclude_quality`
+  option can leave twins out.
+* **Surface.** Home → Recommended next. Each card shows the eligibility sentences and notes; the list (and the empty
+  state) shows left-out counts, including "missing a required product". No new page.
+* **Not in this slice.** Ranking that prefers use cases whose data was seen; a first-run or coverage view; deploying
+  custom use cases (D-112).
+* **Tests.** `tests/unit/test_recommend.py` `EnvironmentEligibilityTest`; `tests/js/test_home.js` for the card wording.
+
+## D-112 Custom use cases may be deployed through the existing workflow (not built)
+*0.22.4 (7 Dec 2026).*
+
+* **Context.** N-17: 0.18.0 assesses a use case written in the app and refuses a deployment draft
+  (`custom_not_deployable`). The maintainer chose to allow governed deploy of custom use cases.
+* **Decision.** A custom use case may be deployed through the same draft / submit / approve / deploy-disabled / enable
+  path as provider content. The extra strictness options (mandatory second person when `require_approval` is off, or
+  `ucm_admin` only) were not chosen.
+* **Not in this release.** The refusal in `deployment/service.py` (`save_draft`) and the `blocked` note on
+  `GET usecase` stay. Lifting them needs a design of the tests (draft, four-eyes, disabled-first, scheduler owner,
+  retire) and a later change. This record is the direction, not the implementation.
+

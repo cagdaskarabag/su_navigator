@@ -14,7 +14,8 @@ var ITEM = { content_id: "fenre:UC-9.1.1", record_id: "9.1.1", title: "<img src=
     coverage: 1, criticality: "high", criticality_rank: 3, domains: ["security"], draft_score: 83.75,
     score_parts: { readiness: 40, criticality: 18.75, mitre_gain: 10, coverage: 15 }, mitre_total: 2, mitre_new: ["T1110"],
     unverified: 1, flags: ["in_backlog", "deployment_in_progress"], deployment_state: "pending_approval",
-    reasons: ["Readiness ready: score 100, 100% of the requirement weight decided.", "1 requirement not verified yet (not checked, which is different from missing)."] };
+    reasons: ["Readiness ready: score 100, 100% of the requirement weight decided.", "1 requirement not verified yet (not checked, which is different from missing)."],
+    eligibility: { reasons: ["Assessed ready."], notes: ["Twin in another provider (same primary SPL).", "Data evidence unknown."] } };
 var REC = { items: [ITEM], eligible_total: 12, empty: null, excluded: { rejected_by_you: 2 },
     formula: { version: "ucm.recommend/1", weights: { readiness: 0.4, criticality: 0.25, mitre_gain: 0.2, coverage: 0.15 } } };
 function emptyRec(kind, excluded) { return { items: [], eligible_total: 0, empty: kind, excluded: excluded || {}, formula: REC.formula }; }
@@ -117,6 +118,9 @@ var tests = {
         var v = runView("ucm_home.js", "ucm-home", routes());
         var t = texts(v.root);
         assert.ok(/Showing 1 of 12 eligible use cases/.test(t), t);
+        assert.ok(/Left out: 2 rejected by you/.test(t), t);
+        assert.ok(/Assessed ready\./.test(t), t);
+        assert.ok(/Notes: Twin in another provider \(same primary SPL\)\. Data evidence unknown\./.test(t), t);
         assert.ok(/Draft score = 40% readiness score \+ 25% criticality \+ 20% new MITRE coverage \+ 15% requirement coverage/.test(t));
         assert.ok(/Draft score 83\.75 = readiness score 40 \+ criticality 18\.75 \+ new MITRE coverage 10 \+ requirement coverage 15/.test(t), t);
         assert.ok(links(v.root).indexOf("ucm_usecase?id=fenre%3AUC-9.1.1") >= 0, links(v.root).join(" "));
@@ -128,9 +132,9 @@ var tests = {
     },
     "the four empty states are distinct": function () {
         var want = { no_catalogue: /No use cases have been imported yet/, no_discovery: /Discovery has not completed yet\.[\s\S]*Recommendations need/,
-            no_assessment: /have not been assessed yet/, none_eligible: /No use case is eligible right now[\s\S]*Left out: 3 rejected by you, 5 not ready\./ };
+            no_assessment: /have not been assessed yet/, none_eligible: /No use case is eligible right now[\s\S]*Left out: 3 rejected by you, 5 not ready, 2 missing a required product\./ };
         Object.keys(want).forEach(function (k) {
-            var r = routes({ "readiness/recommendations": emptyRec(k, k === "none_eligible" ? { rejected_by_you: 3, not_ready: 5 } : {}) });
+            var r = routes({ "readiness/recommendations": emptyRec(k, k === "none_eligible" ? { rejected_by_you: 3, not_ready: 5, needs_product_not_installed: 2 } : {}) });
             var rec = runView("ucm_home.js", "ucm-home", r).root.find(function (n) { return n.getAttribute("id") === "ucm-home-recommendations"; })[0];
             assert.ok(want[k].test(rec.textContent), k + ": " + rec.textContent);
             Object.keys(want).filter(function (o) { return o !== k; }).forEach(function (o) {
