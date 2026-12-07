@@ -3,6 +3,8 @@ define([], function () {
   return (
     "# Architecture \u2014 SUNavigator\n" +
     "\n" +
+    "Status: 0.22.2 (build 42), 7 Dec 2026. The collections, routes and flows below describe the current code.\n" +
+    "\n" +
     "## 1. Shape\n" +
     "\n" +
     "A single Splunk app (`sunavigator/`) \u2014 a modular monolith:\n" +

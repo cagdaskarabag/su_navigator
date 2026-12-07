@@ -45,7 +45,7 @@ Steps:
 4. Live suite without GitHub:
    `cd tests && PYTHONPATH=.:live:../tools python3 -m unittest live.test_live_splunk`
    Five tests in the KV Store element-match group (N-15, fixed in 0.17.1, D-095) failed on the standalone 10.6.2.5 lab before
-   0.17.1 and pass on it now. Since 0.22.1 `LiveKVStoreParityTest` prints which of two measured KV array behaviours the instance
+   0.17.1 and pass on it now. Since 0.22.1 (recorded keys since 0.22.2) `LiveKVStoreParityTest` prints which of two measured KV array behaviours the instance
    shows (D-107). A failure there is new: report it with the assertion text; do not weaken the test.
 5. Live suite with GitHub (remote manifest and a real ESCU import of one
    category, then the repeat that must report unchanged with no new download):

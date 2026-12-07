@@ -101,10 +101,8 @@ class LiveKVStoreParityTest(unittest.TestCase):
         for name, (query, _) in MEASURED.items():
             want = kv_profiles.expected(profile, name, MEASURED)
             with self.subTest(profile=profile, query=name):
-                if profile == kv_profiles.ELEMENT_MATCH and name in kv_profiles.ACCEPTED_NOT_MEASURED:
-                    # This backend accepts the form; the keys were not recorded, so print them for the next record.
-                    got = self.keys(query, sort=[("n", 1)])
-                    sys.stderr.write("accepted, not measured before: %s -> %s\n" % (name, got))
+                if profile == kv_profiles.ELEMENT_MATCH and name in kv_profiles.ELEMENT_ACCEPTED:
+                    self.assertEqual(self.keys(query, sort=[("n", 1)]), kv_profiles.ELEMENT_ACCEPTED[name])
                     with self.assertRaises(StorageError):
                         mem.query("probe", query)
                 elif want == REFUSED:
@@ -672,14 +670,33 @@ class LiveApiTest(unittest.TestCase):
         stale = [r["_key"] for r in kv.query(C.READINESS, None, fields=["_key"]) if r["_key"] not in active]
         return "%d readiness rows have no active catalogue row (first: %s)" % (len(stale), stale[:5])
 
+    def availability_snapshot(self):
+        """The readiness summary and the catalogue count per state, taken between two identical summaries.
+
+        The readiness worker keeps writing while a suite runs, so one summary read before the catalogue reads can
+        legitimately differ from them. A snapshot only counts when the summary did not move across the reads.
+        """
+        for _ in range(12):
+            status, before = api(self.admin, "GET", "readiness/summary")
+            self.assertEqual(status, 200, before)
+            counts = {}
+            for state in before["by_state"]:
+                status, body = api(self.viewer, "GET", "catalog", {"availability": state, "count": "1"})
+                self.assertEqual(status, 200, body)
+                counts[state] = body["total"]
+            status, after = api(self.admin, "GET", "readiness/summary")
+            self.assertEqual(status, 200, after)
+            if after["by_state"] == before["by_state"]:
+                return before, counts
+            time.sleep(10)
+        self.fail("the readiness summary kept changing for two minutes; no stable snapshot to compare")
+
     def test_availability_filter_matches_readiness_counts(self):
-        status, summary = api(self.admin, "GET", "readiness/summary")
-        self.assertEqual(status, 200, summary)
+        summary, counts = self.availability_snapshot()
         for state, count in summary["by_state"].items():
-            status, body = api(self.viewer, "GET", "catalog", {"availability": state, "count": "1"})
-            self.assertEqual(status, 200, body)
-            if body["total"] != count:
-                self.fail("%s: catalogue %s, readiness summary %s; %s" % (state, body["total"], count, self.orphans()))
+            if counts[state] != count:
+                self.fail("%s: catalogue %s, readiness summary %s (stable across the reads); %s"
+                          % (state, counts[state], count, self.orphans()))
         status, body = api(self.viewer, "GET", "catalog", {"availability": "not_assessed", "count": "1"})
         status_all, every = api(self.viewer, "GET", "catalog", {"count": "1"})
         self.assertEqual(body["total"], max(0, every["total"] - sum(summary["by_state"].values())))
@@ -1114,6 +1131,16 @@ class LiveProviderNavigationTest(unittest.TestCase):
         self.assertEqual(status, 200, body)
         return body
 
+    def catalog_ids(self, **query):
+        """Every content id matching a filter, read page by page (a populated lab has more than one page of any flag)."""
+        found, offset = set(), 0
+        while True:
+            page = self.catalog(count="100", offset=str(offset), **query)
+            found.update(i["content_id"] for i in page["items"])
+            if not page["has_more"]:
+                return found
+            offset += 100
+
     def facets(self):
         status, body = api(self.admin, "GET", "catalog/facets")
         self.assertEqual(status, 200, body)
@@ -1201,6 +1228,7 @@ class LiveProviderNavigationTest(unittest.TestCase):
         else:
             self.skipTest("every one of the first 100 ESCU use cases already has a Fenre twin on this instance")
         self.assertEqual((status, escu_detail["spl_twins"]), (200, []), "no twin before the Fenre record exists")
+        baseline = self.catalog(quality="provider_twin")["total"]
         bundle = helpers.fixture_bundle(record_ids=["9.1.1"])
         record = bundle["records"][0]
         content = json.loads(record["content"])
@@ -1221,8 +1249,9 @@ class LiveProviderNavigationTest(unittest.TestCase):
             self.assertEqual([(t["content_id"], t["provider"]) for t in escu_detail["spl_twins"]], [(self.UC, "fenre")])
             self.assertEqual(escu_detail["authority"]["role"], "detection")
             self.assertIn("provider_twin", escu_detail["quality_flags"])
-            twins = self.catalog(quality="provider_twin", count="50")
-            self.assertTrue({self.UC, escu_id} <= {i["content_id"] for i in twins["items"]}, twins["total"])
+            twins = self.catalog(quality="provider_twin")
+            self.assertEqual(twins["total"], baseline + 2, "the probe adds exactly the two ends of one new twin pair")
+            self.assertTrue({self.UC, escu_id} <= self.catalog_ids(quality="provider_twin"))
             facets = self.facets()
             self.assertEqual({q["id"]: q["count"] for q in facets["quality_flags"]}["provider_twin"], twins["total"])
         finally:
@@ -1230,7 +1259,7 @@ class LiveProviderNavigationTest(unittest.TestCase):
         status, escu_detail = api(self.admin, "GET", "usecase", {"id": escu_id})
         self.assertEqual(escu_detail["spl_twins"], [], "the link disappears with the twin")
         self.assertNotIn("provider_twin", escu_detail["quality_flags"])
-        self.assertEqual(self.catalog(quality="provider_twin")["total"], 0)
+        self.assertEqual(self.catalog(quality="provider_twin")["total"], baseline)
 
     def test_reindex_is_idempotent(self):
         def snapshot():

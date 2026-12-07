@@ -58,6 +58,19 @@ class ReleaseConsistencyTest(unittest.TestCase):
         records = re.findall(r"^## (D-\d+) .*\n+\*(\d+\.\d+\.\d+)", read("docs", "DECISIONS.md"), re.MULTILINE)
         self.assertEqual(records[-1][1], self.version, records[-1])
 
+    def test_every_document_inside_the_app_names_this_version_at_the_top(self):
+        """The Documentation page showed 0.22.0 in three documents after 0.22.1 (live report, 7 Dec 2026)."""
+        import sys
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import build_guide
+        for doc_id, source in build_guide.DOCUMENTS:
+            text = read(*source.split("/"))
+            with self.subTest(document=doc_id):
+                if doc_id == "changelog":
+                    self.assertEqual(re.search(r"^## (\d+\.\d+\.\d+)", text, re.MULTILINE).group(1), self.version)
+                else:
+                    self.assertIn(self.version, "\n".join(text.splitlines()[:12]))
+
     def test_readme_unit_test_count_is_current(self):
         loader = unittest.TestLoader()
         actual = loader.discover(os.path.join(ROOT, "tests", "unit"), top_level_dir=os.path.join(ROOT, "tests")).countTestCases()

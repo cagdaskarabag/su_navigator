@@ -22,7 +22,7 @@ from splunk_ucm.errors import StorageError
 from splunk_ucm.storage import collections as C
 from splunk_ucm.storage.elements import ELEMENT_FIELDS, element_fields, element_path, refresh_element_fields
 from splunk_ucm.storage.kvstore import InMemoryStore, check_query
-from kv_profiles import ELEMENT_MATCH, ELEMENT_OVERRIDES, ACCEPTED_NOT_MEASURED, ElementMatchStore, expected as profile_expected
+from kv_profiles import ELEMENT_MATCH, ELEMENT_OVERRIDES, ELEMENT_ACCEPTED, ElementMatchStore, expected as profile_expected
 from unit.test_catalog_storage import loaded_store
 
 DOCS = [
@@ -288,7 +288,7 @@ class ElementMatchProfileTest(unittest.TestCase):
 
     def test_overrides_are_rows_of_the_measured_table(self):
         self.assertTrue(set(ELEMENT_OVERRIDES) <= set(MEASURED))
-        self.assertTrue(set(ACCEPTED_NOT_MEASURED) <= set(MEASURED))
+        self.assertTrue(set(ELEMENT_ACCEPTED) <= set(MEASURED))
 
     def test_store_matches_the_profile(self):
         store = ElementMatchStore()
@@ -296,7 +296,7 @@ class ElementMatchProfileTest(unittest.TestCase):
         for name, (query, _) in MEASURED.items():
             with self.subTest(query=name):
                 want = profile_expected(ELEMENT_MATCH, name, MEASURED)
-                if name in ACCEPTED_NOT_MEASURED or want == REFUSED:
+                if name in ELEMENT_ACCEPTED or want == REFUSED:
                     with self.assertRaises(StorageError):
                         store.query("probe", query)
                 else:

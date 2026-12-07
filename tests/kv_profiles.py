@@ -5,7 +5,8 @@
 
 ``element_match``: measured 7 Dec 2026 on a Splunk Enterprise 10.6.2.5 standalone lab on macOS whose KV Store runs on the
 PostgreSQL backend (``kvstore-p``). The same plain-key queries look at every element. Whole-array equality, dotted paths
-into arrays of objects and the refused operators are the same as in ``whole_value``.
+into arrays of objects and most refused operators are the same as in ``whole_value``; ``$in`` with an array value and
+equality with an object are accepted (``ELEMENT_ACCEPTED``).
 
 The app must give the same answers on both, which is why catalogue filters query the ``<field>_m.v`` copies. Whichever
 behaviour an instance shows, the live parity test requires it to match one profile exactly.
@@ -32,8 +33,12 @@ ELEMENT_OVERRIDES: Dict[str, Any] = {
     "ne_arr_scalar_z": ["a", "c", "d", "e", "f", "g"],
 }
 
-# Accepted by that backend, where the first one refuses them with HTTP 400. The keys they return were not recorded.
-ACCEPTED_NOT_MEASURED = ("in_arr_whole_xy", "eq_nested_dict")
+# Accepted by that backend, where the first one refuses them with HTTP 400. Keys returned on the PostgreSQL-backed lab
+# on 7 Dec 2026 (live report of 0.22.1). InMemoryStore and ElementMatchStore keep refusing both forms on purpose.
+ELEMENT_ACCEPTED: Dict[str, Any] = {
+    "in_arr_whole_xy": ["a"],
+    "eq_nested_dict": ["a", "e", "g"],
+}
 
 
 def _values(doc: Dict[str, Any], key: str):

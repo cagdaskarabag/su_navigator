@@ -1,10 +1,10 @@
-# SUNavigator 0.22.1 — operator guide
+# SUNavigator 0.22.2 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.22.1**. It is written for a single Splunk Enterprise instance
+0.22.2**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install, and says where a search head cluster with a
 deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0 on release 0.16.1, D-089; not re-run on 0.17.x).
 Splunk Cloud is **not** validated and not planned (D-078, D-090).
@@ -31,6 +31,19 @@ Related documents (design, not how-to):
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.22.2
+
+0.22.2 (build 42) corrects two live tests and the version text in three documents (D-108). No change to the app's behaviour.
+Tested live as 0.22.1 on 7 Dec 2026; the 0.22.2 changes are tests and documents only.
+
+- **Documents.** The user guide, Security and Architecture now name the current version in their opening lines (they still said
+  0.22.0 inside the app). A unit test now checks all seven in-app documents.
+- **Live tests.** The twin probe no longer assumes the pair is on the first 50 of the twin pages (a populated lab had 222) and counts
+  the twin flag before and after instead of expecting zero. The availability test compares the readiness summary with the catalogue
+  only when the summary did not change while it read (the worker writes during a suite). The two forms the PostgreSQL-backed lab accepts
+  now have recorded results.
+- **Packaging.** `tools/package.sh` works without `rsync` and sets `COPYFILE_DISABLE=1` (a package built on macOS carries no `._*` files).
 
 ### 0.22.1
 
@@ -1162,7 +1175,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.22.1.tar.gz
+# writes dist/sunavigator-0.22.2.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -1180,11 +1193,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.1.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.2.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.1.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.2.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -2533,7 +2546,7 @@ app. Do the steps in this order:
    $SPLUNK_HOME/bin/splunk restart
    ```
 
-4. **Install SUNavigator 0.22.1** as in §3.2. The first install omits
+4. **Install SUNavigator 0.22.2** as in §3.2. The first install omits
    `-update`, because `sunavigator` is a new app ID.
 5. **Re-create the GitHub token** if you use one (§3.6). It must be stored in
    realm `sunavigator`. The 0.7.0 token in realm `splunk_use_case_manager` is
@@ -2944,7 +2957,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.22.1)
+## 12. Known limitations (0.22.2)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -3110,7 +3123,7 @@ by design.
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.22.1.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.22.2.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**

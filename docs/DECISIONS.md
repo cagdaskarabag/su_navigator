@@ -3288,3 +3288,29 @@ as drift.
   on a live Splunk (steps 8b to 10 of the local test prompt did not run).
 * **Tests.** `tests/unit/test_readiness_consistency.py` (5), `tests/unit/test_kv_semantics.py` (profile tests and the
   catalogue filters on the second behaviour), migration lists in `test_hardening.py` and `test_provider_navigation.py`.
+
+## D-108 The 0.22.1 live run: two test defects, document versions, and what stays open
+*0.22.2 (7 Dec 2026).*
+
+* **Context.** The maintainer's local agent ran 0.22.1 on the same Splunk Enterprise 10.6.2.5 (macOS) with `scheduled_owner`
+  set: 84 live tests, 2 failures, 7 skipped; discovery, ESCU sync, custom use case, two-person deploy, restart persistence
+  and AppInspect (plain and cloud: 0 errors, 0 failures) passed. Nothing was pushed from the lab.
+* **Twin probe (test defect).** `test_twin_links_both_ways_with_and_without_the_twin` expected the new twin pair in the first
+  50 of 222 twin rows, and no twin after removal. On a populated lab neither holds. It now pages through all rows and compares
+  the twin count before, during (plus two) and after. No assertion was removed.
+* **Availability test.** Failed once: `ready` 1427 in the summary against 1423 in the catalogue. `0 readiness rows have no
+  active catalogue row`, so it is not the D-107 mechanism, and every state matched when read again after the suite and after
+  a full ESCU sync. The likely cause is the readiness worker writing between the summary read and the catalogue reads; I
+  have not proved that. The test now accepts a comparison only when the summary was identical before and after the catalogue
+  reads (retrying for two minutes), so a stable difference still fails.
+* **Migration 0008 removed 0 rows on that lab.** The 27-row gap of 0.22.0 was gone before 0008 ran (the assessment removes
+  orphans on its next run, and the lab had assessed in between). The code defect fixed in 0.22.1 is real and proven by a unit
+  test, but this lab does not confirm it was the cause of those 27 rows. It is recorded as unconfirmed.
+* **Documents.** The user guide, Security and Architecture said 0.22.0 inside the app. A unit test now requires every in-app
+  document to name the current version in its opening lines.
+* **KV profile.** The two forms the PostgreSQL-backed lab accepts have recorded keys, and the live test asserts them. The
+  in-memory stores still refuse both forms, deliberately stricter.
+* **Still open.** Catalogue facet click-through and the first-load time of the catalogue (20k rows, "Loading catalogue" still
+  showing after 2.5 s) were not verified; HTTPS on port 8000 is not offered on that lab so the browser checks used HTTP; the
+  changes of this release are tests and documents and were not run live.
+* **Tests.** `test_release_consistency.py` (document versions), `test_kv_semantics.py` (renamed constant).

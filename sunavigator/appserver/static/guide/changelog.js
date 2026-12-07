@@ -24,6 +24,25 @@ define([], function () {
     "  0.16.1 (D-089); degraded states were not. Details, the proposed fail-closed policy and the acceptance tests:\n" +
     "  [ISSUES_PENDING.md](docs/ISSUES_PENDING.md), N-16.\n" +
     "\n" +
+    "## 0.22.2 (build 42), 7 Dec 2026\n" +
+    "\n" +
+    "Decision D-108. Follow-up to the live run of 0.22.1 on a local Splunk Enterprise 10.6.2.5 (macOS). Release commit: see the git log for \"Version 0.22.2 (build 42)\".\n" +
+    "\n" +
+    "- **Documents inside the app named 0.22.0.** The opening lines of the user guide, Security and Architecture said 0.22.0 after 0.22.1.\n" +
+    "  They name the current version now, and `test_release_consistency.py` checks the opening of every in-app document.\n" +
+    "- **Live test: twin probe.** It asserted that the new twin pair was in the first 50 of 222 twin rows, and that no twin existed\n" +
+    "  afterwards; both only hold on an empty lab. It reads every page, and compares the count before, during (plus two) and after.\n" +
+    "- **Live test: availability.** One summary read before the catalogue reads differed by 4 `ready` use cases (1427 against 1423,\n" +
+    "  no orphan rows) while the worker was writing. The test now takes a snapshot only when the summary is identical before and after\n" +
+    "  the catalogue reads, retries for two minutes, and still fails on a stable difference.\n" +
+    "- **Live test: KV parity.** The two forms the PostgreSQL-backed lab accepts have recorded results (`$in` with an array: `a`; an object\n" +
+    "  as equality value: `a`, `e`, `g`); the live test asserts them.\n" +
+    "- **What the 0.22.1 live run showed.** Discovery, the ESCU sync (twice, the second changes nothing), a custom use case and its retire\n" +
+    "  (readiness row gone), a two-person deploy, restart persistence and AppInspect passed. Migration `0008` removed 0 rows there, so\n" +
+    "  the 27-row gap of 0.22.0 is not explained by orphan rows on that lab. The browser checks were partial.\n" +
+    "- **Packaging.** AppInspect precert on the 0.22.2 package (0.63 MB): plain 0 errors, 0 failures (6 warnings, 143 success); `cloud` tag 0 errors, 0 failures (5 warnings, 140 success). Same warnings as before.\n" +
+    "- **Tests.** 1370 unit tests; one new in `test_release_consistency.py`. **The changes of this release were not run on a live Splunk.**\n" +
+    "\n" +
     "## 0.22.1 (build 41), 7 Dec 2026\n" +
     "\n" +
     "Decision D-107. Fixes from the first live run of 0.22.0 on a local Splunk Enterprise 10.6.2.5 (macOS). Release commit: see the git log for \"Version 0.22.1 (build 41)\".\n" +

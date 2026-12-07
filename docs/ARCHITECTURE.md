@@ -1,5 +1,7 @@
 # Architecture — SUNavigator
 
+Status: 0.22.2 (build 42), 7 Dec 2026. The collections, routes and flows below describe the current code.
+
 ## 1. Shape
 
 A single Splunk app (`sunavigator/`) — a modular monolith:
