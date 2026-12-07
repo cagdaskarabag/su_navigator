@@ -62,8 +62,10 @@ DISCOVERY_POLLS = max(60, int(os.environ.get("UCM_LIVE_DISCOVERY_TIMEOUT", "900"
 class LiveKVStoreParityTest(unittest.TestCase):
     """The InMemoryStore used by unit tests must agree with the real KV Store.
 
-    The expected keys come from the measured truth table in tests/unit/test_kv_semantics.py (N-15, 0.17.1):
-    array fields compare as whole values, and only dotted paths into arrays of objects match element by element.
+    Two behaviours of a plain key that names an array of strings have been measured on Splunk Enterprise 10.6.2.5
+    (tests/kv_profiles.py, D-107): ``whole_value`` (30 Nov 2026) and ``element_match`` (7 Dec 2026, PostgreSQL KV Store
+    backend). The instance must match one of the two on every probe. Anything else fails: it is a third behaviour.
+    The app does not depend on the difference, because catalogue filters query the ``_m.v`` copies.
     """
 
     @classmethod
@@ -73,8 +75,7 @@ class LiveKVStoreParityTest(unittest.TestCase):
         cls.prefix = "test::" + uuid.uuid4().hex[:8] + "::"
         cls.doc_type = "kvparity_" + uuid.uuid4().hex[:8]
         cls.kv.batch_save(C.SYNC_STATE, [dict(d, _key=cls.prefix + d["_key"], doc_type=cls.doc_type) for d in DOCS])
-        cls.mem = InMemoryStore()
-        cls.mem.batch_save("probe", [dict(d) for d in DOCS])
+        cls.docs = DOCS
 
     @classmethod
     def tearDownClass(cls):
@@ -85,21 +86,36 @@ class LiveKVStoreParityTest(unittest.TestCase):
         return [d["_key"][len(self.prefix):] for d in self.kv.query(C.SYNC_STATE, q, **kw)
                 if d["_key"].startswith(self.prefix)]
 
-    def test_operators_match_in_memory_semantics(self):
+    def test_operators_match_one_measured_profile(self):
+        import sys
+        import kv_profiles
         from splunk_ucm.errors import StorageError
+        from splunk_ucm.storage.kvstore import InMemoryStore
         from unit.test_kv_semantics import MEASURED, REFUSED
-        for name, (query, expected) in MEASURED.items():
-            with self.subTest(query=name):
-                if expected == REFUSED:
+        profile = kv_profiles.detect(self.keys({"tags": "x"}, sort=[("n", 1)]))
+        self.assertIsNotNone(profile, "a plain key on an array of strings matched neither measured behaviour: "
+                                      "%s" % self.keys({"tags": "x"}, sort=[("n", 1)]))
+        sys.stderr.write("\nKV Store array behaviour on this instance: %s\n" % profile)
+        mem = kv_profiles.ElementMatchStore() if profile == kv_profiles.ELEMENT_MATCH else InMemoryStore()
+        mem.batch_save("probe", [dict(d) for d in self.docs])
+        for name, (query, _) in MEASURED.items():
+            want = kv_profiles.expected(profile, name, MEASURED)
+            with self.subTest(profile=profile, query=name):
+                if profile == kv_profiles.ELEMENT_MATCH and name in kv_profiles.ACCEPTED_NOT_MEASURED:
+                    # This backend accepts the form; the keys were not recorded, so print them for the next record.
+                    got = self.keys(query, sort=[("n", 1)])
+                    sys.stderr.write("accepted, not measured before: %s -> %s\n" % (name, got))
+                    with self.assertRaises(StorageError):
+                        mem.query("probe", query)
+                elif want == REFUSED:
                     with self.assertRaises(StorageError) as ctx:
                         self.keys(query)
                     self.assertEqual(ctx.exception.status, 400)
                     with self.assertRaises(StorageError):
-                        self.mem.query("probe", query)
+                        mem.query("probe", query)
                 else:
-                    self.assertEqual(self.keys(query, sort=[("n", 1)]), expected)
-                    mem = [d["_key"] for d in self.mem.query("probe", query, sort=[("n", 1)])]
-                    self.assertEqual(mem, expected)
+                    self.assertEqual(self.keys(query, sort=[("n", 1)]), want)
+                    self.assertEqual([d["_key"] for d in mem.query("probe", query, sort=[("n", 1)])], want)
 
     def test_paging_and_boolean_operators(self):
         self.assertEqual(self.keys({"$or": [{"n": 1}, {"n": 3}]}, sort=[("n", 1)]), ["a", "c"])
@@ -649,13 +665,21 @@ class LiveApiTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(page["items"])
 
+    def orphans(self):
+        """Readiness rows with no active catalogue row: the usual cause of a summary larger than the catalogue (D-107)."""
+        kv = KVStore(self.admin)
+        active = {r["_key"] for r in kv.query(C.CATALOG, {"provider_status": "active"}, fields=["_key"])}
+        stale = [r["_key"] for r in kv.query(C.READINESS, None, fields=["_key"]) if r["_key"] not in active]
+        return "%d readiness rows have no active catalogue row (first: %s)" % (len(stale), stale[:5])
+
     def test_availability_filter_matches_readiness_counts(self):
         status, summary = api(self.admin, "GET", "readiness/summary")
         self.assertEqual(status, 200, summary)
         for state, count in summary["by_state"].items():
             status, body = api(self.viewer, "GET", "catalog", {"availability": state, "count": "1"})
             self.assertEqual(status, 200, body)
-            self.assertEqual(body["total"], count, state)
+            if body["total"] != count:
+                self.fail("%s: catalogue %s, readiness summary %s; %s" % (state, body["total"], count, self.orphans()))
         status, body = api(self.viewer, "GET", "catalog", {"availability": "not_assessed", "count": "1"})
         status_all, every = api(self.viewer, "GET", "catalog", {"count": "1"})
         self.assertEqual(body["total"], max(0, every["total"] - sum(summary["by_state"].values())))
@@ -1165,11 +1189,17 @@ class LiveProviderNavigationTest(unittest.TestCase):
 
     def test_twin_links_both_ways_with_and_without_the_twin(self):
         from splunk_ucm.util import git_blob_sha
-        status, escu = api(self.admin, "GET", "catalog", {"provider": "escu", "count": "1", "sort": "id"})
+        status, escu = api(self.admin, "GET", "catalog", {"provider": "escu", "count": "100", "sort": "id"})
         if not escu["items"]:
             self.skipTest("no ESCU content on this instance")
-        escu_id, escu_key = escu["items"][0]["content_id"], escu["items"][0]["_key"]
-        status, escu_detail = api(self.admin, "GET", "usecase", {"id": escu_id})
+        # A populated lab already has Fenre twins for some ESCU rows; the probe needs one that has none.
+        for item in escu["items"]:
+            status, escu_detail = api(self.admin, "GET", "usecase", {"id": item["content_id"]})
+            if status == 200 and escu_detail.get("spl") and not escu_detail["spl_twins"]:
+                escu_id, escu_key = item["content_id"], item["_key"]
+                break
+        else:
+            self.skipTest("every one of the first 100 ESCU use cases already has a Fenre twin on this instance")
         self.assertEqual((status, escu_detail["spl_twins"]), (200, []), "no twin before the Fenre record exists")
         bundle = helpers.fixture_bundle(record_ids=["9.1.1"])
         record = bundle["records"][0]
@@ -2138,15 +2168,34 @@ class LiveExternalMatchTest(unittest.TestCase):
         cls.kv = KVStore(cls.admin)
         rows = [r for r in cls.kv.query(C.CATALOG, {"provider": "escu", "provider_status": "active"}, limit=300)
                 if r.get("spl_hash") and r.get("mitre_ids")]
-        assert rows, "import the ESCU bundle first"
         from splunk_ucm.catalog.quality import spl_hash
         cls.row = None
-        for row in rows[:40]:
+        cls.fixture_key = ""
+        for row in rows[:150]:
             status, body = api(cls.admin, "GET", "usecase", {"id": row["content_id"]})
             if status == 200 and body.get("spl") and "`" not in body["spl"]:
                 cls.row = row
                 break
-        assert cls.row, "no use case without macros to copy; the lab has no macro definitions"
+        if not cls.row:
+            # Real ESCU detections nearly all call macros, and a copy with macros is not a plain search. Import a
+            # one-record Fenre fixture with a plain search instead: the hash match does not depend on the provider.
+            from splunk_ucm.util import git_blob_sha
+            record_id = "9.99.903"
+            bundle = helpers.fixture_bundle(record_ids=["9.1.1"])
+            record = bundle["records"][0]
+            content = json.loads(record["content"])
+            content.update({"id": record_id, "title": "External match probe " + uuid.uuid4().hex[:8], "cimSpl": "",
+                            "spl": "index=_internal sourcetype=splunkd log_level=ERROR | stats count by component"})
+            text = json.dumps(content, indent=2) + "\n"
+            record.update({"record_id": record_id, "content": text, "blob_sha": git_blob_sha(text.encode("utf-8")),
+                           "path": record["path"].replace("UC-9.1.1.json", "UC-%s.json" % record_id)})
+            status, imported = api(cls.admin, "POST", "import", raw=json.dumps(bundle).encode("utf-8"))
+            assert (status, imported["job"]["totals"]["invalid"]) == (200, 0), imported
+            cls.fixture_key = "fenre_UC-" + record_id
+            cls.row = cls.kv.get(C.CATALOG, cls.fixture_key)
+            assert cls.row and cls.row.get("spl_hash"), "the probe record was not imported"
+            status, body = api(cls.admin, "GET", "usecase", {"id": cls.row["content_id"]})
+            assert status == 200 and body.get("spl"), body
         assert spl_hash(body["spl"]) == cls.row["spl_hash"], "catalogue hash is not the hash of the displayed SPL"
         status, _ = cls.admin.request("POST", cls.SAVED, form={"name": cls.NAME, "search": body["spl"], "disabled": "0"})
         assert status in (200, 201), status
@@ -2157,6 +2206,10 @@ class LiveExternalMatchTest(unittest.TestCase):
         from splunk_ucm.discovery.external import external_key
         cls.admin.request("DELETE", cls.SAVED + "/" + cls.quote(cls.NAME, safe=""))
         cls.kv.delete(C.EXTERNAL_MATCHES, external_key(cls.APP, cls.NAME))
+        if cls.fixture_key:
+            for coll in (C.VALIDATION, C.READINESS, C.CATALOG, C.CONTENT):
+                cls.kv.delete_query(coll, {"_key": cls.fixture_key})
+            api(cls.admin, "POST", "catalog/reindex", body={})
 
     def test_hash_match_is_proposed_accepted_and_counted_without_changing_levels(self):
         from splunk_ucm.discovery.external import ExternalSettings, external_key, run_external

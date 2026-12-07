@@ -4,7 +4,7 @@ Audience: a developer who has not seen this project and has to run it, change it
 
 This document says what exists, why, how it fits together, how to build and test it, and what to be careful about. It does not repeat the specifications; it points to them. Where this document and a decision record (`docs/DECISIONS.md`) disagree, the decision record wins and this document needs fixing.
 
-It describes the state of the code at **SUNavigator 0.22.0 (build 40), 4 Dec 2026**. Version numbers and test counts change every release: read them from `sunavigator/default/app.conf`, `CHANGELOG.md` and the CI run.
+It describes the state of the code at **SUNavigator 0.22.1 (build 41), 7 Dec 2026**. Version numbers and test counts change every release: read them from `sunavigator/default/app.conf`, `CHANGELOG.md` and the CI run.
 
 Contents
 
@@ -276,7 +276,7 @@ Settings worth knowing:
 
 ## 11. Set up a development environment
 
-Needed: Python 3.9 and 3.13 (both are tested in CI), Node.js for the JS tests (they run when `node` is on the PATH, and are skipped otherwise), `git`, and a Splunk Enterprise 10.x instance with KV Store `ready` for live tests (a developer licence is fine; the unit tests need no Splunk at all).
+Needed: Python 3.9 and 3.13 (both are tested in CI; the unit suite also needs PyYAML, which Splunk's own Python has: `$SPLUNK_HOME/bin/splunk cmd python3 -m unittest discover -s unit -t .` from `tests/` works where the system Python lacks it), Node.js for the JS tests (they run when `node` is on the PATH, and are skipped otherwise), `git`, and a Splunk Enterprise 10.x instance with KV Store `ready` for live tests (a developer licence is fine; the unit tests need no Splunk at all).
 
 ```bash
 git clone https://github.com/cagdaskarabag/su_navigator.git
@@ -388,7 +388,7 @@ Document map:
 | `docs/OPERATOR_GUIDE.md` | Installation, configuration, roles, clusters, upgrade, troubleshooting, "what changed" per release, known limitations (section 12). | Every release. |
 | `docs/ARCHITECTURE.md` | Components, flows, canonical model, KV schema, REST table. | Any collection, route or flow change. |
 | `docs/SECURITY.md` | Trust boundaries, roles, per-release hardening notes. | Anything touching trust, roles, guards. |
-| `docs/DECISIONS.md` | Architecture decision records, D-001 to D-106. The authority. | Any decision, including reversals. |
+| `docs/DECISIONS.md` | Architecture decision records, D-001 to D-107. The authority. | Any decision, including reversals. |
 | `docs/DOCUMENTATION_STATUS.md` | Every Markdown file: current, historical or generated, when it was last checked, and who updates it. | A document is added, removed or changes status. |
 | `docs/FEATURE_STATUS.md` | What works, what does not, per feature, with the validation platform. | Every release. |
 | `docs/ISSUES_PENDING.md` | Issue-by-issue status, draft issues N-xx, closing comments. | Issues change. |
@@ -459,9 +459,10 @@ Authoritative lists of what is open: section 18.
 
 Authoritative lists: `docs/ISSUES_PENDING.md`, `docs/ROADMAP.md`, `docs/FEATURE_STATUS.md` (known limitations). Open items, as of 0.17.2:
 
+0. **Two KV array behaviours (D-107).** `tests/kv_profiles.py` names them (`whole_value`, `element_match`). Run the whole unit suite on the second with `UCM_TEST_KV=element_match` (only the tables of the first are skipped). `LiveKVStoreParityTest` prints which one an instance shows; a third behaviour fails it.
 1. **Element-match behaviour not measured** on Splunk 10.2.9, on a search head cluster, or on other Splunk versions. Measure it before claiming the N-15 fix there. The unit tests pin the measured standalone 10.6.2.5 truth table.
 2. **Search head cluster re-run.** Re-validate on a cluster after any change that touches captain gating or KV replication. The cluster used for 0.16.1 is decommissioned.
-3. **Availability test (`test_availability_filter_matches_readiness_counts`).** Not reproduced in 10 isolated runs on 0.17.1 (30 Nov 2026, standalone 10.6.2.5). One failure on the 0.17.0 GitHub-off full run (`5 != 6 : partially_ready`) is not explained. Recorded under N-15 in `docs/ISSUES_PENDING.md`. Reopen if it recurs.
+3. **Availability test (`test_availability_filter_matches_readiness_counts`).** It failed again on 0.22.0 on a lab with 20317 catalogue rows (`2762 != 2789 : partially_ready`, summary larger, as in the 0.17.0 failure). A mechanism was found and fixed in 0.22.1 (D-107: withdrawn use cases left their readiness row). Confirm on that lab; the test now names the orphan rows if it fails. History: not reproduced in 10 isolated runs on 0.17.1 (30 Nov 2026, standalone 10.6.2.5). One failure on the 0.17.0 GitHub-off full run (`5 != 6 : partially_ready`) is not explained. Recorded under N-15 in `docs/ISSUES_PENDING.md`. Reopen if it recurs.
 4. **System token and D-011.** Recorded as D-096 (0.17.1): the uses are listed, and `restmap.conf` and `docs/SECURITY.md` match them. The code is unchanged, so the token is still used for more than D-011 says. Narrowing the uses would be a separate decision.
 5. **Field-presence check (#31)** is unbuilt. The populated check only says whether a data model has events in the last 24 hours.
 6. **Sigma attribution question for counsel**: `docs/LEGAL_COMPLIANCE_ANALYSIS.md` section 6.

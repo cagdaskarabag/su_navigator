@@ -15,6 +15,8 @@ in a file in the repository):
 | `UCM_SPLUNK_USER`, `UCM_SPLUNK_PASSWORD` | an admin account on the lab |
 | `UCM_SPLUNK_VERIFY_TLS=0` | for the self-signed lab certificate |
 
+The URL is the management port (8089), not Splunk Web (8000). The deploy tests need `[deployment] scheduled_owner` in `local/ucm.conf` to name a user with the `ucm_scheduler` role; without it they fail with HTTP 400, which is the app refusing correctly. Run the unit tests with Splunk's Python (`$SPLUNK_HOME/bin/splunk cmd python3 -m unittest discover -s unit -t .` from `tests/`) if the system Python has no PyYAML, and install Node for the JS tests.
+
 ---
 
 ## Prompt
@@ -43,7 +45,8 @@ Steps:
 4. Live suite without GitHub:
    `cd tests && PYTHONPATH=.:live:../tools python3 -m unittest live.test_live_splunk`
    Five tests in the KV Store element-match group (N-15, fixed in 0.17.1, D-095) failed on the standalone 10.6.2.5 lab before
-   0.17.1 and pass on it now. A failure there is new: report it with the assertion text; do not weaken the test.
+   0.17.1 and pass on it now. Since 0.22.1 `LiveKVStoreParityTest` prints which of two measured KV array behaviours the instance
+   shows (D-107). A failure there is new: report it with the assertion text; do not weaken the test.
 5. Live suite with GitHub (remote manifest and a real ESCU import of one
    category, then the repeat that must report unchanged with no new download):
    `UCM_LIVE_REMOTE=1 UCM_LIVE_REMOTE_SYNC=1 PYTHONPATH=.:live:../tools python3 -m unittest live.test_live_splunk.LiveRemoteEscuTest`

@@ -3246,3 +3246,45 @@ as drift.
 * **Tests.** `tests/unit/test_guide_bundle.py` (7: modules equal the documents, same document list as the viewer, links to
   files that exist, size limit, no picture in the app), `tests/js/test_guide.js` (all chapters of all seven documents render,
   every link resolves).
+
+## D-107 Two KV Store array behaviours, and readiness rows of withdrawn use cases
+*0.22.1 (fixes found by the first live run of 0.22.0, 7 Dec 2026).*
+
+* **Context.** The maintainer ran 0.22.0 on a local Splunk Enterprise 10.6.2.5 (macOS arm64, KV Store on the PostgreSQL
+  backend, `kvstore-p`). The live suite ran 82 tests: 15 failures, 1 error, 8 skipped. Three groups were product or
+  record questions, the rest were lab setup or tests that assumed an empty lab.
+* **Finding 1: the KV Store array behaviour is not one thing.** On 30 Nov 2026 a plain key compared an array of strings as a
+  whole value (N-15, D-095). On the 7 Dec lab the same plain key matched any element (`{"tags": "x"}` found `["x","y"]`),
+  and `$in`, `$regex`, `$gt` and `$ne` looked inside the array too; the same Splunk version, so the backend is the likely
+  cause. Whole-array equality, dotted paths into arrays of objects, and the refused operators were unchanged; two forms that
+  the first lab refused with 400 (a list inside `$in`, a dict as an equality value) were accepted. I do not know the backend
+  of the 30 Nov lab, so the two are named by what they do (`whole_value`, `element_match`), not by product.
+* **Decision.** The app is correct under both because the catalogue filters query the `<field>_m.v` copies. That is now
+  tested, not assumed: `tests/kv_profiles.py` holds the second behaviour as an in-memory store, the catalogue filter tests
+  run on it, and the whole unit suite passes with `UCM_TEST_KV=element_match` (only the tables of the first behaviour are
+  skipped). `LiveKVStoreParityTest` detects which behaviour an instance shows and requires every probe to match that profile;
+  an instance that matches neither fails. The live test was not loosened: it still fails on a third behaviour. The two
+  forms the second lab accepted are recorded as accepted, with their result keys printed for the next record.
+* **Finding 2: readiness summary larger than the catalogue.** `readiness/summary` said 2789 partially ready use cases and
+  `catalog?availability=partially_ready` said 2762. A sync or import that withdrew a use case left its readiness row behind;
+  the summary counted it, the catalogue (active only) did not. The same direction as the single failure recorded on 0.17.0
+  (`5 != 6`, "not explained" in the handover). Cause confirmed in code and reproduced by a unit test that fails before the
+  fix. Whether these 27 rows are the same on the lab is checked by the live test, which now names the orphan rows when it fails.
+* **Decision.** `ContentRepository.mark_status` deletes the readiness rows of the use cases it withdraws. Migration
+  `0008_readiness_orphans` removes the rows already left behind (withdrawn or missing catalogue row) once, on the first
+  worker run after the upgrade. The assessment already removed them on its next run; nothing else changed.
+* **Not product defects.** (a) Deploying is refused until `[deployment] scheduled_owner` names a user with the
+  `ucm_scheduler` role (HTTP 400, correct); the three deploy tests need it on the lab. The Overview card and the Deploy tab
+  already say so. (b) Two live tests assumed an empty lab: the twin probe took the first ESCU use case (which had a real
+  Fenre twin) and the external-match probe wanted an ESCU search without macros (none of the first 40 had none). The twin probe now
+  looks for an ESCU row without a twin; the external-match probe falls back to a one-record fixture with a plain search and
+  removes it afterwards. Neither was run live here.
+* **Rejected.** Changing the live parity table to the second behaviour only (it would fail on the first lab again);
+  loosening the live assertions; filtering orphans at read time (a join on every summary call, and the stale row would still
+  exist); defaulting `scheduled_owner` to `admin`.
+* **Limits.** The new live-test code (profile detection, twin search, fixture fallback) and the migration are covered by unit
+  tests only; run `LiveKVStoreParityTest`, `LiveApiTest.test_availability_filter_matches_readiness_counts`,
+  `LiveProviderNavigationTest` and `LiveExternalMatchTest` on the lab. The 0.22.0 pages were not yet exercised in a browser
+  on a live Splunk (steps 8b to 10 of the local test prompt did not run).
+* **Tests.** `tests/unit/test_readiness_consistency.py` (5), `tests/unit/test_kv_semantics.py` (profile tests and the
+  catalogue filters on the second behaviour), migration lists in `test_hardening.py` and `test_provider_navigation.py`.

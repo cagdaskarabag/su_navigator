@@ -69,6 +69,29 @@ def _store_facets(store: DocumentStore) -> Dict[str, Any]:
 
 
 # (id, needed(store) -> bool, apply(store) -> details). Never reorder or remove entries.
+def _readiness_orphans(store: DocumentStore) -> List[str]:
+    """Readiness rows whose use case is withdrawn or gone from the catalogue (the assessment would delete them)."""
+    active = _keys(store, C.CATALOG, {"provider_status": "active"})
+    return [k for k in _keys(store, C.READINESS, None) if k not in active]
+
+
+def _keys(store: DocumentStore, collection: str, query: Any) -> set:
+    out, skip = set(), 0
+    while True:
+        page = store.query(collection, query, sort=[("_key", 1)], skip=skip, limit=_ELEMENT_PAGE, fields=["_key"])
+        out.update(r["_key"] for r in page)
+        if len(page) < _ELEMENT_PAGE:
+            return out
+        skip += len(page)
+
+
+def _delete_readiness_orphans(store: DocumentStore) -> Dict[str, Any]:
+    orphans = _readiness_orphans(store)
+    for key in orphans:
+        store.delete(C.READINESS, key)
+    return {"readiness_rows_removed": len(orphans)}
+
+
 MIGRATIONS: List[Tuple[str, Callable[[DocumentStore], bool], Callable[[DocumentStore], Dict[str, Any]]]] = [
     ("0001_catalog_summary_v%d" % MIGRATED_SUMMARY_VERSION, lambda s: _outdated_summaries(s) > 0, _reindex_summaries),
     # Derived-field requirements (D-040); readiness re-normalizes on its next run.
@@ -84,6 +107,9 @@ MIGRATIONS: List[Tuple[str, Callable[[DocumentStore], bool], Callable[[DocumentS
     ("0006_catalog_facets_v5", lambda s: facets_outdated(s) and s.count(C.CATALOG) > 0, _store_facets),
     # Element copies of the array facets (N-15). Adds fields only; the summary version is unchanged.
     ("0007_catalog_element_copies", _element_copies_outdated, _add_element_copies),
+    # Readiness rows left behind by a sync that withdrew their use case: the readiness summary counted them, the
+    # catalogue did not (0.22.1, D-107).
+    ("0008_readiness_orphans", lambda s: bool(_readiness_orphans(s)), _delete_readiness_orphans),
 ]
 
 

@@ -745,6 +745,9 @@ detection enabled in ES (enabling one changes ES configuration, which the valida
 
 ### N-15 KV Store queries do not match an element of an array field on the 10.6.2.5 standalone lab (fixed in 0.17.1, D-095)
 
+*Update 7 Dec 2026 (D-107).* A second 10.6.2.5 lab (PostgreSQL KV Store backend) shows the opposite for a plain key: it matches any element. The app's filters query `_m.v` and give the same answers on both; the unit suite passes on both (`UCM_TEST_KV=element_match`). Which backend the 30 Nov lab used is not recorded.
+
+
 *Labels: platform, validation.*
 
 **Status: fixed for the standalone instance (Splunk Enterprise 10.6.2.5, KV Store `ready`, `wiredTiger`, 30 Nov 2026).

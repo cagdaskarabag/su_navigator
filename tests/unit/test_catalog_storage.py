@@ -1,4 +1,5 @@
 import json
+import os
 import unittest
 
 import helpers
@@ -15,8 +16,8 @@ from splunk_ucm.storage.repositories import CategoryRepository, ContentRepositor
 from splunk_ucm.storage.transport import SplunkdTransport
 
 
-def loaded_store():
-    store = InMemoryStore()
+def loaded_store(store=None):
+    store = store if store is not None else InMemoryStore()
     bundle = helpers.fixture_bundle()
     cats = [c["category_id"] for c in bundle["categories"]]
     SyncService(store, AuditService(store)).run(new_job("t", "fenre", cats), bundle_provider(bundle))
@@ -102,6 +103,7 @@ class DetailAndReindexTest(unittest.TestCase):
         self.assertEqual(self.store.get(C.CATALOG, "fenre_UC-9.1.1")["title"], "Brute-Force Login Detection")
 
 
+@unittest.skipIf(os.environ.get("UCM_TEST_KV") == "element_match", "the whole_value behaviour; this run uses element_match")
 class InMemoryMatchesTest(unittest.TestCase):
     def test_operators(self):
         doc = {"a": 1, "tags": ["x", "y"], "s": "Hello World", "to": [{"v": "x"}, {"v": "y"}]}

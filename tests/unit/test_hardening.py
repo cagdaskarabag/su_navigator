@@ -169,7 +169,7 @@ class MigrationTest(unittest.TestCase):
         runner = MigrationRunner(store, lambda: "t")
         self.assertEqual(runner.pending(), ["0002_normalizer_" + NORMALIZER_VERSION, "0003_catalog_facets_v2",
                                             "0004_catalog_facets_v3", "0005_catalog_facets_v4",
-                                            "0006_catalog_facets_v5", "0007_catalog_element_copies"])
+                                            "0006_catalog_facets_v5", "0007_catalog_element_copies", "0008_readiness_orphans"])
         results = runner.run()
         self.assertEqual(results[0]["details"]["reindexed"], store.count(C.CATALOG))
         self.assertEqual(store.count(C.CATALOG, {"normalizer_version": NORMALIZER_VERSION}), store.count(C.CATALOG))

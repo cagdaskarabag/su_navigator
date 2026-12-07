@@ -8,6 +8,7 @@ import dataclasses
 import json
 from typing import Any, Dict, List, Optional
 
+from ..catalog.summary import STATUS_ACTIVE
 from ..util import chunked, utc_now_iso
 from . import collections as C
 from .kvstore import DocumentStore
@@ -65,6 +66,10 @@ class ContentRepository:
             if rows:
                 self.store.batch_save(C.CATALOG, rows)
                 changed += len(rows)
+            if status != STATUS_ACTIVE:
+                # A withdrawn use case has no readiness result: the assessment skips it, and the summary and the
+                # catalogue's availability filter must count the same rows (found on a live lab, 7 Dec 2026).
+                self.store.delete_query(C.READINESS, {"_key": {"$in": batch}})
         return changed
 
     def get_catalog(self, key: str) -> Optional[Dict[str, Any]]:

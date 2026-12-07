@@ -21,6 +21,24 @@ These apply to the current code and are not release entries. The release entries
   0.16.1 (D-089); degraded states were not. Details, the proposed fail-closed policy and the acceptance tests:
   [ISSUES_PENDING.md](docs/ISSUES_PENDING.md), N-16.
 
+## 0.22.1 (build 41), 7 Dec 2026
+
+Decision D-107. Fixes from the first live run of 0.22.0 on a local Splunk Enterprise 10.6.2.5 (macOS). Release commit: see the git log for "Version 0.22.1 (build 41)".
+
+- **Readiness summary and catalogue disagreed.** A sync or import that withdrew a use case left its readiness row behind, so
+  `readiness/summary` (and the Overview and Home figures built on it) counted use cases that the catalogue hides. Withdrawing
+  now deletes the row, and a one-time migration (`0008_readiness_orphans`) removes the rows already left behind.
+- **KV Store array behaviour (N-15 follow-up).** A second Splunk lab showed that a plain key can match inside an array of strings,
+  where the lab of 30 Nov compared the whole value. The app never depended on the difference (catalogue filters use the `_m.v`
+  copies); this release proves it: the catalogue filter tests and the whole unit suite also pass on an in-memory store with the
+  second behaviour (`UCM_TEST_KV=element_match`). The live parity test names both behaviours and still fails on a third.
+- **Live tests on a populated lab.** The twin probe picks an ESCU use case that has no twin; the external-match probe falls back
+  to a one-record fixture when every ESCU search uses macros; the availability test names the orphan rows when it fails.
+- **Documentation.** Local test notes: Splunk's own Python for the unit tests (PyYAML), Node for the JS tests, the management URL
+  (8089) for the live suite, and `[deployment] scheduled_owner` before any deploy test.
+- **Tests.** `tests/unit/test_readiness_consistency.py` (5), the profile tests in `test_kv_semantics.py`. **Not run on a live Splunk.**
+- **Packaging.** AppInspect precert on the 0.22.1 package (0.64 MB): plain 0 errors, 0 failures (6 warnings, 143 success); `cloud` tag 0 errors, 0 failures (5 warnings, 140 success), the same warnings as 0.22.0. `tools/package.sh` works without `rsync` and sets `COPYFILE_DISABLE=1` so a package built on macOS carries no `._*` files.
+
 ## 0.22.0 (build 40), 4 Dec 2026
 
 Decisions D-105 (simplify the pages) and D-106 (all documents inside the app, new pictures). Release commit: see the git log for "Version 0.22.0 (build 40)".

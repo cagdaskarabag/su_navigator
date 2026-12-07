@@ -1,11 +1,15 @@
-"""KV Store query semantics for array fields (N-15, 0.17.1).
+"""KV Store query semantics for array fields (N-15, 0.17.1; two behaviours since D-107).
 
 The truth table below was measured on a Splunk Enterprise 10.6.2.5 standalone instance on 30 Nov 2026 with the
 probe documents in ``DOCS`` (live copy: tests/live/test_live_splunk.py, LiveKVStoreParityTest). The in-memory store
 must return the same keys, and refuse the same forms with HTTP 400. Results for ``enforceTypes`` true and false were
-identical. Other Splunk versions and search head clusters were not measured.
+identical. Another 10.6.2.5 lab (macOS, PostgreSQL KV Store backend) showed a second behaviour on 7 Dec 2026: a plain
+key looks inside arrays of strings. ``tests/kv_profiles.py`` names both and holds the second as an in-memory store.
+The app never depends on the difference: the catalogue filters query the ``_m.v`` copies, and the whole unit suite
+also passes on the second behaviour (see ``UCM_TEST_KV`` in tests/helpers.py).
 """
 
+import os
 import unittest
 
 import helpers  # noqa: F401  (sets sys.path)
@@ -18,6 +22,7 @@ from splunk_ucm.errors import StorageError
 from splunk_ucm.storage import collections as C
 from splunk_ucm.storage.elements import ELEMENT_FIELDS, element_fields, element_path, refresh_element_fields
 from splunk_ucm.storage.kvstore import InMemoryStore, check_query
+from kv_profiles import ELEMENT_MATCH, ELEMENT_OVERRIDES, ACCEPTED_NOT_MEASURED, ElementMatchStore, expected as profile_expected
 from unit.test_catalog_storage import loaded_store
 
 DOCS = [
@@ -82,6 +87,7 @@ def _probe_store():
     return store
 
 
+@unittest.skipIf(os.environ.get("UCM_TEST_KV") == "element_match", "the whole_value table; this run uses element_match")
 class MeasuredKVStoreTruthTable(unittest.TestCase):
     def test_in_memory_store_matches_measured_keys(self):
         store = _probe_store()
@@ -179,9 +185,11 @@ class ElementCopyMigrationTest(unittest.TestCase):
 class CatalogFilterRegressionTest(unittest.TestCase):
     """Every array facet, compared with the same condition computed in Python from the stored documents."""
 
+    store_class = InMemoryStore
+
     @classmethod
     def setUpClass(cls):
-        cls.store = loaded_store()
+        cls.store = loaded_store(cls.store_class())
         cls.docs = {d["_key"]: d for d in cls.store.query(C.CATALOG, {"provider_status": "active"})}
         cls.svc = CatalogQueryService(cls.store, max_page_size=100)
 
@@ -214,7 +222,7 @@ class CatalogFilterRegressionTest(unittest.TestCase):
         self.assertGreater(checked, 0)
 
     def test_stories_and_data_sources(self):
-        store = loaded_store()
+        store = loaded_store(self.store_class())
         first, second = sorted(self.docs)[:2]
         for key, stories, sources in ((first, ["Ransomware", "Phishing"], ["Sysmon"]),
                                       (second, ["Ransomware"], ["Sysmon", "Zeek"])):
@@ -251,7 +259,7 @@ class CatalogFilterRegressionTest(unittest.TestCase):
                                  sorted(set(self.docs) - set(self.expected("quality_flags", flag))))
 
     def test_duplicate_flag_refresh_updates_the_element_copy(self):
-        store = loaded_store()
+        store = loaded_store(self.store_class())
         keys = sorted(d["_key"] for d in store.query(C.CATALOG, None))[:2]
         for key in keys:
             doc = store.get(C.CATALOG, key)
@@ -267,3 +275,29 @@ class CatalogFilterRegressionTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CatalogFilterOnElementMatchBackendTest(CatalogFilterRegressionTest):
+    """The same facets give the same keys when a plain key looks inside arrays (the second measured behaviour)."""
+
+    store_class = ElementMatchStore
+
+
+class ElementMatchProfileTest(unittest.TestCase):
+    """The in-memory element_match store reproduces what the 7 Dec 2026 lab returned for every probe."""
+
+    def test_overrides_are_rows_of_the_measured_table(self):
+        self.assertTrue(set(ELEMENT_OVERRIDES) <= set(MEASURED))
+        self.assertTrue(set(ACCEPTED_NOT_MEASURED) <= set(MEASURED))
+
+    def test_store_matches_the_profile(self):
+        store = ElementMatchStore()
+        store.batch_save("probe", [dict(d) for d in DOCS])
+        for name, (query, _) in MEASURED.items():
+            with self.subTest(query=name):
+                want = profile_expected(ELEMENT_MATCH, name, MEASURED)
+                if name in ACCEPTED_NOT_MEASURED or want == REFUSED:
+                    with self.assertRaises(StorageError):
+                        store.query("probe", query)
+                else:
+                    self.assertEqual([d["_key"] for d in store.query("probe", query, sort=[("n", 1)])], want)

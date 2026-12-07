@@ -447,11 +447,11 @@ class UpgradeFrom089Test(unittest.TestCase):
         before_docs = catalog_docs(store)
         runner = MigrationRunner(store, lambda: "2026-11-25T09:00:00Z")
         self.assertEqual(runner.pending(), ["0004_catalog_facets_v3", "0005_catalog_facets_v4",
-                                            "0006_catalog_facets_v5", "0007_catalog_element_copies"])
+                                            "0006_catalog_facets_v5", "0007_catalog_element_copies", "0008_readiness_orphans"])
         self.assertTrue(runner.outdated())
         results = runner.run()
         self.assertEqual([r["id"] for r in results], ["0004_catalog_facets_v3", "0005_catalog_facets_v4",
-                                                      "0006_catalog_facets_v5", "0007_catalog_element_copies"])
+                                                      "0006_catalog_facets_v5", "0007_catalog_element_copies", "0008_readiness_orphans"])
         self.assertEqual(json.dumps(without_copies(catalog_docs(store)), sort_keys=True),
                          json.dumps(without_copies(before_docs), sort_keys=True))
         self.assertTrue(all(d["summary_version"] == 5 for d in catalog_docs(store).values()))

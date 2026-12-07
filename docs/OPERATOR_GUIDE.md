@@ -1,10 +1,10 @@
-# SUNavigator 0.22.0 — operator guide
+# SUNavigator 0.22.1 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.22.0**. It is written for a single Splunk Enterprise instance
+0.22.1**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install, and says where a search head cluster with a
 deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0 on release 0.16.1, D-089; not re-run on 0.17.x).
 Splunk Cloud is **not** validated and not planned (D-078, D-090).
@@ -31,6 +31,20 @@ Related documents (design, not how-to):
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.22.1
+
+0.22.1 (build 41) fixes what the first live run of 0.22.0 found (D-107). Not run on a live Splunk.
+
+- **Readiness figures.** A sync or import that withdrew a use case left its readiness result behind, so the readiness summary
+  (Overview, Home, Readiness cards) could count more use cases than the catalogue lists (for example 2789 against 2762 partially
+  ready). Withdrawing now removes the result, and the first worker run after the upgrade removes the ones already left behind
+  (migration `0008_readiness_orphans`, once, no setting). **Re-assess all** also removed them, as before.
+- **KV Store.** No change for users. The app's filters work whether a plain KV key matches the whole array or any element
+  (two behaviours were measured, D-107).
+- **Testing.** Unit tests need PyYAML: run them with Splunk's Python (`$SPLUNK_HOME/bin/splunk cmd python3 -m unittest ...`) or
+  install PyYAML. The JS tests need Node. The live suite talks to the management port (`UCM_SPLUNK_URL=https://127.0.0.1:8089`),
+  not Splunk Web, and its deploy tests need `[deployment] scheduled_owner` set (§3.5a).
 
 ### 0.22.0
 
@@ -1148,7 +1162,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.22.0.tar.gz
+# writes dist/sunavigator-0.22.1.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -1166,11 +1180,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.0.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.1.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.0.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.1.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -2519,7 +2533,7 @@ app. Do the steps in this order:
    $SPLUNK_HOME/bin/splunk restart
    ```
 
-4. **Install SUNavigator 0.22.0** as in §3.2. The first install omits
+4. **Install SUNavigator 0.22.1** as in §3.2. The first install omits
    `-update`, because `sunavigator` is a new app ID.
 5. **Re-create the GitHub token** if you use one (§3.6). It must be stored in
    realm `sunavigator`. The 0.7.0 token in realm `splunk_use_case_manager` is
@@ -2930,7 +2944,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.22.0)
+## 12. Known limitations (0.22.1)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -2948,10 +2962,10 @@ by design.
   defined only on the peers and deployment health counted the captain's delegation lines (D-089).
 - Splunk Cloud is unvalidated (managed `limits.conf`, no file access, vetting) and not planned: no lab
   (D-078; issue #3 is closed as not planned, D-090).
-- KV Store on the standalone 10.6.2.5 instance (measured 30 Nov 2026) compares an array field as a whole value, so the
-  catalogue and readiness filters query the element copies added in 0.17.1 (see the 0.17.1 section above). Other
-  Splunk versions and search head clusters were not measured for this (N-15; the cluster question stays open in
-  `docs/ISSUES_PENDING.md`).
+- KV Store compares a plain key on an array field as a whole value on the lab of 30 Nov 2026 and matches any element on a
+  second 10.6.2.5 lab (7 Dec 2026, PostgreSQL backend). The catalogue and readiness filters query the element copies added in
+  0.17.1 and are tested on both (D-107). Splunk 10.2.9 and search head clusters were not measured for this (N-15; the
+  cluster question stays open in `docs/ISSUES_PENDING.md`).
 - Splunk Enterprise Security 8 output (findings or risk instead of Triggered Alerts)
   is not implemented and not planned (D-078, issues #4 and #27 dropped). ESCU is supported as a content source
   (§5.2a). Since 0.9.1 the app reads whether ES and ESCU are installed and the state of ESCU's
@@ -3096,7 +3110,7 @@ by design.
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.22.0.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.22.1.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**

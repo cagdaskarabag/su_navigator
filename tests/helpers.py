@@ -20,6 +20,13 @@ for _p in (LIB, TOOLS):
 
 FIXTURE_REPO = os.path.join(ROOT, "tests", "fixtures", "fenre")
 
+if os.environ.get("UCM_TEST_KV") == "element_match":
+    # Run any test on the in-memory store with the second measured KV behaviour (D-107). The truth-table tests of
+    # the first behaviour (tests/unit/test_kv_semantics.py) are expected to fail in this mode and nothing else.
+    import kv_profiles as _kv_profiles
+    from splunk_ucm.storage import kvstore as _kvstore
+    _kvstore.matches = _kv_profiles.element_matches
+
 from splunk_ucm.content.http import HttpResponse  # noqa: E402
 from splunk_ucm.errors import ProviderError  # noqa: E402
 from splunk_ucm.util import git_blob_sha  # noqa: E402
