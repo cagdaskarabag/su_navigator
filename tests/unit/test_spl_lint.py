@@ -44,8 +44,14 @@ class SearchTermFunctionTest(unittest.TestCase):
 
     def test_other_eval_functions_are_read_as_words_too(self):
         for call in ('like(_raw,"%x%")', 'cidrmatch("10.0.0.0/8", src)', "isnotnull(user)", "isnull(user)",
-                     'lower(user)="a"', 'len(user)>3', 'searchmatch("a b")'):
+                     'lower(user)="a"', 'len(user)>3', 'searchmatch("a b")',
+                     'if(x="brute",1,0)', 'case(x="brute",1,1=1,0)', 'strftime(now(),"%Y")',
+                     'json_extract("{\\"a\\":1}","a")', "round(1.2)", "abs(-1)", "typeof(x)",
+                     "md5(x)", "sha256(x)", 'urldecode("a%20b")', "exact(x,x)", "now()"):
             self.assertEqual(rules("index=a %s | stats count" % call), ["L001"], call)
+
+    def test_if_in_eval_is_not_a_search_term(self):
+        self.assertEqual(rules('index=a | eval hit=if(x="brute",1,0) | stats count'), [])
 
     def test_not_and_or_forms(self):
         self.assertEqual(rules('index=a NOT match(_raw,"x")'), ["L001"])
@@ -102,7 +108,7 @@ class SearchTermFunctionTest(unittest.TestCase):
 
     def test_in_is_not_treated_as_a_function(self):
         self.assertEqual(rules('index=a user IN("a","b") | stats count'), [])
-        self.assertEqual(rules('index=a case(x)=y TERM(a)'), [])
+        self.assertEqual(rules('index=a case(x)=y TERM(a)'), ["L001"])
 
     def test_map_search_is_linted_as_its_own_search(self):
         spl = 'index=a | map search="search index=b match(_raw,\\"x\\") user=$user$" maxsearches=5'

@@ -22,6 +22,32 @@ SUMMARY_NO_DATA = "no_data"
 SUMMARY_NOT_BUILT = "summary_not_built"
 SUMMARY_PARTIAL = "summary_partial"
 SUMMARY_BUILT = "summary_built"
+SUMMARY_STALE = "summary_stale"
+STALE_AFTER_SECONDS = 24 * 3600
+
+
+def _updated_age(doc: Dict[str, Any]) -> int:
+    """Seconds since acceleration last completed, or -1 when unknown."""
+    raw = str(doc.get("acceleration_updated") or "").strip()
+    if not raw:
+        return -1
+    try:
+        age = int(raw)
+        if age > 10_000_000:  # epoch
+            import time
+            return max(0, int(time.time()) - age)
+        return age
+    except (TypeError, ValueError):
+        pass
+    try:
+        from .inventory import iso_to_epoch
+        import time
+        epoch = iso_to_epoch(raw)
+        if epoch is None:
+            return -1
+        return max(0, int(time.time()) - epoch)
+    except Exception:
+        return -1
 
 
 def model_summary_state(doc: Dict[str, Any]) -> str:
@@ -36,7 +62,13 @@ def model_summary_state(doc: Dict[str, Any]) -> str:
     if not summary:
         return SUMMARY_NOT_BUILT
     total = doc.get("populated_count") or 0
-    return SUMMARY_BUILT if total and summary >= 0.9 * total else SUMMARY_PARTIAL
+    built = total and summary >= 0.9 * total
+    if not built:
+        return SUMMARY_PARTIAL
+    age = _updated_age(doc)
+    if age >= STALE_AFTER_SECONDS:
+        return SUMMARY_STALE
+    return SUMMARY_BUILT
 
 
 def _capped(rows: List[Any]) -> Dict[str, Any]:
@@ -57,8 +89,11 @@ def environment_health(store: DocumentStore) -> Dict[str, Any]:
         models.append({
             "name": d.get("name"), "app": d.get("app"), "accelerated": bool(d.get("accelerated")),
             "acceleration_earliest": d.get("acceleration_earliest") or "",
+            "acceleration_updated": d.get("acceleration_updated") or "",
             "populated": d.get("populated") or "unverified", "populated_count": d.get("populated_count"),
-            "summary_state": model_summary_state(d), "summary_count": d.get("summary_count")})
+            "summary_state": model_summary_state(d), "summary_count": d.get("summary_count"),
+            "field_count": int(d.get("field_count") or 0),
+            "fields": list(d.get("fields") or [])[:40]})
     cim_models = [m for m in models if m["app"] == CIM_APP]
 
     macros = []

@@ -13,16 +13,16 @@ Status: working data for the product owner. **Nothing has been filed on the Fenr
 
 | Rule | Meaning | Fenre searches | ESCU searches |
 |---|---|---|---|
-| L001 | eval function used as a search term (never evaluated) | 80 | 0 |
+| L001 | eval function used as a search term (never evaluated) | 82 (0.22.9: +2 `now`) | 0 |
 | L002 | `timechart`/`sitimechart` with more than one `by` field (Splunk rejects) | 56 | 0 |
 | L003 | `match`/`like`/`cidrmatch` with the wrong number of arguments in an eval-style command (Splunk rejects) | 1 | 0 |
 | L004 | regex for `match`/`replace` ending in one backslash after eval unescaping (Splunk rejects) | 3 | 0 |
 | L005 | time modifier snapping to a number of units, `-6h@5m` (`tstats` rejects, a plain search selects nothing) | 1 | 0 |
 | L006 | regex for `match`/`replace` with `\u`, `\U`, `\l`, `\L` or `\F` after eval unescaping (0.12.1; UC-1.2.29 and UC-1.2.66, both already flagged by L004, so no new searches) | 2 | 0 |
 
-141 of the 19,771 Fenre searches have at least one finding; none of the ESCU searches has one.
+143 of the 19,771 Fenre searches have at least one finding (0.22.9: L001 +2 `now`); none of the ESCU searches has one.
 
-`L001` by function (Fenre): `match` 61, `like` 12, `lower` 5, `isnotnull` 4, `cidrmatch` 2, `isnull` 2, `upper` 1.
+`L001` by function (Fenre): `match` 61, `like` 12, `lower` 5, `isnotnull` 4, `cidrmatch` 2, `isnull` 2, `upper` 1, `now` 2 (0.22.9, UC-10.11.76, UC-22.3.21).
 
 ## Difference from the assessment's counts (51 and 54)
 
@@ -39,7 +39,7 @@ about structure and wider about forms, so its numbers are higher:
 
 ## L001 eval function used as a search term
 
-UC-2.6.30, UC-2.6.31, UC-2.6.32, UC-2.6.33, UC-2.6.34, UC-2.6.35, UC-2.6.36, UC-2.6.38, UC-2.6.39, UC-2.6.40, UC-2.6.41, UC-2.6.42, UC-2.6.45, UC-2.6.51, UC-2.7.3, UC-2.8.11, UC-2.9.7, UC-2.9.12, UC-3.1.1, UC-3.1.2, UC-3.3.14, UC-5.2.43, UC-5.2.44, UC-5.2.45, UC-5.3.23, UC-5.4.35, UC-5.7.14, UC-5.7.18, UC-5.14.43, UC-7.1.52, UC-7.1.64, UC-7.1.81, UC-7.5.22, UC-9.2.12, UC-9.3.16, UC-9.5.4, UC-9.5.12, UC-10.11.102, UC-10.12.20, UC-10.13.11, UC-12.7.14, UC-13.1.2, UC-13.1.8, UC-13.1.12, UC-13.1.27, UC-13.2.7, UC-13.2.8, UC-13.2.16, UC-13.5.7, UC-13.5.12, UC-13.7.6, UC-14.6.20, UC-16.1.21, UC-18.2.3, UC-18.2.4, UC-18.2.11, UC-18.2.12, UC-18.2.13, UC-19.1.31, UC-21.1.8, UC-21.8.7, UC-21.10.1, UC-22.2.50, UC-22.2.51, UC-22.2.52, UC-22.2.53, UC-22.2.56, UC-22.5.7, UC-22.6.9, UC-22.9.4, UC-22.11.63, UC-22.13.47, UC-22.13.58, UC-22.14.53, UC-22.15.16, UC-22.15.42, UC-22.15.44, UC-22.27.28, UC-22.31.3, UC-23.4.1
+UC-2.6.30, UC-2.6.31, UC-2.6.32, UC-2.6.33, UC-2.6.34, UC-2.6.35, UC-2.6.36, UC-2.6.38, UC-2.6.39, UC-2.6.40, UC-2.6.41, UC-2.6.42, UC-2.6.45, UC-2.6.51, UC-2.7.3, UC-2.8.11, UC-2.9.7, UC-2.9.12, UC-3.1.1, UC-3.1.2, UC-3.3.14, UC-5.2.43, UC-5.2.44, UC-5.2.45, UC-5.3.23, UC-5.4.35, UC-5.7.14, UC-5.7.18, UC-5.14.43, UC-7.1.52, UC-7.1.64, UC-7.1.81, UC-7.5.22, UC-9.2.12, UC-9.3.16, UC-9.5.4, UC-9.5.12, UC-10.11.76, UC-10.11.102, UC-10.12.20, UC-10.13.11, UC-12.7.14, UC-13.1.2, UC-13.1.8, UC-13.1.12, UC-13.1.27, UC-13.2.7, UC-13.2.8, UC-13.2.16, UC-13.5.7, UC-13.5.12, UC-13.7.6, UC-14.6.20, UC-16.1.21, UC-18.2.3, UC-18.2.4, UC-18.2.11, UC-18.2.12, UC-18.2.13, UC-19.1.31, UC-21.1.8, UC-21.8.7, UC-21.10.1, UC-22.2.50, UC-22.2.51, UC-22.2.52, UC-22.2.53, UC-22.2.56, UC-22.3.21, UC-22.5.7, UC-22.6.9, UC-22.9.4, UC-22.11.63, UC-22.13.47, UC-22.13.58, UC-22.14.53, UC-22.15.16, UC-22.15.42, UC-22.15.44, UC-22.27.28, UC-22.31.3, UC-23.4.1
 
 ## L002 `timechart` with more than one split-by field
 

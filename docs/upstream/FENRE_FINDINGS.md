@@ -3,7 +3,7 @@
 Status: report for the product owner. **Nothing has been filed on the Fenre repository.**
 This file is the working list; each entry has the evidence and a suggested fix, so an
 issue can be written from it. The in-app Documentation page shows the same findings
-as [FENRE_FINDINGS.md](../FENRE_FINDINGS.md) (SUNavigator 0.22.8).
+as [FENRE_FINDINGS.md](../FENRE_FINDINGS.md) (SUNavigator 0.22.9).
 
 * Source: Fenre `main` at `0e21f019` (2026-11-23), `content/` and `samples/` (94 fixtures).
 * Method: `tools/controltest_campaign.py` (SUNavigator 0.8.8, decision D-064) ran each
@@ -205,7 +205,7 @@ as [FENRE_FINDINGS.md](../FENRE_FINDINGS.md) (SUNavigator 0.22.8).
 | UC-5.2.3 | failed | `pan:threat` events are CSV; `severity`, `src`, `dest` come from `Splunk_TA_paloalto`, absent in the lab. Fails until the add-on is installed. |
 | UC-1.2.4 | not_runnable | The SPL uses the lookup `windows_service_failure_policy.csv`, which the customer maintains; it does not exist on the lab. |
 | UC-13.1.15 | not_runnable | Starts with `multisearch` over `_internal` and uses `tstats` and `inputlookup`; their data cannot be redirected to the test index. |
-| UC-1.2.6, 2.6.28, 2.6.41, 2.6.43, 2.6.51, 2.6.54 | not_runnable | The SPL filters on `source=`; SUNavigator uses `source` as its per-run marker, so these cannot be scoped. A SUNavigator limitation, not Fenre's (D-064). |
+| UC-1.2.6, 2.6.28, 2.6.41, 2.6.43, 2.6.51, 2.6.54 | adapted-runnable (0.22.9) | The SPL filters on `source=`. From 0.22.9 the control test rewrites that term and labels a successful run `adapted` (D-117). Not a Fenre defect. |
 | UC-10.2.1, UC-12.1.1 | passed (weak) | `timechart` returns empty buckets, which meet `min_count` without any data selected. Add assertions in the manifest. |
 
 ## What the lab showed about add-ons and `KV_MODE`

@@ -419,7 +419,9 @@ def _model_docs(models, imported, job_id, populated=None) -> List[Dict[str, Any]
             kind="datamodel", name=model["name"], index="", sourcetype="",
             extra={"app": model.get("app"), "display_name": model.get("display_name"),
                    "objects": model.get("objects") or [], "accelerated": model.get("accelerated"),
-                   "acceleration_earliest": model.get("acceleration_earliest") or ""},
+                   "acceleration_earliest": model.get("acceleration_earliest") or "",
+                   "acceleration_updated": model.get("acceleration_updated") or "",
+                   "fields": model.get("fields") or [], "field_count": model.get("field_count") or 0},
             window_count=0, last_time=None, now=0, imported=imported, job_id=job_id,
             identity=(model["name"],))
         outcome = (populated or {}).get(model["name"])

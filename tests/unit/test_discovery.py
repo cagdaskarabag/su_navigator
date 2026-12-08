@@ -365,7 +365,13 @@ class InventoryRestParseTest(unittest.TestCase):
                         "disabled": False, "eai:appName": "Splunk_SA_CIM",
                         "eai:data": json.dumps({"displayName": "Network Traffic",
                                                 "objectNameList": ["All_Traffic"],
-                                                "acceleration": {"enabled": True}})}}]}
+                                                "acceleration": {"enabled": True},
+                                                "objects": [{"objectName": "All_Traffic",
+                                                             "fields": [{"fieldName": "bytes", "required": False, "type": "number"}],
+                                                             "calculations": [{"calculationType": "Eval",
+                                                                               "outputFields": [{"fieldName": "src", "required": True,
+                                                                                                 "type": "string",
+                                                                                                 "comment": {"expected_values": ["10.0.0.1"]}}]}]}]})}}]}
                 return 200, json.dumps(body).encode("utf-8")
 
         inv = SplunkInventory(T())
@@ -376,6 +382,11 @@ class InventoryRestParseTest(unittest.TestCase):
         models = inv.list_datamodels()
         self.assertEqual(models[0]["display_name"], "Network Traffic")
         self.assertTrue(models[0]["accelerated"])
+        self.assertEqual(models[0]["field_count"], 2)
+        by_name = {f["name"]: f for f in models[0]["fields"]}
+        self.assertEqual(sorted(by_name), ["bytes", "src"])
+        self.assertTrue(by_name["src"]["required"])
+        self.assertEqual(by_name["src"]["expected"], ["10.0.0.1"])
 
     PEER_ROWS = [
         {"splunk_server": "sh1", "title": "main", "datatype": "event", "disabled": "0", "isInternal": "0",

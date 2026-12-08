@@ -47,6 +47,11 @@ SEARCH_TERM_FUNCTIONS = (
     "match", "like", "cidrmatch", "isnull", "isnotnull", "isnum", "isint", "isstr", "isbool", "len", "lower",
     "upper", "mvcount", "mvfind", "mvindex", "mvfilter", "searchmatch", "tonumber", "tostring", "substr",
     "replace", "trim", "ltrim", "rtrim", "coalesce",
+    # Probed on Splunk Enterprise 10.6.2.5 (issue #29 / D-117): each returns 0 rows as a search term
+    # on two makeresults events, where the same call in ``where`` is either a boolean mismatch or a
+    # constant. ``if``/``case`` match one row only as ``where <call>==1``.
+    "if", "case", "strftime", "json_extract", "mvjoin", "split", "round", "abs", "typeof",
+    "md5", "sha256", "urldecode", "exact", "now",
 )
 TWO_ARGUMENT_FUNCTIONS = ("match", "like", "cidrmatch")
 REGEX_FUNCTIONS = ("match", "replace")

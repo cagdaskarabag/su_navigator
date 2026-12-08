@@ -3,10 +3,11 @@ define([], function () {
   return (
     "# Roadmap\n" +
     "\n" +
-    "Status: 0.22.8 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.\n" +
+    "Status: 0.22.9 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.\n" +
     "\n" +
-    "## Where things stand at 0.22.8 (8 Dec 2026)\n" +
+    "## Where things stand at 0.22.9 (8 Dec 2026)\n" +
     "\n" +
+    "- 0.22.9 (8 Dec 2026): adapted `source=` control tests (#21), CIM field lists from live data models (#31), extra L001 lint names (#29) (D-117). Targeted live probes on 10.6.2.5; not a full live suite.\n" +
     "- 0.22.8 (8 Dec 2026): Fenre findings in Documentation (#20), facet commas (#26), KV bound (#24), internal-index presence (#19), scheduler-role hash (#17), weak control-test verdict (#22) (D-116). Unit and Node tests; not a live run.\n" +
     "- 0.22.7 (8 Dec 2026): fixture import on Content Administration (#40), Node in CI (#15), refusal-cap accepted (#46), #41 closed as unreproduced (D-115). Unit and Node tests; not a live run.\n" +
     "- 0.22.6 (7 Dec 2026): wording and layout for #34, #35, #37, #38, #39 (D-114). Unit and Node tests; not a live run.\n" +
@@ -24,7 +25,7 @@ define([], function () {
     "- Not planned: Splunk Cloud ([#3](https://github.com/cagdaskarabag/su_navigator/issues/3), closed on GitHub as not planned; D-078, D-090).\n" +
     "- Fixed in 0.17.1 for the standalone 10.6.2.5 instance: the five KV Store element-match failures (N-15 in `docs/ISSUES_PENDING.md`, D-095). Not measured on a search head cluster or other Splunk versions.\n" +
     "- Changed in 0.17.2 (D-097): an installed data model with no events keeps its use case below ready (partially ready at most). The owner's decision for #13 on empty models; the field checks remain open.\n" +
-    "- Open: the field checks for #13 ([#31](https://github.com/cagdaskarabag/su_navigator/issues/31)), and the remaining checks under Coverage and validation.\n" +
+    "- Closed in 0.22.9: field lists for #13 ([#31](https://github.com/cagdaskarabag/su_navigator/issues/31)). Remaining under Coverage and validation: tagging is not checked.\n" +
     "\n" +
     "What the beta is for: finding out which parts people use (readiness and governed deployment; the compliance pages were retired in 0.14.0),\n" +
     "and what breaks on their Splunk. Feedback goes through the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).\n" +
@@ -95,7 +96,7 @@ define([], function () {
     "- Splunk Cloud: not validated and not planned ([#3](https://github.com/cagdaskarabag/su_navigator/issues/3), closed on GitHub as not planned; D-078, D-090).\n" +
     "- Search head cluster with a deployer ([#2](https://github.com/cagdaskarabag/su_navigator/issues/2), closed on GitHub as not planned on 25 Nov 2026): validated on 0.16.1 (D-089), after that closure. Not re-run on 0.17.x. Add macro, the element copies, external sign-in, the empty-model cap and degraded cluster states are not tested on a cluster (see the matrix in [FEATURE_STATUS.md](FEATURE_STATUS.md#validation-matrix)).\n" +
     "- The control-test campaign re-run with the add-ons installed ([#23](https://github.com/cagdaskarabag/su_navigator/issues/23), closed on GitHub as completed on 26 Nov 2026). This repository does not record an add-on re-run; the owner confirms whether one was made (N-07 in [ISSUES_PENDING.md](ISSUES_PENDING.md)).\n" +
-    "- Read the CIM field reference ([#31](https://github.com/cagdaskarabag/su_navigator/issues/31), open).\n" +
+    "- ~~Read the CIM field reference~~ Live field list and advisory missing names (0.22.9) ([#31](https://github.com/cagdaskarabag/su_navigator/issues/31), closed).\n" +
     "- Degraded search head cluster: the leader gate fails open (N-16 in [ISSUES_PENDING.md](ISSUES_PENDING.md), accepted, not fixed; see [SECURITY.md](SECURITY.md) current status).\n" +
     "\n" +
     "## Upstream content\n" +

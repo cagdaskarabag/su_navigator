@@ -1,6 +1,6 @@
-# SUNavigator 0.22.8: feature status
+# SUNavigator 0.22.9: feature status
 
-**Beta.** Version 0.22.8, build 48. Releases 0.18.0 to 0.22.1 were checked by unit tests, Node tests and (0.22.0) pictures rendered in a headless browser; 0.22.0 and 0.22.1 were then run on a local live Splunk (matrix below), 0.22.2 only changes tests and documents; 0.22.4 adds eligibility on Recommended next (unit and Node tests, not live); 0.22.5 deploys custom use cases through the existing workflow (unit and Node tests; live `custom/save` then `deployment/draft` on 10.6.2.5, 7 Dec 2026); 0.22.6 is wording and layout (#34, #35, #37, #38, #39; D-114; unit and Node tests, not live); 0.22.7 is fixture import on Content Administration, Node in CI and the accepted refusal-cap note (#40, #15, #46; D-115; unit and Node tests, not live); 0.22.8 is Fenre findings in Documentation, facet commas, the KV bound on more counts, internal-index presence, a scheduler-role hash and a weak control-test verdict (#20, #26, #24, #19, #17, #22; D-116; unit and Node tests, not live). The validation dates below are those of the last live runs. Tagging is the maintainer's. The open work is in [ROADMAP.md](ROADMAP.md).
+**Beta.** Version 0.22.9, build 49. Releases 0.18.0 to 0.22.1 were checked by unit tests, Node tests and (0.22.0) pictures rendered in a headless browser; 0.22.0 and 0.22.1 were then run on a local live Splunk (matrix below), 0.22.2 only changes tests and documents; 0.22.4 adds eligibility on Recommended next (unit and Node tests, not live); 0.22.5 deploys custom use cases through the existing workflow (unit and Node tests; live `custom/save` then `deployment/draft` on 10.6.2.5, 7 Dec 2026); 0.22.6 is wording and layout (#34, #35, #37, #38, #39; D-114; unit and Node tests, not live); 0.22.7 is fixture import on Content Administration, Node in CI and the accepted refusal-cap note (#40, #15, #46; D-115; unit and Node tests, not live); 0.22.8 is Fenre findings in Documentation, facet commas, the KV bound on more counts, internal-index presence, a scheduler-role hash and a weak control-test verdict (#20, #26, #24, #19, #17, #22; D-116; unit and Node tests, not live); 0.22.9 is adapted `source=` control tests, CIM field lists from live data models, and extra L001 lint names (#21, #31, #29; D-117; targeted live probes on 10.6.2.5, not a full live suite). The validation dates below are those of the last live runs. Tagging is the maintainer's. The open work is in [ROADMAP.md](ROADMAP.md).
 **Validation (30 Nov 2026, 0.17.2).** Splunk Enterprise 10.6.2.5 standalone: full live suite on 0.17.2 (87 tests, OK, 3 skipped). Splunk Enterprise 10.6.2.5 search head cluster with a deployer, three indexer peers and ES 8.8.0 with ESCU 6.11.1: validated on 0.16.1 only (29 Nov 2026, D-089), not re-run on 0.17.x. Splunk Enterprise 10.2.9 standalone: full live suite last run at 0.11.0. Splunk Enterprise 10.4.3: walkthrough of every page by role (user guide); the full live suite was not run there (issue #42). LDAP and SAML sign-in: standalone 10.6.2.5 only (0.17.0, D-094). Splunk Cloud: not validated and not planned; an AppInspect precert with the cloud tag is not a Cloud runtime check. The full matrix is below.
 
 ## Validation matrix
@@ -60,7 +60,7 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Deployment | Draft, validate, submit, approve, deploy as a disabled saved search, enable, disable, rollback, retire | §6.6, D-051 |
 | Four-eyes | Submitter cannot approve by default; enable can need a second person; overrides expire | D-075, §6.6 |
 | Drift | Edits to a deployed search in Splunk are detected by Verify; the app does not repair them | §4, D-051 |
-| Control tests | A fixture is replayed through a deployed search on a test index; verdicts pass, fail, content error, not runnable | §6.6a, D-054, D-064 |
+| Control tests | A fixture is replayed through a deployed search on a test index; verdicts pass, adapted, fail, weak, content error, not runnable | §6.6a, D-054, D-064, D-117 |
 | Coverage | MITRE ATT&CK matrix and regulatory coverage with gap lists | §6.7, D-074 |
 | Control catalogues | NIST SP 800-53 Rev. 5.2.0, SP 800-171 Rev. 3, CSF 2.0; unmapped controls visible | D-076 |
 | Assessments, CMMC score, POA&M and evidence snapshots | Retired in 0.14.0 (D-086). The records are kept and can be exported with `tools/compliance_export.py` | D-077, D-085, D-086 |
@@ -71,7 +71,7 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Search head cluster | Splunk 10.6.2.5 (validated on 0.16.1 only; see the matrix): three members and a deployer, three indexer peers (RF 3, SF 2), ES 8.8.0. Deployer install, jobs on the captain only (move after a captain transfer, no duplicates), KV data the same on every member, rolling restart without manual action, indexes on the peers listed by discovery, scheduler role reads, live suite on the captain and on another member | §3.7, D-089 |
 | ES 8.8 hand-off | ES 8.8.0 and ESCU 6.11.1 detected; the state of ESCU's shipped search is read; the Content Management link (`ess_content_management`) verified; parallel-copy warning shown | §5.2b, D-089 |
 | Packaging | AppInspect precert, 0.22.0: plain 0 errors, 0 failures (6 warnings, 143 success); `cloud` tag 0 errors, 0 failures (5 warnings, 140 success); same warnings as 0.21.1 (package 0.6 MB). Before, 0.21.1: plain 0 errors, 0 failures (6 warnings, 143 success); `cloud` tag 0 errors, 0 failures (5 warnings, 140 success); the sixth warning reads the Splunk version 10.6.2.5 in the guide text as a private IP | D-019, D-097 |
-| Tests | 1391 unit tests (0.22.8); 22 Node test files for the browser code, all exit 0 and run in CI; lab live suite on 10.6.2.5 standalone, 0.22.1: 84 tests, 2 test defects, 7 skipped (see the matrix); 0.17.2: 87 tests, OK, 3 skipped (ESCU not installed on the lab), before and after the cap; earlier, in both configurations, see [FINAL_REPORT.md](FINAL_REPORT.md) §0.17.1 | `docs/IMPLEMENTATION_PLAN.md` |
+| Tests | 1396 unit tests (0.22.9); 22 Node test files for the browser code, all exit 0 and run in CI; lab live suite on 10.6.2.5 standalone, 0.22.1: 84 tests, 2 test defects, 7 skipped (see the matrix); 0.17.2: 87 tests, OK, 3 skipped (ESCU not installed on the lab), before and after the cap; earlier, in both configurations, see [FINAL_REPORT.md](FINAL_REPORT.md) §0.17.1 | `docs/IMPLEMENTATION_PLAN.md` |
 
 ## Built, limited
 
@@ -83,13 +83,13 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Counts | Catalogue, readiness, inventory and coverage totals say "or more" at the KV Store row limit; joins page | §12, issues #14, #24 (closed in 0.22.8) |
 | Reindex | Background job since 0.12.2 (`POST catalog/reindex?background=1`, worker runs, `GET catalog/reindex` reports). The unscoped POST still blocks one REST call | §12, issue #25 (closed) |
 | Facets | Values containing a comma are stored and filtered (`%2C`); values are capped at 30 stored | §12, issue #26 (closed in 0.22.8) |
-| Control tests | Cannot scope searches that filter on `source=` (8 Fenre searches); a pass that also returns rows on an empty window is `weak` | §6.6a, issues #21, #22 (weak closed in 0.22.8) |
+| Control tests | A `source=` filter is rewritten and a successful run is `adapted` (not a test of the original source); `source!=` / `source IN` stay not runnable; a pass that also returns rows on an empty window is `weak` | §6.6a, issues #21 (closed in 0.22.9), #22 (closed in 0.22.8) |
 | Control tests and Fenre | 12 Fenre searches use `match()` as a search term and never match; reported in `docs/upstream/for-fenre-owner/` | D-072, D-080 |
-| Fenre content | 153 SPL lint findings in 141 searches of Fenre `0e21f019`; documented in-app as **Fenre findings**; not filed upstream | [FENRE_FINDINGS.md](FENRE_FINDINGS.md), issue #20 (closed) |
+| Fenre content | 155 SPL lint findings in 143 searches of Fenre `0e21f019` (L001 82 as of 0.22.9); documented in-app as **Fenre findings**; not filed upstream | [FENRE_FINDINGS.md](FENRE_FINDINGS.md), issue #20 (closed) |
 | Email and webhook actions | Built in 0.9.5, covered by tests; check the live behaviour in your own environment before relying on it | D-072, issue #28 (closed) |
 | Recommendations | Ordering heuristic with uncalibrated starting weights; eligibility leaves out missing required products and data checked-and-absent, not a re-rank by data seen | §12, D-111 |
 | Free-text search | Substring match over a precomputed field; first 1,500 characters of the description | §12 |
-| Readiness and data | An installed data model with no data is partial, and the use case cannot be ready while it stays empty (D-072, D-093, D-097, 0.17.2); `populated` is a snapshot; fields and acceleration are not checked | §6.4, D-097, issue #31 |
+| Readiness and data | An installed data model with no data is partial, and the use case cannot be ready while it stays empty (D-072, D-093, D-097, 0.17.2); `populated` is a snapshot; live field lists are stored and missing SPL fields are listed (advisory); stale summaries need a last-complete stamp | §6.4, D-097, D-117, issue #31 (closed in 0.22.9) |
 | Internal indexes | Listed internal indexes are met as present without an event scan unless `include_internal = true` | issue #19 (closed in 0.22.8) |
 | Browser tests | Node logic tests run in CI (0.22.7); Splunk Web is checked by hand; Playwright is not built | known limit |
 | Sigma translation | Rules with a `timeframe`, aggregation or correlation, the `expand` modifier and log sources without a profile are listed without a search; profiles assume the stock add-on sourcetypes and fields; releases lag Sigma `master`; the author is carried by the search's last `eval` only (counsel question) | §5.2a2, §12, D-088 |
@@ -119,7 +119,6 @@ Found while writing the user guide. None changes data or exposes anything; all a
 | Splunk Cloud | Not validated and not planned | D-078, D-090, issue #3 (closed on GitHub as not planned) |
 | Enterprise Security 8 output (findings, risk) | Not implemented. The read-only hand-off was validated on ES 8.8.0 (D-089); other ES releases are reported as unverified | D-078, D-089, issues #4, #27 (closed) |
 | CMMC conditional status | Not built: no status, no 180-day clock, no closeout record | D-079, D-080 |
-| CIM field reference and field-level checks | Needs `Splunk_SA_CIM` on a lab | issue #31 |
 
 ## Nice to have (backlog, not promised)
 
@@ -133,7 +132,8 @@ Found while writing the user guide. None changes data or exposes anything; all a
 | ~~Say whether an internal index has data, without a full scan~~ Listed internals are present, not scanned (0.22.8) | issue #19 (closed) |
 | ~~Counts beyond the KV bound, paged join scan~~ Readiness/inventory/coverage flag the bound; joins page (0.22.8) | issue #24 (closed) |
 | ~~Facet values with commas~~ `%2C` encoding (0.22.8) | issue #26 (closed) |
-| More SPL lint rules, only with lab evidence | Catch more broken Fenre searches | issue #29 |
+| ~~More SPL lint rules, only with lab evidence~~ Extra L001 names measured on 10.6.2.5 (0.22.9) | issue #29 (closed) |
+| ~~CIM field reference~~ Live field list and advisory missing names (0.22.9); tagging not checked | issue #31 (closed) |
 | Re-run the 94 control-test fixtures with add-ons | Not done in this repository (D-079). Issue #23 is closed on GitHub; the open follow-up is N-07 in `ISSUES_PENDING.md` | D-079, N-07 |
 
 ## What we want feedback on

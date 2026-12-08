@@ -80,7 +80,8 @@ def assess_use_case(uc: UseCase, snap: EnvironmentSnapshot, settings: ReadinessS
     sourcetypes = [r.value for r in uc.requirements if r.type == "sourcetype"]
     for req in _requirements(uc, snap, settings.scheduled_owner):
         r = dataclasses.asdict(req)
-        ev = evaluate(r, snap, settings.evaluation, uc.content_id, uc.key)
+        ev = evaluate(r, snap, dataclasses.replace(settings.evaluation, spl=uc.spl or uc.cim_spl or ""),
+                      uc.content_id, uc.key)
         row = {
             "req_id": req.req_id, "type": req.type, "value": req.value, "level": req.level,
             "source": req.source, "confidence": req.confidence, **ev,

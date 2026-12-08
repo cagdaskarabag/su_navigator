@@ -155,6 +155,7 @@ class SplunkInventory:
             acceleration = content.get("acceleration")
             if acceleration is None:
                 acceleration = parsed.get("acceleration")
+            fields = _model_fields(parsed)
             out.append({
                 "name": name,
                 "app": str(acl.get("app") or content.get("eai:appName") or ""),
@@ -164,6 +165,9 @@ class SplunkInventory:
                 "accelerated": _is_accelerated(acceleration),
                 "acceleration_earliest": str(content.get("acceleration.earliest_time") or "")
                 if _is_accelerated(acceleration) else "",
+                "acceleration_updated": _acceleration_updated(content, acceleration if isinstance(acceleration, dict) else parsed.get("acceleration")),
+                "fields": fields,
+                "field_count": len(fields),
             })
         return out
 
@@ -259,6 +263,94 @@ def _int(value: Any) -> int:
         return int(value)
     except (TypeError, ValueError):
         return 0
+
+
+
+MAX_MODEL_FIELDS = 200
+
+
+def _truthy_flag(value: Any) -> bool:
+    return value in (True, 1, "1", "true", "True", "TRUE")
+
+
+def _field_expected(field: Dict[str, Any]) -> List[str]:
+    expected = field.get("expectedValues") or field.get("expected_values") or []
+    if not expected:
+        comment = field.get("comment")
+        if isinstance(comment, dict):
+            expected = comment.get("expected_values") or comment.get("expectedValues") or []
+    if not isinstance(expected, list):
+        return []
+    return [str(x) for x in expected[:20] if x is not None]
+
+
+def _iter_object_fields(obj: Dict[str, Any]):
+    """Declared fields plus eval-calculation outputs (CIM 8 puts user/src/dest there)."""
+    raw_fields = obj.get("fields") or []
+    if isinstance(raw_fields, dict):
+        raw_fields = list(raw_fields.values())
+    if isinstance(raw_fields, list):
+        for f in raw_fields:
+            if isinstance(f, dict):
+                yield f
+    calcs = obj.get("calculations") or []
+    if isinstance(calcs, dict):
+        calcs = list(calcs.values())
+    if not isinstance(calcs, list):
+        return
+    for calc in calcs:
+        if not isinstance(calc, dict):
+            continue
+        outputs = calc.get("outputFields") or calc.get("output_fields") or []
+        if isinstance(outputs, dict):
+            outputs = list(outputs.values())
+        if not isinstance(outputs, list):
+            continue
+        for f in outputs:
+            if isinstance(f, dict):
+                yield f
+
+
+def _model_fields(parsed: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Field names, required flag and expected values from a CIM model definition (issue #31)."""
+    objects = parsed.get("objects") or []
+    if isinstance(objects, dict):
+        objects = list(objects.values())
+    if not isinstance(objects, list):
+        return []
+    out: List[Dict[str, Any]] = []
+    seen = set()
+    for obj in objects:
+        if not isinstance(obj, dict):
+            continue
+        oname = str(obj.get("objectName") or obj.get("name") or "")
+        for f in _iter_object_fields(obj):
+            fname = str(f.get("fieldName") or f.get("name") or "")
+            if not fname or fname in seen:
+                continue
+            seen.add(fname)
+            out.append({
+                "name": fname, "object": oname, "required": _truthy_flag(f.get("required")),
+                "type": str(f.get("type") or ""),
+                "expected": _field_expected(f),
+            })
+            if len(out) >= MAX_MODEL_FIELDS:
+                return out
+    return out
+
+
+def _acceleration_updated(content: Dict[str, Any], acceleration: Any) -> str:
+    """Best-effort last-summarized stamp from the model listing; empty when Splunk does not send one."""
+    for key in ("acceleration.updated_on", "acceleration.last_complete", "updated_on"):
+        val = content.get(key)
+        if val:
+            return str(val)
+    if isinstance(acceleration, dict):
+        for key in ("updated_on", "last_complete", "updatedOn", "lastComplete"):
+            val = acceleration.get(key)
+            if val:
+                return str(val)
+    return ""
 
 
 def _parse_model(raw: Any) -> Dict[str, Any]:

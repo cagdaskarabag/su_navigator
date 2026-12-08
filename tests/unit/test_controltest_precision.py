@@ -434,10 +434,19 @@ class ScopeClauseTest(unittest.TestCase):
                 self.scope(spl)
 
     def test_negated_and_listed_indexes_and_source_filters_are_still_refused(self):
-        for spl in ('index=a NOT index=b', 'index!=a x', 'index IN (a, b) x', 'index=a source=x', 'index=a | search source="y"',
+        for spl in ('index=a NOT index=b', 'index!=a x', 'index IN (a, b) x',
+                    'index=a source!=x', 'index=a source IN (x, y)',
                     'index=a NOT (index=b)'):
             with self.assertRaises(ct.NotRunnable, msg=spl):
                 self.scope(spl)
+
+    def test_a_source_equals_filter_is_rewritten_not_refused(self):
+        out = self.scope('index=a source=x')
+        self.assertIn('source="m"', out)
+        self.assertNotIn("source=x", out)
+        out = self.scope('index=a | search source="y"')
+        self.assertIn('source="m"', out)
+        self.assertNotIn('source="y"', out)
 
     def test_a_field_named_with_index_as_suffix_is_not_an_index_filter(self):
         with self.assertRaises(ct.NotRunnable):

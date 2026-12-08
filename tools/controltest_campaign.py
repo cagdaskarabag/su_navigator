@@ -48,7 +48,7 @@ from splunk_ucm.spl.policy import classify, command_exists  # noqa: E402
 from ucm_bundle_builder import build_bundle_from_directory  # noqa: E402
 
 APP = "sunavigator"
-VERDICTS = ("passed", "failed", "content_error", "inconclusive", "not_runnable")
+VERDICTS = ("passed", "adapted", "failed", "content_error", "inconclusive", "not_runnable")
 CLASSES = ["SUN defect", "missing add-on or KV_MODE", "upstream content defect", "fixture defect", "not runnable", "passed"]
 REASON_CLASSES = ("SUN defect", "missing add-on or KV_MODE", "upstream content defect", "fixture defect",
                   "not runnable")
@@ -160,12 +160,17 @@ def static_result(uc_id: str, case: Optional[Dict[str, Any]], fixture: Dict[str,
     entry: Dict[str, Any] = {"uc_id": uc_id, "title": (case or {}).get("title", "")}
     if case is None or not case["spl"]:
         return dict(entry, status="not_runnable", reason="the use case has no SPL in the Fenre checkout")
+    adapted = ct.has_source_eq_filter(case["spl"])
     try:
         spl = ct.strip_time_terms(case["spl"])
         ct.scope_to_test_index(spl, test_index, "static")
     except ct.NotRunnable as exc:
         return dict(entry, status="not_runnable", reason=str(exc))
     window = ct.derive_window(ct.split_events(fixture["positive"]))
+    if adapted:
+        return dict(entry, status="adapted",
+                    reason="the search can be scoped after rewriting its source= filter to the test marker",
+                    window=window)
     return dict(entry, status="scopable", reason="", window=window)
 
 

@@ -327,6 +327,15 @@ class EvaluatorTest(unittest.TestCase):
         self.assertEqual(r["code"], "model_missing")
         self.assertNotIn("populated", r)
 
+    def test_a_search_field_absent_from_the_model_is_listed_and_stays_met(self):
+        doc = self.doc(populated="yes", populated_count=10, field_count=1,
+                       fields=[{"name": "user", "required": True, "type": "string"}])
+        settings = EvaluationSettings(spl="| tstats count from datamodel=Authentication where Authentication.ghost=1")
+        r = evaluate(req("cim_model", "Authentication"), snap([doc]), settings)
+        self.assertEqual((r["status"], r["code"]), ("met", "model_present"))
+        self.assertEqual(r["observed"][0]["missing_fields"], ["ghost"])
+        self.assertIn("ghost", r["detail"])
+
     def test_aliased_model_carries_its_own_populated_value(self):
         s = snap([self.doc(name="Mine", populated="no", populated_count=0)],
                  [{"kind": "datamodel", "value": "Mine", "canonical_value": "Authentication", "origin": "local",

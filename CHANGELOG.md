@@ -24,6 +24,16 @@ These apply to the current code and are not release entries. The release entries
   `admin`) can read the settings page and is refused on write (`conf_write_denied`). An `admin` session writes, including
   stanza names with a colon. The worker picking up a changed interval was not shown. D-110.
 
+## 0.22.9 (build 49), 8 Dec 2026
+
+Decision D-117. Adapted control tests for `source=`; CIM field lists from live data models; extra L001 names measured on this lab.
+
+- **Adapted control tests (#21).** A `source=` filter is rewritten to the per-run marker. A successful run is `adapted`, not `passed`. The Search tab and Scope say so. `source!=` / `source IN` stay not runnable. Option A (per-run index) is not built. Lab, Fenre `0e21f019` on 10.6.2.5: the six IDs that were not runnable only for `source=` became runnable (five failed on add-on sourcetype rewrite or empty rows; UC-1.2.6 inconclusive); UC-1.2.4 and UC-1.2.29 stay not runnable (lookup / regex).
+- **CIM fields (#31).** Discovery stores each model's field list, including eval-calculation outputs (`user`/`src`/`dest` on CIM 8.8 Authentication). Readiness names the count and lists SPL fields the model does not define (advisory, stays met). Stale summaries need a last-complete stamp; this lab's listing has none.
+- **SPL lint (#29).** Fourteen further eval functions are L001 as a search term. Two-event probe on 10.6.2.5: 0 rows as `| search`. Fenre corpus: L001 82 searches (was 80; `now` in UC-10.11.76 and UC-22.3.21). L002–L006 unchanged.
+- **Not changed.** Deploy, four-eyes, N-16, N-18. #42 and #32 stay open.
+- **Tests.** 1396 unit tests of the `source=` rewrite, `adapted` verdict, calculation field parse, extra L001 names. Node tests of the adapted card and the standing note. Targeted live: `LiveCimFieldsTest` (Authentication fields including `user`/`src`/`dest`), `LiveAdaptedSourceTest` (`adapted` and `source!=` not runnable). Not a full live suite.
+
 ## 0.22.8 (build 48), 8 Dec 2026
 
 Decision D-116. Fenre findings in the app; facet commas; KV bound; internal-index presence; scheduler-role hash; weak control-test verdict.

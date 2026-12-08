@@ -187,6 +187,22 @@ python3 tools/controltest_campaign.py --report results.json --classification cla
 run's events with `| delete` (needs the `can_delete` role). The password is read from
 the environment only.
 
+## 0.22.9 Option B re-run (`source=` rewrite)
+
+Decision D-117. Fenre `0e21f019` on Splunk Enterprise 10.6.2.5. Raw results:
+`control_test_adapted_0.22.9.json`. Static scoping: all eight previously `not_runnable`
+`source=` IDs become scopable after the rewrite. Live:
+
+| UC | Live verdict | Why |
+|---|---|---|
+| UC-1.2.4 | not_runnable | Lookup `windows_service_failure_policy.csv` is missing; the app would not deploy. |
+| UC-1.2.29 | not_runnable | Splunk rejects the SPL (`Regex: \ at end of pattern`, F-06). |
+| UC-1.2.6 | inconclusive | Fixture events were not indexed in the test index. |
+| UC-2.6.28, 2.6.41, 2.6.43, 2.6.54 | failed | 0 rows; the Windows add-on indexed `WinEventLog:Application` as `WinEventLog`. They *ran* (no longer refused for `source=`). |
+| UC-2.6.51 | failed | 0 rows after the rewrite. Runnable; the fixture still does not match. |
+
+`| delete` of this run's events was refused (the lab account has no `delete_by_keyword`).
+
 ## Cleanup
 
 Each full run adds the 308 fixture events to the test index. After the campaign, the

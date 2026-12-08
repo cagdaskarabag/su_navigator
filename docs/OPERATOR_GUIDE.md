@@ -1,10 +1,10 @@
-# SUNavigator 0.22.8 — operator guide
+# SUNavigator 0.22.9 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.22.8**. It is written for a single Splunk Enterprise instance
+0.22.9**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install, and says where a search head cluster with a
 deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0 on release 0.16.1, D-089; not re-run on 0.17.x).
 Splunk Cloud is **not** validated and not planned (D-078, D-090).
@@ -32,6 +32,15 @@ Related documents (design, not how-to):
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.22.9
+
+0.22.9 (build 49) is an adapted control-test verdict for `source=` searches, CIM field lists from live data models, and extra L001 lint names measured on this lab (D-117). Targeted live probes on Splunk Enterprise 10.6.2.5; not a full live suite.
+
+- **Adapted control tests (#21).** A search that filters on `source=` is rewritten to the per-run marker. A successful run is `adapted`, not `passed`. The Search tab and Scope carry a standing note. `source!=` / `source IN` stay not runnable. Option A (per-run index) is not built.
+- **CIM fields (#31).** Discovery stores each model's field list (including eval-calculation outputs). Readiness names the field count and lists SPL fields the model does not define (advisory, stays met). A summary older than 24 h is stale when Splunk sends a last-complete stamp; this lab's listing does not.
+- **SPL lint (#29).** Fourteen further eval functions (`if`, `case`, `strftime`, `json_extract`, `mvjoin`, `split`, `round`, `abs`, `typeof`, `md5`, `sha256`, `urldecode`, `exact`, `now`) are L001 when used as a search term. Lab: two events, 0 rows as `| search`; Fenre corpus +2 searches (`now` in UC-10.11.76 and UC-22.3.21). L002–L006 unchanged.
+- **Not changed.** Deploy, four-eyes, N-16, N-18. #42 and #32 stay open.
 
 ### 0.22.8
 
@@ -307,7 +316,7 @@ checked. Migration: no action is required for the first install; the notes below
   its requirement partial (D-072). The text now says what each populated value does: `yes` and `no` are measured,
   `unverified` (the check did not run or did not finish) changes nothing, and `[discovery] populated_check = false`
   makes every model `unverified`. Run **Data Inventory → Run discovery** once after the upgrade to refresh the
-  populated values. The field-presence check is issue #31.
+  populated values. Field names from the live CIM definition are listed from 0.22.9 (#31); missing names in the SPL are advisory.
 - **External sign-in (D-094).** When the scheduled-search owner signs in through LDAP or SAML, its roles come from the
   group mapping. The index-access finding and its hint now say so (§3.5a, §4). The runbook and checklist are in
   [AUTH_VERIFICATION.md](AUTH_VERIFICATION.md).
@@ -1246,7 +1255,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.22.8.tar.gz
+# writes dist/sunavigator-0.22.9.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -1264,11 +1273,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.8.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.9.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.8.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.9.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -2016,7 +2025,7 @@ press **Validate** again. To measure a content collection offline:
 python3 tools/spl_lint_corpus.py --fenre /tmp/fenre --escu /tmp/DA-ESS-ContentUpdate
 ```
 
-Over the Fenre `0e21f019` corpus the lint flags 141 of 19,771 searches (L001 80, L002 56,
+Over the Fenre `0e21f019` corpus the lint flags 143 of 19,771 searches (L001 82 as of 0.22.9, L002 56,
 L003 1, L004 3, L005 1, L006 2; L006 only adds findings to searches that L004 already flagged) and none of the 2,214 ESCU detections. The lists, and why the
 counts differ from the first estimate of 51 and 54, are in
 `docs/upstream/SPL_LINT_CORPUS.md`.
@@ -2395,7 +2404,7 @@ after a deploy or a content change; they do not change the deployment state.
    and the provider; importing again replaces that provider's fixtures. The
    same POST is `POST ucm/controltest/import` (JSON body).
 4. On a deployed use case, use **Run control test**. The card shows `passed`,
-   `failed`, `weak`, `content_error`, `inconclusive`, `not_runnable` or `no_fixture`, with the
+   `adapted`, `failed`, `weak`, `content_error`, `inconclusive`, `not_runnable` or `no_fixture`, with the
    row counts, the search window, one line per field check and the revision that
    was run.
 
@@ -2420,6 +2429,7 @@ Verdicts:
 | Verdict | Meaning | What to do |
 |---|---|---|
 | `passed` | Rows and checks as the manifest says, and an empty window returns no rows. | Strong pass. |
+| `adapted` | Same as a pass, after rewriting the search's `source=` filter to the test marker. | Not a test of the original source filter. The Search tab says so. |
 | `weak` | The search also returns rows with no matching events (empty time buckets or defaulted values). | Add `fields` checks, or fix the search so it is silent with no data. |
 | `failed` | The search ran; rows or field checks do not match. | The search and the sample disagree; read the reason, find which is wrong. |
 | `content_error` | Splunk reported an error running the search on the test data. | Fix the search (or the sample); the message is shown. It says nothing about access. |
@@ -2430,9 +2440,10 @@ Verdicts:
 Searches that cannot be scoped are not run: `tstats`, `datamodel`, `from`, `rest`,
 `mstats`, `map`, `savedsearch`, `loadjob` and similar commands that read data the
 rewrite cannot redirect; a search that calls a macro; negated or listed index
-filters; a search with no index in a search clause; and a search that filters on
-`source=` (the marker is the event source). About 1 in 12 Fenre searches is in the
-last group.
+filters; a search with no index in a search clause; and a search that uses
+`source!=` or `source IN`. A `source=` term is rewritten to the run marker and a
+successful run is `adapted` (0.22.9, #21): that is not a test of the original source
+filter. The Search tab and the Scope section say so on those use cases.
 
 What it does not prove: alerting, suppression, the schedule, or that the sample
 is realistic. A `failed` result means the search and the sample disagree; check
@@ -3045,7 +3056,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.22.8)
+## 12. Known limitations (0.22.9)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -3119,8 +3130,10 @@ by design.
   records whether the model held events in the last 24 hours (`populated`: yes, no or
   unverified, §6.4); it is shown beside the requirement. A `yes` or `unverified` value does not
   change the score or the state. A `no` makes the requirement partial and the use case cannot
-  be ready while the model stays empty (D-072, D-093, D-097); the field checks are issue #31.
-  The populated check does not check fields, acceleration freshness or CIM tagging, and it is a
+  be ready while the model stays empty (D-072, D-093, D-097). From 0.22.9 (#31) the live field list
+  is stored and named in the result; fields the SPL uses that the model does not define are listed
+  and stay met. Acceleration freshness is stale only when Splunk sends a last-complete stamp.
+  The populated check does not check CIM tagging, and it is a
   snapshot from the last discovery. Models nothing references, models beyond the cap and models
   whose search timed out are `unverified`.
 - **Scheduler index access (0.8.7, D-063):** the check reads index access only. It does
@@ -3147,9 +3160,8 @@ by design.
   read; if it cannot read them it refuses the search. A computed macro (`iseval`) is refused unless its definition is
   one plain string, because the guard does not evaluate expressions. Live: `test_policy_sees_commands_in_macros_inside_subsearches`
   and `test_write_commands_are_refused_and_nothing_is_written`.
-- The SPL lint (§6.2b) is advice and covers six rules shown wrong on 10.2.9. It does
-  not expand macros. A clean result is not proof of correct SPL. More rules only with evidence from the lab
-  (#29).
+- The SPL lint (§6.2b) is advice and covers six rules shown wrong on 10.2.9, with extra L001
+  names measured on 10.6.2.5 (0.22.9, #29). It does not expand macros. A clean result is not proof of correct SPL.
 - The use-case page "Run search" runs in your browser with your own permissions and
   outside the server-side guard rails and audit (issue #11). It refuses SPL it cannot
   show (§6.2a); `[interactive_search] enabled = false` removes it. A user without the
@@ -3188,16 +3200,18 @@ by design.
 **Control tests (§6.6a)**
 
 - The campaign ran all 94 fixtures against the SPL on the lab, but only 2 use cases
-  were deployed and tested through the app. 8 of the 94 searches cannot be scoped (they
-  filter on `source=`, call a lookup that needs the customer's data, or read data the
-  rewrite cannot redirect). 12 searches use `match()` as a search term and never match
-  whatever the data (a Fenre content defect, F-03 in `docs/upstream/FENRE_FINDINGS.md`;
-  the SPL lint now flags it; see [FENRE_FINDINGS.md](FENRE_FINDINGS.md)). A pass on a
-  `timechart` or on `coalesce` defaults is the `weak` verdict (0.22.8, #22). Test-index
-  events are not removed by the app. Tracking: issues #5 and #6 are resolved by the 0.8.8
-  campaign; #20 is documented in-app (not filed upstream); #22 is the `weak` verdict.
-  What is left is #21 (`source=` searches) and N-07 (re-run with add-ons). Email and
-  webhook actions are built in 0.9.5 (D-072; issue #28 is closed).
+  were deployed and tested through the app. A `source=` filter is rewritten and a successful
+  run is `adapted` (0.22.9, #21). `source!=` / `source IN`, a customer lookup, a parser
+  reject and commands the rewrite cannot redirect stay not runnable. Lab on 10.6.2.5:
+  the six Fenre IDs that were not runnable only for `source=` became runnable (five
+  failed on add-on sourcetype rewrite or empty rows; UC-1.2.6 inconclusive, events not
+  indexed); UC-1.2.4 and UC-1.2.29 stay not runnable (lookup / regex). 12 searches use
+  `match()` as a search term and never match (F-03). A pass on a `timechart` or on
+  `coalesce` defaults is the `weak` verdict (0.22.8, #22). Test-index events are not
+  removed by the app. Tracking: issues #5 and #6 are resolved by the 0.8.8 campaign;
+  #20 is documented in-app (not filed upstream); #21 and #22 are closed. What is left
+  is N-07 (re-run with add-ons). Email and webhook actions are built in 0.9.5 (D-072;
+  issue #28 is closed).
 
 **Access control**
 
@@ -3218,7 +3232,7 @@ by design.
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.22.8.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.22.9.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**

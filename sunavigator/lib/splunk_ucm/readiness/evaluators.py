@@ -17,6 +17,7 @@ import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from ..discovery.apps import app_candidates
+from ..discovery.health import SUMMARY_STALE, _updated_age, model_summary_state
 from ..discovery.populated import NO as POPULATED_NO, UNVERIFIED as POPULATED_UNVERIFIED, YES as POPULATED_YES, reason_text
 from .principal import check_access, known_index_docs
 from .snapshot import EnvironmentSnapshot
@@ -29,6 +30,7 @@ MAX_OBSERVED = 5
 @dataclasses.dataclass
 class EvaluationSettings:
     stale_hours: int = 24
+    spl: str = ""
 
 
 def result(status: str, code: str, detail: str, observed: Optional[List[Dict[str, Any]]] = None,
@@ -176,6 +178,27 @@ def populated_text(doc: Dict[str, Any]) -> Tuple[str, str]:
     return state, "populated: no (the discovery check found no events in %s)" % span
 
 
+
+_MODEL_FIELD = re.compile(r"\b([A-Za-z][A-Za-z0-9_]{1,40})\.([A-Za-z][A-Za-z0-9_]{1,40})\b")
+
+
+def needed_model_fields(spl: str, model: str) -> List[str]:
+    """Field names the SPL reads as ``Model.field`` for this CIM model (issue #31)."""
+    if not spl or not model:
+        return []
+    want = model.lower()
+    out, seen = [], set()
+    for match in _MODEL_FIELD.finditer(spl):
+        if match.group(1).lower() != want:
+            continue
+        field = match.group(2)
+        if field.lower() == want or field in seen:
+            continue
+        seen.add(field)
+        out.append(field)
+    return out
+
+
 def eval_cim_model(req, snap: EnvironmentSnapshot, settings: EvaluationSettings):
     value = (req.get("value") or "").strip()
     names = [(value, None)] + [(m.get("value") or "", m) for m in snap.aliases("datamodel", value)]
@@ -184,9 +207,20 @@ def eval_cim_model(req, snap: EnvironmentSnapshot, settings: EvaluationSettings)
         if doc:
             populated, sentence = populated_text(doc)
             row = {"name": doc.get("name"), "app": doc.get("app"), "accelerated": doc.get("accelerated"),
-                   "populated": populated}
+                   "populated": populated, "field_count": int(doc.get("field_count") or 0)}
             if populated != POPULATED_UNVERIFIED:
                 row["populated_count"] = doc.get("populated_count")
+            defined = {str(f.get("name")) for f in (doc.get("fields") or []) if isinstance(f, dict) and f.get("name")}
+            needed = needed_model_fields(getattr(settings, "spl", "") or "", doc.get("name") or value)
+            missing = [f for f in needed if f not in defined] if defined else []
+            if missing:
+                row["missing_fields"] = missing
+            age = None
+            state = model_summary_state(doc)
+            row["summary_state"] = state
+            if state == SUMMARY_STALE:
+                age = _updated_age(doc)
+                row["summary_age_seconds"] = age
             if populated == POPULATED_NO:
                 name = doc.get("name") or value
                 out = result(PARTIAL, "model_empty",
@@ -198,9 +232,21 @@ def eval_cim_model(req, snap: EnvironmentSnapshot, settings: EvaluationSettings)
                              "those indexes. Then run discovery again: the check is a snapshot taken at discovery."
                              % (name, name), [row], _via(mapping))
             else:
+                extra = []
+                if defined:
+                    extra.append("%d fields in the live definition" % row["field_count"])
+                else:
+                    extra.append("the live field list was not stored (run discovery again); field presence is not verified")
+                if missing:
+                    extra.append("the search names fields the model does not define: %s (advisory)" % ", ".join(missing[:12]))
+                if state == SUMMARY_STALE:
+                    extra.append("the acceleration summary is stale (%s old)" % (
+                        ("%dh" % (age // 3600)) if age is not None and age >= 0 else "age unknown"))
+                elif doc.get("accelerated") and doc.get("summary_count") == 0:
+                    extra.append("acceleration is on but the summary held no events at discovery")
                 out = result(MET, "model_present",
-                             "Data model definition is installed; %s. Which fields it holds and whether its "
-                             "acceleration is current are not verified." % sentence, [row], _via(mapping))
+                             "Data model definition is installed; %s. %s." % (sentence, "; ".join(extra)),
+                             [row], _via(mapping))
             out["populated"] = populated
             if populated == POPULATED_UNVERIFIED:
                 out["populated_reason"] = doc.get("populated_reason") or "predates_check"

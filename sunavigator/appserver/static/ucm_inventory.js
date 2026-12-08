@@ -46,7 +46,8 @@ function ucmViewMain($, ucm) {
 
     var SUMMARY_TEXT = { not_accelerated: ["not accelerated", "neutral"], no_data: ["accelerated, no events", "info"],
         summary_unverified: ["accelerated, summary not checked", "info"], summary_not_built: ["summary not built", "error"],
-        summary_partial: ["summary partly built", "warn"], summary_built: ["summary built", "ok"] };
+        summary_partial: ["summary partly built", "warn"], summary_built: ["summary built", "ok"],
+        summary_stale: ["summary stale", "warn"] };
 
     function listCard(title, help, block, row) {
         var card = el("div", { "class": "ucm-card" }, el("h3", { text: title + " (" + block.total + ")" }),
@@ -72,11 +73,15 @@ function ucmViewMain($, ucm) {
                     el("div", { "class": "ucm-sub", text: h.cim.installed ? h.cim.accelerated + " of " + h.cim.models + " CIM data models accelerated." :
                         "Searches that use CIM data models need the Splunk Common Information Model add-on." })),
                 listCard("Data model summaries", "What a summariesonly=t search would see over the last 24 h. \"Summary not built\" means " +
-                    "the model has events but its acceleration summary is empty, so such searches return nothing.",
+                    "the model has events but its acceleration summary is empty, so such searches return nothing. " +
+                    "\"Summary stale\" means the last recorded rebuild is older than 24 h. Field counts come from the live CIM definition.",
                     { total: models.length, items: models }, function (m) {
                         var s = SUMMARY_TEXT[m.summary_state] || [m.summary_state, "neutral"];
+                        var extra = [];
+                        if (m.field_count) { extra.push(m.field_count + " fields"); }
+                        if (m.accelerated && m.acceleration_earliest) { extra.push("range " + m.acceleration_earliest); }
                         return el("tr", {}, el("td", { "class": "ucm-mono", text: m.name }), el("td", {}, ucm.badge(s[0], s[1])),
-                            el("td", { "class": "ucm-sub", text: m.accelerated && m.acceleration_earliest ? "range " + m.acceleration_earliest : "" }));
+                            el("td", { "class": "ucm-sub", text: extra.join("; ") }));
                     }),
                 listCard("CIM index macros", "cim_<model>_indexes macros. An empty definition searches every index the account may read, " +
                     "which is slower; constrain it to the indexes that hold the model's data.", h.cim_index_macros, function (m) {

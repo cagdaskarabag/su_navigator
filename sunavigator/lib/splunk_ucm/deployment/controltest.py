@@ -14,7 +14,8 @@ use case, plus the manifest's ``expected`` block. For a deployed revision the ru
    ``expected.min_count`` result rows, at most ``expected.max_count`` when set, and
    must satisfy every ``expected.fields`` assertion; a negative run needs no rows.
 
-Verdicts: ``passed``, ``weak`` (the search also returns rows on an empty window),
+Verdicts: ``passed``, ``adapted`` (the search ran after rewriting its ``source=``
+filter to the test marker), ``weak`` (the search also returns rows on an empty window),
 ``failed`` (the search ran and the assertions did not hold),
 ``content_error`` (Splunk reported a search error on the test data),
 ``inconclusive`` (the data was not searchable in time, the receiver failed or the
@@ -66,7 +67,8 @@ _NAME = re.compile(r"^[a-z][a-z0-9_]{1,31}$")
 _UC_ID = re.compile(r"^UC-(\d+(?:\.\d+)*)$")
 _INDEX = re.compile(r"(?<![\w.])index\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s|)\"'\]]+)")
 _NEGATED_INDEX = re.compile(r"\bindex\s*(!=|\bNOT\b|\bIN\b)|\bNOT\s+\(?\s*index\s*=", re.IGNORECASE)
-_SOURCE_FILTER = re.compile(r"(?<![\w.])source\s*(=|!=|\bIN\b)", re.IGNORECASE)
+_SOURCE_EQ = re.compile(r"(?<![\w.])source\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s|)\"'\]]+)", re.IGNORECASE)
+_SOURCE_OTHER = re.compile(r"(?<![\w.])source\s*(!=|\bIN\b)", re.IGNORECASE)
 _BREAKER_COMMANDS = frozenset((
     "tstats", "datamodel", "pivot", "from", "rest", "mstats", "dbinspect", "inputlookup", "metadata", "typer",
     "eventcount", "walklex", "metasearch", "loadjob", "history", "audit", "savedsearch", "map"))
@@ -652,7 +654,8 @@ def scope_to_test_index(spl: str, test_index: str, marker: str) -> str:
     quoted strings. A search is refused when any clause that starts a pipeline (the search itself or a
     subsearch) has no index filter, and so is anything that
     could read another index: commands that generate or redirect data, macros (their expansion is not
-    visible), negated or listed index filters, and a ``source`` filter (the run marker is the source).
+    visible), negated or listed index filters, and ``source!=`` / ``source IN`` (those cannot be rewritten
+    to the run marker). A ``source=`` term is rewritten to the marker and the run is labelled ``adapted``.
     """
     struct = _Structure(spl or "")
     if _BREAKER_COMMANDS.intersection(struct.commands):
@@ -661,8 +664,11 @@ def scope_to_test_index(spl: str, test_index: str, marker: str) -> str:
         raise NotRunnable("the search calls a macro, whose expansion cannot be scoped to the test index")
     if _NEGATED_INDEX.search(struct.mask):
         raise NotRunnable("the search negates or lists indexes; it cannot be scoped to the test index")
-    if _SOURCE_FILTER.search(struct.mask):
-        raise NotRunnable("the search filters on source, which the test run uses as its marker")
+    if _SOURCE_OTHER.search(struct.mask):
+        raise NotRunnable("the search uses source!= or source IN, which the test cannot rewrite to its marker")
+    if _SOURCE_EQ.search(struct.mask):
+        rewritten_source, _count = struct.rewrite(_SOURCE_EQ, 'source="%s"' % marker)
+        struct = _Structure(rewritten_source)
     out, rewritten = struct.rewrite(_INDEX, 'index=%s source="%s"' % (test_index, marker))
     if not rewritten:
         raise NotRunnable("the search names no index in a search clause, so it cannot be scoped to the test index")
@@ -670,6 +676,15 @@ def scope_to_test_index(spl: str, test_index: str, marker: str) -> str:
         raise NotRunnable("a search clause, such as a subsearch, names no index, so it cannot be scoped to the test index")
     return out
 
+
+
+def has_source_eq_filter(spl: str) -> bool:
+    """True when a search clause filters on ``source=`` and can be rewritten to the test marker."""
+    try:
+        struct = _Structure(spl or "")
+    except NotRunnable:
+        return False
+    return bool(_SOURCE_EQ.search(struct.mask)) and not _SOURCE_OTHER.search(struct.mask)
 
 def pipeline_stages(spl: str) -> List[str]:
     """The top-level pipeline split at ``|`` (quotes and subsearches kept intact); the first stage is the search."""
@@ -878,12 +893,14 @@ class ControlTestRunner:
 
     def run(self, spl: str, fixture: Dict[str, Any]) -> Dict[str, Any]:
         base = {"test_index": self.test_index, "sourcetype": fixture["sourcetype"],
-                "positive": None, "negative": None}
+                "positive": None, "negative": None, "adapted": False}
         try:
             spl = strip_time_terms(spl)
+            adapted = has_source_eq_filter(spl)
             scope_to_test_index(spl, self.test_index, "probe")
         except NotRunnable as exc:
             return dict(base, status="not_runnable", reason=str(exc))
+        base["adapted"] = adapted
         phase = "positive"
         try:
             indexed, window, rows = self._replay(spl, fixture["positive"], fixture)
@@ -926,6 +943,9 @@ class ControlTestRunner:
             if empty:
                 return dict(base, status="weak", empty_window_rows=len(empty),
                             reason="the search also returns rows with no matching events")
+            if base.get("adapted"):
+                return dict(base, status="adapted",
+                            reason="the search ran after rewriting its source= filter to the test marker")
         return dict(base, status=status, reason="; ".join(problems))
 
 

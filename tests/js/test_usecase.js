@@ -413,6 +413,24 @@ var tests = {
         assert.ok(/Control test: inconclusive/.test(t) && /neither confirmed nor refuted/.test(t));
         assert.ok(!/Search window/.test(t));
     },
+    "control test: an adapted run says the source filter was rewritten": function () {
+        var uc = fixture("fenre_deployed");
+        uc.deployment.deployment.control_test = { status: "adapted", adapted: true,
+            reason: "the search ran after rewriting its source= filter to the test marker",
+            test_index: "ucm_controltest", revision: 3, ran_at: "2026-12-08T10:00:00Z", ran_by: "alice",
+            positive: { indexed: 3, rows: 1, min_count: 1, window: { earliest: "1776322800", latest: "1776330002", derived: true } } };
+        var t = open(uc).root.textContent;
+        assert.ok(/Control test: adapted/.test(t), t);
+        assert.ok(/rewriting its source= filter to the test marker/.test(t));
+        assert.ok(!/The deployed search returned rows for the fixture/.test(t));
+    },
+    "a search that filters on source= has a standing note on the search page": function () {
+        var uc = fixture("fenre_deployed");
+        uc.source_filter = true;
+        var t = open(uc).root.textContent;
+        assert.ok(/This search filters on source=/.test(t));
+        assert.ok(/labels a successful run adapted/.test(t));
+    },
     "no innerHTML is used anywhere in the view": function () {
         var src = fs.readFileSync(path.join(__dirname, "..", "..", "sunavigator", "appserver", "static", "ucm_usecase.js"), "utf8");
         assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(src));

@@ -174,7 +174,7 @@ Deferred at 0.9.1, and what became of each by 0.10.0:
 | Alert action profiles (email, webhook) | Built in 0.9.5 (D-072) | #28 closed |
 | Counts beyond the catalogue marked at the 50,000 bound; join scan paged | Catalogue part done; paged counts remain | #14 closed, #24 open |
 | Macro assistance ("Add Macro") | Help section decided in 0.9.5 (D-072); built with preview, audit and a setting in 0.17.0 (D-092) | #10, closed on GitHub as completed on 25 Nov 2026, before D-092 was built |
-| Field and acceleration checks behind `populated`; scoring decision | Scoring decided: an empty model is partial and caps the state below ready (D-072, D-093, D-097, 0.17.2); field reference, field presence and acceleration freshness not built | #13 scoring decided (D-097); remainder in #31 |
+| Field and acceleration checks behind `populated`; scoring decision | Scoring decided: an empty model is partial and caps the state below ready (D-072, D-093, D-097, 0.17.2); live field list and advisory missing names in 0.22.9 (D-117); tagging not checked | #13 scoring decided (D-097); #31 closed in 0.22.9 |
 | Background Reindex | Not built; not simple with the existing job mechanism | #25 open |
 | Browser tests | Node logic tests exist; Splunk Web is checked by hand | #15 open |
 
@@ -205,7 +205,7 @@ Not built in WP9, with the reason (details in `docs/FINAL_REPORT.md`):
 | Assessment objectives for SP 800-53 and CMMC | no machine-readable, verifiable source in the pinned NIST OSCAL content | none; left as is (D-079) |
 | Signing snapshots | needs a key custody and rotation decision | none; left as is (D-079) |
 | Deleting snapshots | omitted on purpose so evidence cannot be removed from the app | none; left as is (D-079) |
-| CIM field reference, field presence, acceleration freshness | needs a lab with `Splunk_SA_CIM` and a populated, accelerated model; unscheduled | #31 |
+| CIM field reference, field presence, acceleration freshness | live field list and advisory missing names (0.22.9, D-117); stale only when Splunk sends a last-complete stamp | #31 closed |
 | Re-run of the 94 control-test fixtures with add-ons | needs the add-ons the fixtures name on the lab; skipped (D-079) | #23, to be closed |
 
 ## Roadmap (0.11.0)

@@ -1,0 +1,226 @@
+{
+ "cleanup": {
+  "deleted": false,
+  "reason": "search failed: Error in 'delete' command: You have insufficient privileges to delete events."
+ },
+ "fixtures_skipped": [],
+ "results": [
+  {
+   "fixture_events": {
+    "negative": 13,
+    "positive": 2
+   },
+   "gate": "refused",
+   "reason": "the app would not deploy this search: Splunk could not parse the search: Error in 'EvalCommand': Regex: \\ at end of pattern",
+   "status": "not_runnable",
+   "title": "Registry Run Key Modification (Persistence)",
+   "uc_id": "1.2.29"
+  },
+  {
+   "fixture_events": {
+    "negative": 0,
+    "positive": 3
+   },
+   "gate": "refused",
+   "reason": "the app would not deploy this search: Splunk could not parse the search: Error in 'lookup' command: Could not construct lookup 'windows_service_failure_policy.csv, host, service_label, OUTPUT, monitor_enabled, criticality, owner, runbook, valid_from_epoch, valid_until_epoch, suppress_until_epoch, exception_change_id, exception_reason'. See search.log for more details.",
+   "status": "not_runnable",
+   "title": "Windows Service Failures",
+   "uc_id": "1.2.4"
+  },
+  {
+   "adapted": true,
+   "duration_s": 78.4,
+   "fixture_events": {
+    "negative": 12,
+    "positive": 4
+   },
+   "negative": null,
+   "positive": null,
+   "reason": "no events from the fixture were indexed in the test index",
+   "sample_rows": [],
+   "sourcetype": "WinEventLog:Security",
+   "status": "inconclusive",
+   "test_index": "ucm_controltest",
+   "title": "Failed Login Monitoring",
+   "uc_id": "1.2.6"
+  },
+  {
+   "adapted": true,
+   "duration_s": 4.0,
+   "fixture_events": {
+    "negative": 0,
+    "positive": 2
+   },
+   "negative": null,
+   "positive": {
+    "fields": [
+     {
+      "failures": [
+       "expected one of ['citrix-lab-01'], saw []"
+      ],
+      "name": "host",
+      "pass": false,
+      "present": false
+     }
+    ],
+    "indexed": 2,
+    "indexed_sourcetypes": [
+     "WinEventLog"
+    ],
+    "min_count": 1,
+    "pass": false,
+    "rows": 0,
+    "window": {
+     "derived": true,
+     "earliest": "1776932100",
+     "latest": "1777104900"
+    }
+   },
+   "reason": "positive run returned 0 rows, expected at least 1; the fixture was sent as sourcetype WinEventLog:Application but indexed as WinEventLog: an add-on rewrote it on ingest (for example Splunk_TA_windows turns WinEventLog:Security into WinEventLog), so a sourcetype filter in the search cannot match it. This is the instance, not the search; field host: expected one of ['citrix-lab-01'], saw []",
+   "sample_rows": [],
+   "sourcetype": "WinEventLog:Application",
+   "status": "failed",
+   "test_index": "ucm_controltest",
+   "title": "Local Host Cache (LHC) Sync Status and Mode Transitions",
+   "uc_id": "2.6.28"
+  },
+  {
+   "adapted": true,
+   "duration_s": 3.1,
+   "fixture_events": {
+    "negative": 0,
+    "positive": 2
+   },
+   "negative": null,
+   "positive": {
+    "indexed": 2,
+    "indexed_sourcetypes": [
+     "WinEventLog"
+    ],
+    "min_count": 1,
+    "pass": false,
+    "rows": 0,
+    "window": {
+     "derived": true,
+     "earliest": "1776932100",
+     "latest": "1777104900"
+    }
+   },
+   "reason": "positive run returned 0 rows, expected at least 1; the fixture was sent as sourcetype WinEventLog:Application but indexed as WinEventLog: an add-on rewrote it on ingest (for example Splunk_TA_windows turns WinEventLog:Security into WinEventLog), so a sourcetype filter in the search cannot match it. This is the instance, not the search",
+   "sample_rows": [],
+   "sourcetype": "WinEventLog:Application",
+   "status": "failed",
+   "test_index": "ucm_controltest",
+   "title": "FSLogix and Profile Container Health",
+   "uc_id": "2.6.41"
+  },
+  {
+   "adapted": true,
+   "duration_s": 2.3,
+   "fixture_events": {
+    "negative": 0,
+    "positive": 2
+   },
+   "negative": null,
+   "positive": {
+    "fields": [
+     {
+      "failures": [
+       "expected one of ['citrix-lab-01'], saw []"
+      ],
+      "name": "host",
+      "pass": false,
+      "present": false
+     }
+    ],
+    "indexed": 2,
+    "indexed_sourcetypes": [
+     "WinEventLog"
+    ],
+    "min_count": 1,
+    "pass": false,
+    "rows": 0,
+    "window": {
+     "derived": true,
+     "earliest": "1776932100",
+     "latest": "1777104900"
+    }
+   },
+   "reason": "positive run returned 0 rows, expected at least 1; the fixture was sent as sourcetype WinEventLog:Application but indexed as WinEventLog: an add-on rewrote it on ingest (for example Splunk_TA_windows turns WinEventLog:Security into WinEventLog), so a sourcetype filter in the search cannot match it. This is the instance, not the search; field host: expected one of ['citrix-lab-01'], saw []",
+   "sample_rows": [],
+   "sourcetype": "WinEventLog:Application",
+   "status": "failed",
+   "test_index": "ucm_controltest",
+   "title": "Citrix Site Database Connectivity from Controllers",
+   "uc_id": "2.6.43"
+  },
+  {
+   "adapted": true,
+   "duration_s": 2.3,
+   "fixture_events": {
+    "negative": 0,
+    "positive": 2
+   },
+   "negative": null,
+   "positive": {
+    "indexed": 2,
+    "min_count": 1,
+    "pass": false,
+    "rows": 0,
+    "window": {
+     "derived": true,
+     "earliest": "1776932100",
+     "latest": "1777104900"
+    }
+   },
+   "reason": "positive run returned 0 rows, expected at least 1",
+   "sample_rows": [],
+   "sourcetype": "iis",
+   "status": "failed",
+   "test_index": "ucm_controltest",
+   "title": "Citrix StoreFront Server IIS Health",
+   "uc_id": "2.6.51"
+  },
+  {
+   "adapted": true,
+   "duration_s": 2.3,
+   "fixture_events": {
+    "negative": 0,
+    "positive": 2
+   },
+   "negative": null,
+   "positive": {
+    "indexed": 2,
+    "indexed_sourcetypes": [
+     "WinEventLog"
+    ],
+    "min_count": 1,
+    "pass": false,
+    "rows": 0,
+    "window": {
+     "derived": true,
+     "earliest": "1776932100",
+     "latest": "1777104900"
+    }
+   },
+   "reason": "positive run returned 0 rows, expected at least 1; the fixture was sent as sourcetype WinEventLog:Application but indexed as WinEventLog: an add-on rewrote it on ingest (for example Splunk_TA_windows turns WinEventLog:Security into WinEventLog), so a sourcetype filter in the search cannot match it. This is the instance, not the search",
+   "sample_rows": [],
+   "sourcetype": "WinEventLog:Application",
+   "status": "failed",
+   "test_index": "ucm_controltest",
+   "title": "RDS Licensing Validation for Multi-Session Hosts",
+   "uc_id": "2.6.54"
+  }
+ ],
+ "run_at": "2026-12-08T07:46:52Z",
+ "summary": {
+  "adapted": 0,
+  "content_error": 0,
+  "failed": 5,
+  "inconclusive": 1,
+  "not_runnable": 2,
+  "passed": 0,
+  "total": 8
+ },
+ "test_index": "ucm_controltest"
+}

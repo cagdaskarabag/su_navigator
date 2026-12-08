@@ -20,6 +20,7 @@ from ..secrets import get_secret
 from ..storage import collections as C
 from ..storage.repositories import CategoryRepository, ContentRepository, SyncStateRepository
 from .base import CAP_MANAGE_CONTENT, CAP_ADMIN, CAP_DEPLOY, CAP_RUN_DISCOVERY, Request, Response, _int, _bool
+from ..deployment.controltest import has_source_eq_filter
 from .routes_deployment import _deployment_view
 
 if TYPE_CHECKING:
@@ -69,6 +70,7 @@ def get_usecase(ctx: "Context", req: Request) -> Response:
     detail["deployment"] = _deployment_view(ctx, svc, svc.get(req.arg("id")))
     detail["external"] = _external_for(ctx, req.arg("id"))
     detail["macro_creation"] = ctx.macro_service().status(CAP_ADMIN in ctx.capabilities())
+    detail["source_filter"] = has_source_eq_filter(detail.get("spl") or "") or has_source_eq_filter(detail.get("cim_spl") or "")
     return Response(200, detail)
 
 

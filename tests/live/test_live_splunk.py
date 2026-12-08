@@ -1974,6 +1974,71 @@ class LivePopulatedTest(unittest.TestCase):
 
 
 @unittest.skipUnless(LIVE, "set UCM_LIVE_SPLUNK=1 to run against a real Splunk instance")
+class LiveCimFieldsTest(unittest.TestCase):
+    """Issue #31: field names come from the live CIM model JSON. Runs only when Splunk_SA_CIM is installed."""
+
+    def setUp(self):
+        self.admin = transport()
+        if _app_state(self.admin, "Splunk_SA_CIM") is None:
+            self.skipTest("Splunk_SA_CIM is not installed")
+
+    def test_authentication_exposes_its_field_list(self):
+        from splunk_ucm.discovery.inventory import SplunkInventory
+        from splunk_ucm.readiness.evaluators import EvaluationSettings, evaluate
+        from splunk_ucm.readiness.snapshot import EnvironmentSnapshot
+        models = SplunkInventory(self.admin).list_datamodels()
+        auth = next((m for m in models if m["name"] == "Authentication"), None)
+        self.assertIsNotNone(auth, [m["name"] for m in models[:12]])
+        self.assertGreaterEqual(auth["field_count"], 30, auth)
+        names = {f["name"] for f in auth["fields"]}
+        self.assertTrue({"user", "src", "dest", "action"} <= names, names)
+        doc = dict(auth, populated="yes", populated_count=1, status="active", kind="datamodel")
+        req = {"req_id": "cim_model:Authentication", "type": "cim_model", "value": "Authentication",
+               "level": "required", "source": "provider_structured", "confidence": "high", "attributes": {}}
+        snap = EnvironmentSnapshot([doc], [], {"last_completed_at": "2026-12-08T00:00:00Z"})
+        result = evaluate(req, snap, EvaluationSettings(
+            spl="| tstats count from datamodel=Authentication where Authentication.ghost=1"))
+        self.assertEqual((result["status"], result["code"]), ("met", "model_present"), result)
+        self.assertEqual(result["observed"][0]["missing_fields"], ["ghost"])
+        self.assertIn("ghost", result["detail"])
+        self.assertIn("%d fields in the live definition" % auth["field_count"], result["detail"])
+
+
+@unittest.skipUnless(LIVE, "set UCM_LIVE_SPLUNK=1 to run against a real Splunk instance")
+class LiveAdaptedSourceTest(unittest.TestCase):
+    """Issue #21 Option B: a search that filters on source= is rewritten and labelled adapted, not passed."""
+
+    INDEX = "ucm_controltest"
+
+    @classmethod
+    def setUpClass(cls):
+        from splunk_ucm.deployment import controltest as ct
+        from splunk_ucm.platform.search import SearchClient
+        cls.admin = transport()
+        cls.admin.request("POST", "/services/data/indexes", form={"name": cls.INDEX})
+        cls.ct = ct
+        cls.runner = ct.splunk_runner(cls.admin, SearchClient(cls.admin), "sunavigator", cls.INDEX, settle=8.0)
+
+    def test_a_source_equals_search_that_matches_is_adapted(self):
+        result = self.runner.run(
+            'index=main source="/var/log/auth.log" | search "hit"',
+            {"sourcetype": "ucm_live_adapted", "host": "lab-adapted", "min_count": 1,
+             "positive": "hit alice\nhit bob\n", "negative": ""})
+        self.assertEqual(result["status"], "adapted", result)
+        self.assertTrue(result["adapted"], result)
+        self.assertIn("source= filter", result["reason"])
+        self.assertGreaterEqual(result["positive"]["rows"], 1)
+
+    def test_source_not_equals_stays_not_runnable(self):
+        result = self.runner.run(
+            'index=main source!="/var/log/auth.log" | search "hit"',
+            {"sourcetype": "ucm_live_adapted", "host": "lab-adapted", "min_count": 1,
+             "positive": "hit\n", "negative": ""})
+        self.assertEqual(result["status"], "not_runnable", result)
+        self.assertIn("source!=", result["reason"])
+
+
+@unittest.skipUnless(LIVE, "set UCM_LIVE_SPLUNK=1 to run against a real Splunk instance")
 class LiveMacroTest(unittest.TestCase):
     """D-092 / issue #10: Add macro through the app's REST on a real splunkd. Everything created is removed."""
 

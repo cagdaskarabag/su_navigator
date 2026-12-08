@@ -740,10 +740,11 @@ function ucmViewMain($, ucm) {
         content_error: "The search failed with an error while it ran on the test data. The error belongs to the search or the " +
             "data, not to access or time, so fix the content or the fixture and run the test again.",
         inconclusive: "The test could not finish, so the search is neither confirmed nor refuted.",
+        adapted: "The search ran after rewriting its source= filter to the test marker. That is not a test of the original source filter.",
         not_runnable: "The search cannot be scoped to the test index, so it was not run against any index.",
         no_fixture: "No control fixture is imported for this use case."
     };
-    var CONTROL_TEST_KIND = { passed: "info", weak: "warn", failed: "error", content_error: "error" };
+    var CONTROL_TEST_KIND = { passed: "info", adapted: "warn", weak: "warn", failed: "error", content_error: "error" };
 
     function windowBound(value) {
         var n = /^\d+$/.test(String(value)) ? parseInt(value, 10) : NaN;
@@ -768,6 +769,9 @@ function ucmViewMain($, ucm) {
 
     function controlTestBox(ct) {
         var parts = [CONTROL_TEST_TEXT[ct.status] || ct.status];
+        if (ct.adapted && ct.status !== "adapted") {
+            parts.push("The source= filter was rewritten to the test marker, so this is not a test of the original source filter.");
+        }
         if (ct.reason) { parts.push(ct.reason + "."); }
         var run = ct.positive || {};
         var win = windowText(run.window);
@@ -1465,7 +1469,12 @@ function ucmViewMain($, ucm) {
             ["attackTechnique", "Test technique"], ["fixtureRef", "Test fixture"], ["fixtureStatus", "Fixture status"]].forEach(function (k) {
             if (t[k[0]]) { rows.push([k[1], t[k[0]]]); }
         });
-        return rows.length ? kv(rows) : text("", "No scope or control-test information supplied.");
+        var body = rows.length ? kv(rows) : text("", "No scope or control-test information supplied.");
+        if (!uc.source_filter) { return body; }
+        return el("div", {},
+            ucm.stateBox("info", "This search filters on source=.",
+                "A control test rewrites that term to the per-run marker and labels a successful run adapted. The original source filter is not proven. Searches that use source!= or source IN stay not runnable."),
+            body);
     }
 
     function extraValue(v) {
@@ -1763,6 +1772,8 @@ function ucmViewMain($, ucm) {
             .concat(uc.spl_variants.map(function (v) { return { label: "Variant: " + v.model, spl: v.spl, primary: false }; }));
         var searchPanel = [anchored("ucm-sec-spl", section("SPL and search",
                 ucm.stateBox("info", "Imported SPL is untrusted content.", "It is shown for review. The catalogue and SUNavigator's checks never run it; only the bounded preview and, at your request, the search below do."),
+                uc.source_filter ? ucm.stateBox("info", "This search filters on source=.",
+                    "A control test rewrites that term to the per-run marker and labels a successful run adapted. The original source filter is not proven.") : null,
                 spl("Primary search", uc.spl) || text("", "No primary SPL supplied."), spl("CIM search", uc.cim_spl),
                 uc.spl_variants.map(function (v) { return spl("Variant: " + v.model + " (" + v.sourcetypes.join(", ") + ")", v.spl); }),
                 validationBox(uc),

@@ -3,7 +3,7 @@ define([], function () {
   return (
     "# Fenre findings and corrections\n" +
     "\n" +
-    "Status: SUNavigator 0.22.8. Content defects found in Fenre `0e21f019` during\n" +
+    "Status: SUNavigator 0.22.9. Content defects found in Fenre `0e21f019` during\n" +
     "SUNavigator control tests (D-064, D-072). **Nothing has been filed on the Fenre\n" +
     "repository.** The working list with evidence is\n" +
     "[upstream/FENRE_FINDINGS.md](upstream/FENRE_FINDINGS.md); this page is the in-app\n" +
@@ -207,7 +207,7 @@ define([], function () {
     "| UC-5.2.3 | failed | `pan:threat` events are CSV; `severity`, `src`, `dest` come from `Splunk_TA_paloalto`, absent in the lab. Fails until the add-on is installed. |\n" +
     "| UC-1.2.4 | not_runnable | The SPL uses the lookup `windows_service_failure_policy.csv`, which the customer maintains; it does not exist on the lab. |\n" +
     "| UC-13.1.15 | not_runnable | Starts with `multisearch` over `_internal` and uses `tstats` and `inputlookup`; their data cannot be redirected to the test index. |\n" +
-    "| UC-1.2.6, 2.6.28, 2.6.41, 2.6.43, 2.6.51, 2.6.54 | not_runnable | The SPL filters on `source=`; SUNavigator uses `source` as its per-run marker, so these cannot be scoped. A SUNavigator limitation, not Fenre's (D-064). |\n" +
+    "| UC-1.2.6, 2.6.28, 2.6.41, 2.6.43, 2.6.51, 2.6.54 | adapted-runnable (0.22.9) | The SPL filters on `source=`. From 0.22.9 the control test rewrites that term and labels a successful run `adapted` (D-117). Lab on 10.6.2.5: they ran; five failed (add-on sourcetype rewrite or empty rows), UC-1.2.6 inconclusive. Not a Fenre defect. |\n" +
     "| UC-10.2.1, UC-12.1.1 | passed (weak) | `timechart` returns empty buckets, which meet `min_count` without any data selected. Add assertions in the manifest. |\n" +
     "\n" +
     "## What the lab showed about add-ons and `KV_MODE`\n" +
@@ -222,7 +222,7 @@ define([], function () {
     "SUNavigator 0.8.9 flags F-03, F-06, F-07, F-08 and F-09 (and the same patterns anywhere else)\n" +
     "with a lint that runs over the SPL of each use case. Run over the full Fenre `0e21f019` corpus\n" +
     "(16,689 records, 19,771 searches) it finds more than the control-test campaign listed: F-03\n" +
-    "in 80 searches (61 with `match`), F-09 in 56, F-06 in 3 (UC-1.2.29, UC-1.2.66, UC-1.2.119), F-07\n" +
+    "in 82 searches as of 0.22.9 (61 with `match`, plus `now` in two more), F-09 in 56, F-06 in 3 (UC-1.2.29, UC-1.2.66, UC-1.2.119), F-07\n" +
     "in 1, F-08 in 1. All 61 searches flagged for F-06 to F-09 are rejected by Splunk's own parser on\n" +
     "the lab. The ESCU corpus (2,214 detections) has none. The per-rule lists and the difference from\n" +
     "the earlier hand counts are in [SPL_LINT_CORPUS.md](upstream/SPL_LINT_CORPUS.md).\n" +

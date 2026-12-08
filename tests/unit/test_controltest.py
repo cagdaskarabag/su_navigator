@@ -179,7 +179,8 @@ class ScopeTest(unittest.TestCase):
             "index=ids | datamodel Network search",
             "index!=ids x",
             "index IN (a,b) x",
-            "index=ids source=/var/log/a x",
+            "index=ids source!=/var/log/a x",
+            "index=ids source IN (a,b) x",
             "| makeresults",
             "index=ids | map search=\"search index=x\"",
             "index=ids | savedsearch foo",
@@ -224,6 +225,15 @@ class ScopeTest(unittest.TestCase):
         for spl, want in (("index=ids from=a", 'index=t source="m" from=a'),
                           ("index=ids history failed", 'index=t source="m" history failed')):
             self.assertEqual(ct.scope_to_test_index(spl, "t", "m"), want)
+
+    def test_a_source_equals_filter_is_rewritten_to_the_marker(self):
+        out = ct.scope_to_test_index('index=wineventlog source="WinEventLog:Security" EventCode=4625', "t", "m")
+        self.assertIn('index=t', out)
+        self.assertIn('source="m"', out)
+        self.assertNotIn("WinEventLog:Security", out)
+        self.assertTrue(ct.has_source_eq_filter('index=ids source=/var/log/a x'))
+        self.assertFalse(ct.has_source_eq_filter("index=ids sourcetype=snort x"))
+        self.assertFalse(ct.has_source_eq_filter("index=ids source IN (a,b) x"))
 
 
 class RunnerTest(unittest.TestCase):
@@ -276,6 +286,17 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(result["status"], "not_runnable")
         self.assertEqual(splunk.ingests, [])
         self.assertEqual(splunk.searches, [])
+
+    def test_a_source_equals_search_that_matches_is_adapted_not_passed(self):
+        run, splunk = runner()
+        result = run.run('index=ids source="/var/log/snort.log" | search "hit" | stats count',
+                         fixture(negative="", min_count=1))
+        self.assertEqual(result["status"], "adapted")
+        self.assertTrue(result["adapted"])
+        self.assertIn("source= filter", result["reason"])
+        self.assertGreaterEqual(len(splunk.searches), 1)
+        self.assertIn('source="ucm-ct-', splunk.searches[0])
+        self.assertNotIn("/var/log/snort.log", splunk.searches[0])
 
     def test_the_search_own_time_terms_are_replaced_by_the_test_window(self):
         run, splunk = runner()

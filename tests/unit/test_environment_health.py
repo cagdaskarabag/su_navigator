@@ -4,7 +4,8 @@ import helpers  # noqa: F401
 
 from splunk_ucm.discovery import populated as P
 from splunk_ucm.discovery.health import (SUMMARY_BUILT, SUMMARY_NO_DATA, SUMMARY_NOT_ACCELERATED, SUMMARY_NOT_BUILT,
-                                         SUMMARY_PARTIAL, SUMMARY_UNVERIFIED, environment_health, model_summary_state)
+                                         SUMMARY_PARTIAL, SUMMARY_STALE, SUMMARY_UNVERIFIED, environment_health,
+                                         model_summary_state)
 from splunk_ucm.discovery.inventory import SplunkInventory
 from splunk_ucm.platform.search import SearchResult
 from splunk_ucm.storage import collections as C
@@ -47,6 +48,12 @@ class SummaryStateTest(unittest.TestCase):
                                               "summary_count": 5}), SUMMARY_PARTIAL)
         self.assertEqual(model_summary_state({"accelerated": True, "populated": "yes", "populated_count": 10,
                                               "summary_count": 10}), SUMMARY_BUILT)
+        import time
+        stale = {"accelerated": True, "populated": "yes", "populated_count": 100, "summary_count": 100,
+                 "acceleration_updated": str(int(time.time()) - 48 * 3600)}
+        self.assertEqual(model_summary_state(stale), SUMMARY_STALE)
+        stale["acceleration_updated"] = str(int(time.time()) - 3600)
+        self.assertEqual(model_summary_state(stale), SUMMARY_BUILT)
 
 
 class MacroDefinitionTest(unittest.TestCase):

@@ -1,5 +1,6 @@
 # Issues: what to close, what stays open, what to file
 
+*Update at 0.22.9 (2026-12-08): #21 adapted `source=` control tests; #31 CIM field lists; #29 extra L001 names (D-117). #42 and #32 stay open.*
 *Update at 0.22.8 (2026-12-08): Fenre findings in-app (#20); #26 facet commas; #24 KV bound; #19 internal-index presence; #17 scheduler-role hash; #22 weak control-test verdict (D-116).*
 *Update at 0.22.7 (2026-12-08): #40 fixture import on Content Administration; #15 Node in CI; #46 refusal-cap accepted; #41 closed as unreproduced; #20 closed as not planned (D-115).*
 *Update at 0.22.6 (2026-12-07): wording/layout #34, #35, #37, #38, #39 closed (D-114).*
@@ -469,6 +470,8 @@ the Cloud half stays with #3.
 
 ### N-05 Control tests cannot scope searches that filter on `source=`
 
+**Closed in 0.22.9 (D-117, #21) Option B.** `source=` is rewritten to the per-run marker; a successful run is `adapted`. The Search tab and Scope say the original source filter is not proven. `source!=` / `source IN` stay not runnable. Lab: the six Fenre IDs that were not runnable only for `source=` became runnable; UC-1.2.4 and UC-1.2.29 stay not runnable (lookup / regex). Option A is not built.
+
 *Labels: enhancement, control tests.*
 
 **Title:** Control tests: support searches that filter on `source=`
@@ -729,6 +732,8 @@ detection enabled in ES (enabling one changes ES configuration, which the valida
 
 ### N-13 More SPL lint rules, evidence first
 
+**Closed in 0.22.9 (D-117, #29).** Fourteen further eval functions are L001 as a search term, probed on 10.6.2.5 (0 rows as `| search` on two events). Fenre corpus: L001 82 (was 80; `now` in UC-10.11.76 and UC-22.3.21). L002–L006 unchanged. No new reject-rule. The lint stays advisory.
+
 *Labels: enhancement, SPL lint.*
 
 **Title:** Extend the SPL lint only with rules shown wrong on a real Splunk
@@ -756,6 +761,10 @@ detection enabled in ES (enabling one changes ES configuration, which the valida
 > - [ ] Each new rule has a positive and a negative unit test, a lab probe recorded in `docs/DECISIONS.md`, and a corpus
 >   measurement with 0 false positives against the parser where Splunk rejects the SPL.
 > - [ ] The lint stays advisory: no score, approval, gate or refusal changes.
+
+### N-14 CIM field reference and field-level checks (remainder of #13)
+
+**Closed in 0.22.9 (D-117, #31).** Discovery stores each model's field list from `eai:data`, including eval-calculation outputs. Readiness names the count and lists `Model.field` names the definition does not have (advisory, stays met). Stale summaries need a last-complete stamp; this lab's listing has none. Tagging is not checked. Scoring is unchanged.
 
 ### N-15 KV Store queries do not match an element of an array field on the 10.6.2.5 standalone lab (fixed in 0.17.1, D-095)
 

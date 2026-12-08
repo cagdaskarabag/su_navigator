@@ -1,6 +1,6 @@
 # Architecture — SUNavigator
 
-Status: 0.22.8 (build 48), 8 Dec 2026. Fenre findings as an eighth in-app document; facet `%2C`; KV bound on readiness/inventory/coverage; internal-index presence; scheduler-role hash in `uc_sync_state`; `weak` control-test verdict (D-116). Fixture import on Content Administration (D-115). Custom use cases use the same deploy workflow as provider content (D-113). The collections, routes and flows below describe the current code.
+Status: 0.22.9 (build 49), 8 Dec 2026. Adapted `source=` control tests; CIM field lists from live data models; extra L001 names (D-117). Fenre findings as an eighth in-app document; facet `%2C`; KV bound on readiness/inventory/coverage; internal-index presence; scheduler-role hash in `uc_sync_state`; `weak` control-test verdict (D-116). Fixture import on Content Administration (D-115). Custom use cases use the same deploy workflow as provider content (D-113). The collections, routes and flows below describe the current code.
 
 ## 1. Shape
 

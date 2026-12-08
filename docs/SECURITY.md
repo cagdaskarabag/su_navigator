@@ -1,6 +1,6 @@
 # Security model
 
-Status: 0.22.8 (8 Dec 2026; Fenre findings in Documentation, facet commas, KV bound, internal-index presence, scheduler-role hash, weak control-test verdict, D-116; fixture import on Content Administration, Node in CI, refusal-cap accepted, D-115; wording of five small defects, D-114; a use case written in the app can become a scheduled search under the same four-eyes, disabled-first and scheduler-owner rules as provider content, D-113; N-18 documented as a known limit; the validation figures below are those of 0.17.2, 30 Nov 2026). The trust boundaries and capability tables below describe the current code. The
+Status: 0.22.9 (8 Dec 2026; adapted `source=` control tests, CIM field lists, extra L001 names, D-117; Fenre findings in Documentation, facet commas, KV bound, internal-index presence, scheduler-role hash, weak control-test verdict, D-116; fixture import on Content Administration, Node in CI, refusal-cap accepted, D-115; wording of five small defects, D-114; a use case written in the app can become a scheduled search under the same four-eyes, disabled-first and scheduler-owner rules as provider content, D-113; N-18 documented as a known limit; the validation figures below are those of 0.17.2, 30 Nov 2026). The trust boundaries and capability tables below describe the current code. The
 "Patch" and "Hardening" sections are the history of each release and are kept as written.
 
 ## Current status (30 Nov 2026, 0.17.2)
