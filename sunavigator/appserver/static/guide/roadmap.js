@@ -7,7 +7,7 @@ define([], function () {
     "\n" +
     "## Where things stand at 0.22.10 (8 Dec 2026)\n" +
     "\n" +
-    "- 0.22.10 (8 Dec 2026): scheduler reassessment retries after a failed job; `adapted` only for search-clause `source=`; #32 checklist names the current paths (D-118). Unit tests; not a live run. #32 stays open; the human review is not done.\n" +
+    "- 0.22.10 (8 Dec 2026): scheduler reassessment retries after a failed job; `adapted` only for search-clause `source=`; #32 checklist names the current paths (D-118). Full live suite on 10.6.2.5 standalone: 87 tests, OK, 2 skipped. #32 stays open; the human review is not done. #42 stays open (this run is 10.6, not 10.4).\n" +
     "- 0.22.9 (8 Dec 2026): adapted `source=` control tests (#21), CIM field lists from live data models (#31), extra L001 lint names (#29) (D-117). Targeted live probes on 10.6.2.5; not a full live suite.\n" +
     "- 0.22.8 (8 Dec 2026): Fenre findings in Documentation (#20), facet commas (#26), KV bound (#24), internal-index presence (#19), scheduler-role hash (#17), weak control-test verdict (#22) (D-116). Unit and Node tests; not a live run.\n" +
     "- 0.22.7 (8 Dec 2026): fixture import on Content Administration (#40), Node in CI (#15), refusal-cap accepted (#46), #41 closed as unreproduced (D-115). Unit and Node tests; not a live run.\n" +
@@ -17,7 +17,7 @@ define([], function () {
     "- 0.22.3 (7 Dec 2026): CI reliability (PyYAML in the runner, both Python versions run) and one download per run for an unreadable release package (D-109). Live recheck the same day (28 tests OK, catalogue filters, App Administration as admin; N-18 known limit).\n" +
     "- 0.22.2 (7 Dec 2026): the two live-test defects from the 0.22.1 run and document versions (D-108). The next validation: rerun `LiveApiTest` and `LiveProviderNavigationTest` on the lab and check the catalogue filters in a browser after the table has loaded.\n" +
     "- 0.22.1 (7 Dec 2026): fixes from the first live run of 0.22.0 (D-107): readiness rows of withdrawn use cases, and two named KV Store array behaviours. The next validation: rerun the live suite on that lab with `scheduled_owner` set, then discovery, the two-person deployment and the browser steps.\n" +
-    "- Since 0.17.2 (none run on a live Splunk): use cases you write yourself (0.18.0), the Getting started box and Refresh (0.19.0), App Administration for the settings (0.20.0), the documents inside the app (0.21.0, seven since 0.22.0, eight including Fenre findings since 0.22.8), and in 0.22.0 tabs, folded small print, buttons hidden by role (#36) and a regrouped menu (D-105, D-106). A live check of 0.18.0 to 0.22.0 is the next validation to do.\n" +
+    "- Since 0.17.2: use cases you write yourself (0.18.0), the Getting started box and Refresh (0.19.0), App Administration for the settings (0.20.0), the documents inside the app (0.21.0, seven since 0.22.0, eight including Fenre findings since 0.22.8), and in 0.22.0 tabs, folded small print, buttons hidden by role (#36) and a regrouped menu (D-105, D-106). The 0.22.10 full live suite on 10.6.2.5 standalone covers the 0.18\u20130.22 paths that have live tests. It is not a browser walkthrough of every page.\n" +
     "\n" +
     "As at 0.17.2 (30 Nov 2026):\n" +
     "\n" +

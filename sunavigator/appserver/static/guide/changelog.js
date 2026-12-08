@@ -36,7 +36,7 @@ define([], function () {
     "- **#32.** The GitHub checklist is the 0.11.0 snapshot. The current-code paths (custom deploy, fixture import, App Administration writes, Sigma YAML, current deploy/approval/override, REST capabilities) are listed on the issue and in `docs/ISSUES_PENDING.md`. The human review itself is not done. #32 stays open.\n" +
     "- **SECURITY.md.** \"Current status\" is labelled as the 0.17.2 security-review baseline. The 0.22.10 status says #32 is still not done.\n" +
     "- **Not changed.** N-16, #42, deploy, four-eyes. No new features.\n" +
-    "- **Tests.** Unit tests of the failure lifecycle (grants change, job fails, retry; grants revert after a failed job) and of `eval source=foo`. Not a live run.\n" +
+    "- **Tests.** 1399 unit tests of the failure lifecycle (grants change, job fails, retry; grants revert after a failed job) and of `eval source=foo`. Full live suite on Splunk Enterprise 10.6.2.5 standalone (8 Dec 2026, GitHub, remote sync and conf writes on): 87 tests, OK, 2 skipped (Windows TA sourcetype rewrite; CIM Authentication stand-in unused). KV array behaviour: `element_match`. Not 10.4.x, not a search head cluster, not Cloud.\n" +
     "\n" +
     "## 0.22.9 (build 49), 8 Dec 2026\n" +
     "\n" +

@@ -8,10 +8,10 @@ GitHub Actions and the files it names. Rules for every session are in [AGENTS.md
 | Item | State |
 |---|---|
 | Repository | https://github.com/cagdaskarabag/su_navigator, default branch `main` |
-| Release | 0.22.10 (build 50) on `cursor/review-p1-p2-0-22-10` until CI is green and `main` is fast-forwarded. Tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only; the maintainer tags |
-| Tests | 1399 unit tests (also OK with `UCM_TEST_KV=element_match`); 22 Node test files, in CI |
-| Last CI | Previous green on `309e772` (0.22.9 docs). 0.22.10 CI after this push |
-| Last releases, in short | 0.22.8: Fenre findings, facets, KV bound, internals, scheduler hash, weak tests (D-116). 0.22.9: adapted `source=`, CIM fields, extra L001 (D-117). 0.22.10: scheduler reassessment retry, search-clause `source=` detection, #32 checklist (D-118). Still open: #32, #42 |
+| Release | 0.22.10 (build 50) on `main` (`125b503`). Live suite 8 Dec 2026: 87 tests, OK, skipped=2. Existing tags: 0.7.0 to 0.7.3, 0.10.0, 0.11.0 |
+| Tests | 1399 unit tests (also OK with `UCM_TEST_KV=element_match`); 22 Node test files, in CI; full live suite on this lab 8 Dec 2026 |
+| Last CI | Green on `125b503` (0.22.10 product). Docs-after-live CI after this push |
+| Last releases, in short | 0.22.8: Fenre findings, facets, KV bound, internals, scheduler hash, weak tests (D-116). 0.22.9: adapted `source=`, CIM fields, extra L001 (D-117). 0.22.10: scheduler reassessment retry, search-clause `source=` detection, #32 checklist (D-118); full live suite on 10.6.2.5 standalone. Still open: #32, #42 |
 
 ## 2. The lab
 

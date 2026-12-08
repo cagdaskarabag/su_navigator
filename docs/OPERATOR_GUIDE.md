@@ -35,7 +35,7 @@ sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each 
 
 ### 0.22.10
 
-0.22.10 (build 50) retries scheduler-role reassessment after a failed job, labels `adapted` only when a search clause filters on `source=`, and updates the #32 checklist for the current code (D-118). Unit tests; not a live run.
+0.22.10 (build 50) retries scheduler-role reassessment after a failed job, labels `adapted` only when a search clause filters on `source=`, and updates the #32 checklist for the current code (D-118). Full live suite on Splunk Enterprise 10.6.2.5 standalone (8 Dec 2026): 87 tests, OK, 2 skipped.
 
 - **Scheduler reassessment.** `hash` is the last successful grants fingerprint. A failed job does not advance it, so the next worker pass retries. `scheduler_roles` is an allowed job source (queued jobs from 0.22.8 were rejected before they ran).
 - **Control-test `source=`.** `eval source=foo` is not `adapted`. A genuine `source=` filter still is.
