@@ -7,7 +7,8 @@ from typing import Any, Dict, List, Optional, Sequence
 from ..errors import ValidationError
 from ..model.canonical import CRITICALITY_RANK, DOMAINS
 from ..storage import collections as C
-from ..storage.kvstore import DocumentStore
+from ..catalog.query import DEFAULT_KV_ROW_LIMIT
+from ..storage.kvstore import DocumentStore, capped_count, paged_query
 from .evidence import DATA_STATES
 from .scoring import STATES
 
@@ -89,10 +90,12 @@ def build_query(f: ReadinessFilter) -> Dict[str, Any]:
 
 
 class ReadinessQueryService:
-    def __init__(self, store: DocumentStore, max_page_size: int = 100, max_offset: int = 50000):
+    def __init__(self, store: DocumentStore, max_page_size: int = 100, max_offset: int = 50000,
+                 kv_row_limit: int = DEFAULT_KV_ROW_LIMIT):
         self.store = store
         self.max_page_size = max_page_size
         self.max_offset = max_offset
+        self.kv_row_limit = kv_row_limit
 
     def search(self, f: ReadinessFilter) -> Dict[str, Any]:
         if f.sort not in SORTS:
@@ -103,10 +106,13 @@ class ReadinessQueryService:
         query = build_query(f)
         rows = self.store.query(C.READINESS, query or None, sort=SORTS[f.sort], skip=f.offset,
                                 limit=count + 1, fields=list(LIST_FIELDS))
-        total: Optional[int] = self.store.count(C.READINESS, query or None) if f.with_total else None
+        total: Optional[int] = None
+        capped = False
+        if f.with_total:
+            total, capped = capped_count(self.store, C.READINESS, query or None, self.kv_row_limit)
         return {"items": rows[:count], "offset": f.offset, "count": count, "has_more": len(rows) > count,
                 "next_offset": f.offset + count if len(rows) > count else None,
-                "total": total, "sort": f.sort}
+                "total": total, "total_capped": bool(capped and f.with_total), "sort": f.sort}
 
     def _by_provider(self) -> Dict[str, Dict[str, int]]:
         """Assessments per provider and state, for the providers that have any (one count per provider and state)."""
@@ -126,9 +132,10 @@ class ReadinessQueryService:
         by_data_state = {s: self.store.count(C.READINESS, {"data_state": s}) for s in DATA_STATES}
         blockers: Dict[str, int] = {}
         gaps: Dict[str, int] = {}
-        for row in self.store.query(C.READINESS, {"$or": [{"state": "blocked"}, {"state": "not_ready"},
-                                                          {"state": "partially_ready"}]},
-                                    fields=["blockers", "gaps"]):
+        for row in paged_query(self.store, C.READINESS,
+                               {"$or": [{"state": "blocked"}, {"state": "not_ready"},
+                                        {"state": "partially_ready"}]},
+                               fields=["blockers", "gaps"]):
             for b in row.get("blockers") or []:
                 k = "%s:%s" % (b.get("type"), b.get("value"))
                 blockers[k] = blockers.get(k, 0) + 1
@@ -137,7 +144,8 @@ class ReadinessQueryService:
                 gaps[k] = gaps.get(k, 0) + 1
         top_gaps = sorted(gaps.items(), key=lambda kv: (-kv[1], kv[0]))[:15]
         top_blockers = sorted(blockers.items(), key=lambda kv: (-kv[1], kv[0]))[:15]
-        return {"by_state": by_state, "total": sum(by_state.values()), "by_data_state": by_data_state,
+        total, capped = capped_count(self.store, C.READINESS, None, self.kv_row_limit)
+        return {"by_state": by_state, "total": total, "total_capped": capped, "by_data_state": by_data_state,
                 "by_provider": self._by_provider(),
                 "top_gaps": [{"requirement": k, "use_cases": v} for k, v in top_gaps],
                 "top_blockers": [{"requirement": k, "use_cases": v} for k, v in top_blockers]}

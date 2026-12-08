@@ -1,6 +1,6 @@
 # Architecture — SUNavigator
 
-Status: 0.22.7 (build 47), 8 Dec 2026. Fixture import on Content Administration (D-115); no new route or collection. Custom use cases use the same deploy workflow as provider content (D-113). The collections, routes and flows below describe the current code.
+Status: 0.22.8 (build 48), 8 Dec 2026. Fenre findings as an eighth in-app document; facet `%2C`; KV bound on readiness/inventory/coverage; internal-index presence; scheduler-role hash in `uc_sync_state`; `weak` control-test verdict (D-116). Fixture import on Content Administration (D-115). Custom use cases use the same deploy workflow as provider content (D-113). The collections, routes and flows below describe the current code.
 
 ## 1. Shape
 
@@ -357,9 +357,11 @@ Full model: `docs/SECURITY.md`.
 ## 9. Known limitations
 
 * Total counts use a keys-only KV query and are therefore bounded by
-  `max_rows_per_query` (50,000 by default). The catalogue marks a total at the
-  bound (`total_capped`) and Administration warns near it; `[catalog] kv_row_limit`
-  tells the app the platform value (issue #14, D-065).
+  `max_rows_per_query` (50,000 by default). Catalogue, readiness, inventory and
+  coverage mark a total at the bound (`total_capped`); joins and coverage scans
+  page with skip/limit; the Platform card shows the limit and catalogue size
+  (issues #14, #24, D-065, D-116). `[catalog] kv_row_limit` tells the app the
+  platform value.
 * The SPL lint (`spl/lint.py`) is advisory, covers six rules shown wrong on Splunk
   10.2.9, does not expand macros and never changes a gate or score (D-065).
 * Free-text search is a case-insensitive substring match (all terms must

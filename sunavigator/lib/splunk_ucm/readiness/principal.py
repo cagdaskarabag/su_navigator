@@ -171,6 +171,13 @@ class PrincipalAccess:
     def fingerprint(self) -> str:
         return hashlib.sha1(json.dumps(self.to_dict(), sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
+    def grants_fingerprint(self) -> str:
+        """Hash of roles and index grants only. Filter text is not included (issue #17)."""
+        payload = {"roles": sorted(self.roles), "allowed": sorted(self.allowed),
+                   "disallowed": sorted(self.disallowed), "default": sorted(self.default),
+                   "status": self.status}
+        return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()[:32]
+
     def summary(self) -> Dict[str, Any]:
         """What the Overview card shows: no index lists, only the facts an operator needs."""
         return {"owner": self.owner, "status": self.status, "reason": self.reason, "roles": list(self.roles),
@@ -179,6 +186,9 @@ class PrincipalAccess:
                 "has_filter": bool(self.filters), "has_disallowed": bool(self.disallowed),
                 "default_indexes": len(self.default), "unreadable_roles": list(self.unreadable_roles),
                 "auth_type": self.auth_type}
+
+
+SCHEDULER_GRANTS_KEY = "scheduler::grants"
 
 
 def _get(transport: SplunkdTransport, path: str) -> Tuple[int, Dict[str, Any]]:

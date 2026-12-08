@@ -16,6 +16,8 @@ from splunk_ucm.readiness.query import ReadinessFilter, ReadinessQueryService
 from splunk_ucm.readiness.scoring import STATES, ScoringSettings, score
 from splunk_ucm.readiness.service import ReadinessService, ReadinessSettings, new_job
 from splunk_ucm.readiness.snapshot import EnvironmentSnapshot
+from splunk_ucm.readiness.principal import (PRINCIPAL_OK, PRINCIPAL_UNREADABLE, SCHEDULER_GRANTS_KEY,
+                                            PrincipalAccess)
 from splunk_ucm.readiness.worker import ReadinessWorker
 from splunk_ucm.storage import collections as C
 from splunk_ucm.storage.kvstore import InMemoryStore
@@ -387,6 +389,42 @@ class ReadinessWorkerTest(unittest.TestCase):
         job.update({"status": "running", "started_at": "2026-01-01T00:00:00Z"})
         worker.service.save_job(job)
         self.assertEqual(worker.expire_stale(), 1)
+
+    def _grants(self, allowed, filters=None):
+        return PrincipalAccess("ucm_scheduler", PRINCIPAL_OK, "", ["ucm_scheduler"], list(allowed),
+                               [], ["main"], filters or [])
+
+    def test_scheduler_grant_change_queues_an_assessment(self):
+        store = discovered_store()
+        holder = [self._grants(["*"])]
+        cfg = AppConfig({"deployment": {"scheduled_owner": "ucm_scheduler"},
+                         "readiness": {"auto_assess": "false"}})
+        worker = ReadinessWorker(store, cfg, lambda: True, principal_reader=lambda o: holder[0])
+        self.assertIsNone(worker.maybe_reschedule_on_principal_change())
+        doc = store.get(C.SYNC_STATE, SCHEDULER_GRANTS_KEY)
+        self.assertTrue(doc["hash"])
+        self.assertFalse(doc["reassessing"])
+        self.assertIsNone(worker.maybe_reschedule_on_principal_change())
+        holder[0] = self._grants(["main"])
+        job = worker.maybe_reschedule_on_principal_change()
+        self.assertEqual(job["source"], "scheduler_roles")
+        self.assertTrue(store.get(C.SYNC_STATE, SCHEDULER_GRANTS_KEY)["reassessing"])
+
+    def test_scheduler_fingerprint_omits_filter_text_and_survives_a_failed_read(self):
+        a = self._grants(["*"], ["index=secret"])
+        b = self._grants(["*"], ["index=other"])
+        self.assertEqual(a.grants_fingerprint(), b.grants_fingerprint())
+        self.assertNotEqual(a.grants_fingerprint(), self._grants(["main"]).grants_fingerprint())
+        store = discovered_store()
+        holder = [self._grants(["*"])]
+        cfg = AppConfig({"deployment": {"scheduled_owner": "ucm_scheduler"},
+                         "readiness": {"auto_assess": "false"}})
+        worker = ReadinessWorker(store, cfg, lambda: True, principal_reader=lambda o: holder[0])
+        worker.maybe_reschedule_on_principal_change()
+        old = store.get(C.SYNC_STATE, SCHEDULER_GRANTS_KEY)["hash"]
+        holder[0] = PrincipalAccess("ucm_scheduler", PRINCIPAL_UNREADABLE, "boom")
+        self.assertIsNone(worker.maybe_reschedule_on_principal_change())
+        self.assertEqual(store.get(C.SYNC_STATE, SCHEDULER_GRANTS_KEY)["hash"], old)
 
 
 class ReadinessApiTest(unittest.TestCase):

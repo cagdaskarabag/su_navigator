@@ -5,17 +5,23 @@ from typing import TYPE_CHECKING
 
 from ..discovery.health import environment_health
 from ..discovery.mapping import MappingService
+from ..catalog.query import DEFAULT_KV_ROW_LIMIT
 from ..discovery.query import InventoryFilter, InventoryQueryService, coverage
 from ..discovery.service import new_job as new_discovery_job
 from ..errors import ValidationError
-from ..readiness.principal import read_principal
+from ..readiness.principal import SCHEDULER_GRANTS_KEY, read_principal
 from ..readiness.query import ReadinessFilter, ReadinessQueryService
 from ..readiness.recommend import MAX_ITEMS as MAX_RECOMMENDATIONS, RecommendationService
 from ..readiness.service import new_job as new_readiness_job
 from .base import CAP_RUN_DISCOVERY, Request, Response, _int, _bool
+from ..storage import collections as C
 
 if TYPE_CHECKING:
     from .app import Context
+
+
+def _kv_row_limit(ctx: "Context") -> int:
+    return ctx.config.get_int("catalog", "kv_row_limit", DEFAULT_KV_ROW_LIMIT, 1000, 10000000)
 
 
 def get_inventory(ctx: "Context", req: Request) -> Response:
@@ -26,11 +32,11 @@ def get_inventory(ctx: "Context", req: Request) -> Response:
         sort=req.arg("sort", "count"), offset=_int(req.arg("offset"), 0, "offset"),
         count=_int(req.arg("count"), 25, "count"), with_total=req.arg("total", "1") != "0")
     max_page = ctx.config.get_int("catalog", "max_page_size", 100, 10, 500)
-    return Response(200, InventoryQueryService(ctx.store, max_page).search(f))
+    return Response(200, InventoryQueryService(ctx.store, max_page, kv_row_limit=_kv_row_limit(ctx)).search(f))
 
 
 def get_inventory_coverage(ctx: "Context", req: Request) -> Response:
-    return Response(200, coverage(ctx.store))
+    return Response(200, coverage(ctx.store, kv_row_limit=_kv_row_limit(ctx)))
 
 
 def get_environment_health(ctx: "Context", req: Request) -> Response:
@@ -104,12 +110,12 @@ def get_readiness(ctx: "Context", req: Request) -> Response:
         offset=_int(req.arg("offset"), 0, "offset"), count=_int(req.arg("count"), 25, "count"),
         with_total=req.arg("total", "1") != "0")
     max_page = ctx.config.get_int("catalog", "max_page_size", 100, 10, 500)
-    return Response(200, ReadinessQueryService(ctx.store, max_page).search(f))
+    return Response(200, ReadinessQueryService(ctx.store, max_page, kv_row_limit=_kv_row_limit(ctx)).search(f))
 
 
 def get_readiness_summary(ctx: "Context", req: Request) -> Response:
     svc = ctx.readiness_service()
-    out = ReadinessQueryService(ctx.store).summary()
+    out = ReadinessQueryService(ctx.store, kv_row_limit=_kv_row_limit(ctx)).summary()
     out["state"] = svc.state()
     out["jobs"] = svc.jobs(limit=10)
     discovery = ctx.discovery_service().state.state()
@@ -119,6 +125,8 @@ def get_readiness_summary(ctx: "Context", req: Request) -> Response:
     scheduler = read_principal(ctx.system_transport, owner).summary()
     scheduler["discovery_include_internal"] = bool(discovery.get("include_internal")) \
         if discovery.get("last_completed_at") else None
+    grants = ctx.store.get(C.SYNC_STATE, SCHEDULER_GRANTS_KEY) or {}
+    scheduler["roles_reassessing"] = bool(grants.get("reassessing"))
     out["scheduler"] = scheduler
     return Response(200, out)
 

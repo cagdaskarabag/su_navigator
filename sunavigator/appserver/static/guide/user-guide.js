@@ -3,7 +3,7 @@ define([], function () {
   return (
     "# SUNavigator user guide\n" +
     "\n" +
-    "This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.7 (build 47)**; most pictures were rendered from 0.22.0; Home (including Recommended next) was re-rendered from 0.22.4; Your own use cases and a custom Deploy tab were rendered from 0.22.5. Wording of five small defects (#34, #35, #37, #38, #39) is 0.22.6. Fixture import on Content Administration is 0.22.7. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.\n" +
+    "This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.8 (build 48)**; most pictures were rendered from 0.22.0; Home (including Recommended next) was re-rendered from 0.22.4; Your own use cases and a custom Deploy tab were rendered from 0.22.5. Wording of five small defects (#34, #35, #37, #38, #39) is 0.22.6. Fixture import on Content Administration is 0.22.7. Fenre findings in Documentation, facet commas, the KV bound, internal-index presence, scheduler-role hash and a weak control-test verdict are 0.22.8. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.\n" +
     "\n" +
     "Feedback is welcome: use the [SUNavigator feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml). What works, what does not and what is planned is in [FEATURE_STATUS.md](FEATURE_STATUS.md). Installation is in [OPERATOR_GUIDE.md](OPERATOR_GUIDE.md).\n" +
     "\n" +
@@ -61,6 +61,7 @@ define([], function () {
     "| Live suite before and after the empty-model cap (GitHub, remote sync and conf writes on) | 0.17.1 export, then 0.17.2 on Splunk Enterprise 10.6.2.5, standalone lab | 30 Nov 2026 | 87 tests each: OK, 3 skipped (ESCU not installed on the lab), 0 failed |\n" +
     "| Unit suite | 0.17.2, no Splunk | 30 Nov 2026 | 1286 tests, OK |\n" +
     "| Live suite and manual checks | 0.22.1 on Splunk Enterprise 10.6.2.5, standalone macOS lab (PostgreSQL KV backend) | 7 Dec 2026 | 84 tests, 2 failed (test defects, fixed in 0.22.2), 7 skipped; discovery, ESCU sync, custom use case, two-person deploy and restart persistence passed by REST. Pages: opened with Playwright over HTTP, no `undefined` text; the catalogue was still loading at the first screenshot, so its filters were not checked in the browser |\n" +
+    "| Unit suite and Node tests | 0.22.8, no Splunk | 8 Dec 2026 | Facet `%2C` encoding, KV bound on readiness/inventory/coverage, internal-index presence, scheduler-role hash, weak control-test verdict; Fenre findings as an eighth in-app document |\n" +
     "| Unit suite and Node tests | 0.22.7, no Splunk | 8 Dec 2026 | Node tests of Import fixtures on Content Administration (happy path, missing file, invalid JSON, 403) and that a reader does not get the button; CI runs the Node suites |\n" +
     "| Unit suite and Node tests | 0.22.6, no Splunk | 7 Dec 2026 | Unit tests of the audit-chain refusal and kvstore 401/403/500 split; Node tests of Check provider 403, the enable-blocked note, mapping delete confirmation and the kvstore badge |\n" +
     "| Unit suite and Node tests | 0.22.5, no Splunk | 7 Dec 2026 | 1378 unit tests, OK; the Node tests of the browser code (tabs, role-based hiding, Home recommendations, custom Save draft, Documentation viewer) all exit 0 |\n" +
@@ -553,7 +554,7 @@ define([], function () {
     "\n" +
     "**What it answers.** Where do I read how this works, without leaving Splunk?\n" +
     "\n" +
-    "**Documentation** (menu entry, `ucm_guide`; it was *User guide* in 0.21.x) shows the documents of the repository inside the app, without screenshots. They are the files in `docs/` as they were when the app was built, so they need neither GitHub nor a network connection. 0.22.0 shows seven: the **User guide**, the **Operator guide**, **Feature status**, **Security**, **Architecture**, **Roadmap** and the **Changelog**.\n" +
+    "**Documentation** (menu entry, `ucm_guide`; it was *User guide* in 0.21.x) shows the documents of the repository inside the app, without screenshots. They are the files in `docs/` as they were when the app was built, so they need neither GitHub nor a network connection. 0.22.0 shows seven: the **User guide**, the **Operator guide**, **Feature status**, **Security**, **Architecture**, **Roadmap** and the **Changelog**. 0.22.8 adds **Fenre findings** (F-01 to F-11, corrections, lint counts; nothing has been filed on Fenre).\n" +
     "\n" +
     "- A **contents list** on the left, a **search box** over the chapter titles, and **Previous** and **Next** buttons.\n" +
     "- **Open in the app** links at the top of a chapter go to the pages it is about, for example the use case chapter links to the Content Catalogue.\n" +
@@ -906,7 +907,7 @@ define([], function () {
     "## Limits\n" +
     "<a id=\"limits\"></a>\n" +
     "\n" +
-    "Known small defects are filed as issues. The status of each is in [ISSUES_PENDING.md](ISSUES_PENDING.md). Fixture import is on Content Administration since 0.22.7 (#40 closed). #34, #35, #37, #38 and #39 closed in 0.22.6. Buttons a role cannot use are left out since 0.22.0 (#36, closed). #43 and #45 were fixed in 0.11.1. The full feature list is in [FEATURE_STATUS.md](FEATURE_STATUS.md) and the roadmap in [ROADMAP.md](ROADMAP.md).\n" +
+    "Known small defects are filed as issues. The status of each is in [ISSUES_PENDING.md](ISSUES_PENDING.md). Fenre findings are in Documentation since 0.22.8 (#20). Fixture import is on Content Administration since 0.22.7 (#40 closed). #34, #35, #37, #38 and #39 closed in 0.22.6. Buttons a role cannot use are left out since 0.22.0 (#36, closed). #43 and #45 were fixed in 0.11.1. The full feature list is in [FEATURE_STATUS.md](FEATURE_STATUS.md) and the roadmap in [ROADMAP.md](ROADMAP.md).\n" +
     "\n" +
     "- No Enterprise Security output mode. The Platform card says behaviour with ES installed is unvalidated. ES 8.8.0 was checked on the decommissioned cluster only (29 Nov 2026).\n" +
     "- Not validated on Splunk Cloud. Not validated on a search head cluster for 0.17.x (see [the cluster section](#search-head-cluster)).\n" +

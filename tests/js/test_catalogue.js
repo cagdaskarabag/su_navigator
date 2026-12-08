@@ -240,6 +240,18 @@ Object.assign(tests, {
             catalog: { items: [], total: 0, offset: 0, count: 25, has_more: false } }, { search: "?provider=escu" });
         assert.ok(!/cannot match this filter yet/.test(v.root.textContent));
         assert.ok(/The provider filter and the other filters work/.test(v.root.textContent));
+    },
+    "a comma inside a facet value is encoded as %2C and existing separators stay commas": function () {
+        var ucm = require("./fake_dom").loadAmd("ucm_common.js");
+        assert.strictEqual(ucm.encodeFacetList(["Brute Force", "Windows"]), "Brute Force,Windows");
+        assert.strictEqual(ucm.encodeFacetList(["Foo, Bar", "Windows"]), "Foo%2C Bar,Windows");
+        assert.deepStrictEqual(ucm.decodeFacetList("Brute Force,Windows"), ["Brute Force", "Windows"]);
+        assert.deepStrictEqual(ucm.decodeFacetList("Foo%2C Bar,Windows"), ["Foo, Bar", "Windows"]);
+        assert.deepStrictEqual(ucm.decodeFacetList("a%252C"), ["a%2C"]);
+        var v = open({}, { search: "?story=Brute%20Force,Windows" });
+        assert.deepStrictEqual(lastParams(v).story, "Brute Force,Windows");
+        var comma = open({}, { search: "?story=Foo%252C%20Bar" });
+        assert.deepStrictEqual(lastParams(comma).story, "Foo%2C Bar");
     }
 });
 

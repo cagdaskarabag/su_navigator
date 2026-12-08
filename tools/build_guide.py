@@ -26,6 +26,7 @@ DOCUMENTS = [
     ("security", "docs/SECURITY.md"),
     ("architecture", "docs/ARCHITECTURE.md"),
     ("roadmap", "docs/ROADMAP.md"),
+    ("fenre-findings", "docs/FENRE_FINDINGS.md"),
     ("changelog", "CHANGELOG.md"),
 ]
 IMAGE_LINE = re.compile(r"^[ \t]*!\[[^\]]*\]\([^)\s]+\)[ \t]*$")

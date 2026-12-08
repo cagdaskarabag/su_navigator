@@ -52,6 +52,7 @@ class FakeSplunk:
         self.windows = []
         self.row_fields = row_fields
         self.error = error
+        self.empty_window_rows = []
 
     def ingest(self, event, index, sourcetype, source, host):
         self.ingests.append((index, sourcetype, source, host))
@@ -74,6 +75,8 @@ class FakeSplunk:
         self.windows.append((earliest, latest))
         if self.error is not None:
             raise self.error
+        if earliest == ct.EMPTY_WINDOW_EARLIEST:
+            return list(self.empty_window_rows)
         rows = []
         for event in self.events.get(marker, []):
             if "hit" in event:
@@ -253,7 +256,7 @@ class RunnerTest(unittest.TestCase):
         result = run.run(self.SPL, fixture(negative="", min_count=1))
         self.assertEqual(result["status"], "passed")
         self.assertIsNone(result["negative"])
-        self.assertEqual(len(splunk.searches), 1)
+        self.assertEqual(len(splunk.searches), 2)  # positive run + empty-window weak check
 
     def test_events_that_never_index_are_inconclusive_not_passed(self):
         run, _ = runner(splunk=FakeSplunk(indexed=False))
@@ -315,6 +318,22 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(ct.verdict({"pass": True}, None), "passed")
         self.assertEqual(ct.verdict({"pass": True}, {"pass": False}), "failed")
         self.assertEqual(ct.verdict({"pass": False}, None), "failed")
+
+    def test_empty_window_rows_downgrade_a_pass_to_weak(self):
+        splunk = FakeSplunk()
+        splunk.empty_window_rows = [{"_time": "2000-01-01", "count": 0}]
+        run, _ = runner(splunk=splunk)
+        result = run.run(self.SPL, fixture(negative="", min_count=1))
+        self.assertEqual(result["status"], "weak")
+        self.assertIn("no matching events", result["reason"])
+        self.assertEqual(result["empty_window_rows"], 1)
+        self.assertEqual(splunk.windows[-1], (ct.EMPTY_WINDOW_EARLIEST, ct.EMPTY_WINDOW_LATEST))
+
+    def test_strong_pass_stays_passed_when_the_empty_window_is_empty(self):
+        run, splunk = runner()
+        result = run.run(self.SPL, fixture(negative="", min_count=1))
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(splunk.windows[-1], (ct.EMPTY_WINDOW_EARLIEST, ct.EMPTY_WINDOW_LATEST))
 
 
 class ServiceTest(unittest.TestCase):

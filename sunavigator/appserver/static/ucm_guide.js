@@ -29,6 +29,7 @@ function ucmViewMain($, ucm) {
         { id: "security", title: "Security", file: "SECURITY.md", about: "The trust model, roles, guards and the security notes of each release." },
         { id: "architecture", title: "Architecture", file: "ARCHITECTURE.md", about: "Collections, routes, flows and how the parts fit together." },
         { id: "roadmap", title: "Roadmap", file: "ROADMAP.md", about: "Direction and the state of the open issues." },
+        { id: "fenre-findings", title: "Fenre findings", file: "FENRE_FINDINGS.md", about: "Content defects found in Fenre, with corrections. Nothing has been filed upstream." },
         { id: "changelog", title: "Changelog", file: "CHANGELOG.md", about: "Every release, newest first." }
     ];
     var docId = DOCS[0].id;

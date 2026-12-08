@@ -127,10 +127,11 @@ class AvailabilityFilterTest(unittest.TestCase):
         scan = CatalogQueryService(self.store, max_join_keys=1).search(CatalogFilter(availability=["ready"], count=2))
         self.assertEqual(join["items"], scan["items"])
 
-    def test_scan_path_refuses_an_unbounded_catalogue(self):
+    def test_scan_path_pages_an_unbounded_catalogue(self):
         small = CatalogQueryService(self.store, max_join_keys=1, max_scan=5)
-        with self.assertRaises(ValidationError):
-            small.search(CatalogFilter(availability=["ready"]))
+        out = small.search(CatalogFilter(availability=["ready"]))
+        self.assertGreater(out["total"], 0)
+        self.assertFalse(out.get("error"))
 
 
 class BookmarkFilterTest(unittest.TestCase):

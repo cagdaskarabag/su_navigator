@@ -17,6 +17,7 @@ from ..errors import PermissionDenied, UnsupportedOperation, ValidationError
 from ..platform.capabilities import PlatformProbe
 from ..platform.security_content import handoff_for, validated_text
 from ..secrets import get_secret
+from ..storage import collections as C
 from ..storage.repositories import CategoryRepository, ContentRepository, SyncStateRepository
 from .base import CAP_MANAGE_CONTENT, CAP_ADMIN, CAP_DEPLOY, CAP_RUN_DISCOVERY, Request, Response, _int, _bool
 from .routes_deployment import _deployment_view
@@ -236,6 +237,11 @@ def get_platform(ctx: "Context", req: Request) -> Response:
     out["security_content"] = {"es": overview["es"], "escu": overview["escu"], "read_at": overview["read_at"],
                                "note": "Read-only presence check with the app's system session. "
                                        + validated_text(overview["es"])}
+    limit = _kv_row_limit(ctx)
+    size = ctx.store.count(C.CATALOG, {"provider_status": "active"})
+    out["kv_row_limit"] = limit
+    out["catalogue_capped"] = size >= limit
+    out["catalogue_size"] = limit if out["catalogue_capped"] else size
     return Response(200, out)
 
 

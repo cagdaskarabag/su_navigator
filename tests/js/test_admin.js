@@ -188,6 +188,20 @@ var tests = {
         assert.ok(/not readable by this role/.test(t), t);
         assert.ok(!/kvstore\/status not readable by caller/.test(t), t);
     },
+    "the platform card shows the KV row bound and the catalogue size": function () {
+        var v = runView("ucm_content_admin.js", "ucm-admin", { sync: {}, categories: { categories: [] },
+            platform: { platform: "enterprise", version: "10.6.2.5", shc_member: false, capabilities: [],
+                security_content: {}, kv_row_limit: 50000, catalogue_size: 18233, catalogue_capped: false },
+            audit: { events: [] }, "catalog/facets": new Error("x") });
+        var t = v.root.textContent;
+        assert.ok(/max_rows_per_query = 50000/.test(t) && /catalogue = 18233/.test(t), t);
+        assert.ok(!/or more/.test(t), t);
+        var capped = runView("ucm_content_admin.js", "ucm-admin", { sync: {}, categories: { categories: [] },
+            platform: { platform: "enterprise", version: "10.6.2.5", shc_member: false, capabilities: [],
+                security_content: {}, kv_row_limit: 50, catalogue_size: 50, catalogue_capped: true },
+            audit: { events: [] }, "catalog/facets": new Error("x") });
+        assert.ok(/catalogue = 50 or more/.test(capped.root.textContent), capped.root.textContent);
+    },
     "the content source drop-down is built from the server list and names each licence": function () {
         var v = openSources();
         var select = sourceSelect(v);

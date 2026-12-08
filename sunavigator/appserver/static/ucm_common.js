@@ -118,6 +118,22 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
             el("strong", { text: title }), message ? el("div", { text: message }) : null);
     }
 
+    function encodeFacetList(values) {
+        return (values || []).map(function (v) {
+            return String(v).replace(/%/g, "%25").replace(/,/g, "%2C");
+        }).join(",");
+    }
+    function decodeFacetList(text) {
+        if (!text) { return []; }
+        return String(text).split(",").map(function (p) {
+            return p.replace(/%2[Cc]/g, ",").replace(/%25/g, "%");
+        }).filter(Boolean);
+    }
+    function totalPhrase(n, capped, noun) {
+        if (n === null || n === undefined || n === "") { return ""; }
+        return n + (capped ? " or more" : "") + (noun ? " " + noun : "");
+    }
+
     function queryParams() {
         var out = {};
         var search = window.location.search.replace(/^\?/, "");
@@ -882,8 +898,12 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
         if (s.has_disallowed) {
             card.appendChild(el("div", { "class": "ucm-sub", text: "The account's roles disallow some indexes (srchIndexesDisallowed wins over allowed)." }));
         }
+        if (s.roles_reassessing) {
+            card.appendChild(stateBox("info", "Scheduler roles changed, re-assessing.",
+                "Index grants on the scheduled owner changed; a readiness pass is queued."));
+        }
         if (s.discovery_include_internal === false) {
-            card.appendChild(el("div", { "class": "ucm-sub", text: "Discovery runs without internal indexes ([discovery] include_internal = false), so readiness shows internal indexes as not verified rather than present." }));
+            card.appendChild(el("div", { "class": "ucm-sub", text: "Discovery runs without internal indexes ([discovery] include_internal = false), so readiness shows internal indexes as present without scanning their events." }));
         }
         return card;
     }
@@ -895,7 +915,7 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
         return stateBox("warn", rows >= limit ? "The catalogue reached the KV Store row bound" : "The catalogue is close to the KV Store row bound",
             "The catalogue holds " + rows + " active use cases and the KV Store returns at most " + limit +
             " rows per query (limits.conf [kvstore] max_rows_per_query). Totals at that number are lower bounds, and filters " +
-            "that join readiness or bookmarks refuse above it. Raise the platform setting and set [catalog] kv_row_limit to " +
+            "that join readiness or bookmarks page past it. Raise the platform setting and set [catalog] kv_row_limit to " +
             "the same value (operator guide, section 12).");
     }
 
@@ -992,6 +1012,7 @@ define(["jquery", "splunk.util"], function ($, splunkUtil) {
     var api = {
         withMe: withMe, readOnlyNote: readOnlyNote, fold: fold, tabs: tabs,
         accessBadge: accessBadge, accessBox: accessBox, lintBox: lintBox, rowBoundNote: rowBoundNote, jobErrors: jobErrors, jobFailureBox: jobFailureBox, schedulerCard: schedulerCard,
+        encodeFacetList: encodeFacetList, decodeFacetList: decodeFacetList, totalPhrase: totalPhrase,
         modal: modal, qualityBadges: qualityBadges, QUALITY_FLAGS: QUALITY_FLAGS, providerBadge: providerBadge, providerLabel: providerLabel, refreshBar: refreshBar, selfApprovalBox: selfApprovalBox, reindexHint: reindexHint, notify: notify, confirmAction: confirmAction, askText: askText,
         get: get, post: post, postRaw: postRaw, el: el, clear: clear, badge: badge,
         criticalityBadge: criticalityBadge, chips: chips, stateBox: stateBox, queryParams: queryParams,

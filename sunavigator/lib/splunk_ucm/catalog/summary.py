@@ -32,8 +32,9 @@ SEARCH_DESCRIPTION_CHARS = 1500
 
 
 def _facet_values(values) -> list:
-    """Facet values travel comma separated in a request, so a comma inside a name becomes a space."""
-    cleaned = (" ".join(v.replace(",", " ").split()) for v in values if isinstance(v, str))
+    """Whitespace-normalised facet labels. A comma inside a name is kept (issue #26); the UI
+    writes it as ``%2C`` in the query string so it is not a separator."""
+    cleaned = (" ".join(v.split()) for v in values if isinstance(v, str))
     return dedupe(truncate(v, MAX_FACET_ITEM_CHARS) for v in cleaned if v)[:MAX_FACET_ITEMS]
 
 

@@ -51,6 +51,38 @@ class DocumentStore(abc.ABC):
         return len(self.query(collection, query, fields=["_key"]))
 
 
+# One KV query stops at limits.conf [kvstore] max_rows_per_query (default 50 000). Page one below
+# that so a full scan is complete (issue #24).
+QUERY_PAGE = 49999
+
+
+def paged_query(store: DocumentStore, collection: str, query: Optional[Dict[str, Any]] = None,
+                sort: Sort = (), fields: Optional[Sequence[str]] = None, page: int = QUERY_PAGE) -> List[Dict[str, Any]]:
+    """Read every matching row by paging. One KV query stops at max_rows_per_query; this does not."""
+    out: List[Dict[str, Any]] = []
+    skip = 0
+    size = max(1, int(page))
+    while True:
+        batch = store.query(collection, query, sort=sort, skip=skip, limit=size, fields=fields)
+        if not batch:
+            return out
+        out.extend(batch)
+        if len(batch) < size:
+            return out
+        skip += size
+        if skip > 10_000_000:
+            return out
+
+
+def capped_count(store: DocumentStore, collection: str, query: Optional[Dict[str, Any]],
+                 limit: int) -> Tuple[int, bool]:
+    """A count at ``limit`` is a lower bound: the KV Store returns at most that many keys."""
+    n = store.count(collection, query)
+    if n >= limit:
+        return limit, True
+    return n, False
+
+
 class KVStore(DocumentStore):
     """Splunk KV Store via REST (``storage/collections/data``)."""
 

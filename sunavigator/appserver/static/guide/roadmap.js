@@ -3,10 +3,11 @@ define([], function () {
   return (
     "# Roadmap\n" +
     "\n" +
-    "Status: 0.22.7 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.\n" +
+    "Status: 0.22.8 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.\n" +
     "\n" +
-    "## Where things stand at 0.22.7 (8 Dec 2026)\n" +
+    "## Where things stand at 0.22.8 (8 Dec 2026)\n" +
     "\n" +
+    "- 0.22.8 (8 Dec 2026): Fenre findings in Documentation (#20), facet commas (#26), KV bound (#24), internal-index presence (#19), scheduler-role hash (#17), weak control-test verdict (#22) (D-116). Unit and Node tests; not a live run.\n" +
     "- 0.22.7 (8 Dec 2026): fixture import on Content Administration (#40), Node in CI (#15), refusal-cap accepted (#46), #41 closed as unreproduced (D-115). Unit and Node tests; not a live run.\n" +
     "- 0.22.6 (7 Dec 2026): wording and layout for #34, #35, #37, #38, #39 (D-114). Unit and Node tests; not a live run.\n" +
     "- 0.22.5 (7 Dec 2026): custom use cases use the same deploy workflow as provider content (D-113). Unit and Node tests; live `custom/save` then `deployment/draft` on Splunk Enterprise 10.6.2.5 (7 Dec 2026). Next: D6\u2013D8 of adoption wait until Recommended next is used.\n" +
@@ -14,7 +15,7 @@ define([], function () {
     "- 0.22.3 (7 Dec 2026): CI reliability (PyYAML in the runner, both Python versions run) and one download per run for an unreadable release package (D-109). Live recheck the same day (28 tests OK, catalogue filters, App Administration as admin; N-18 known limit).\n" +
     "- 0.22.2 (7 Dec 2026): the two live-test defects from the 0.22.1 run and document versions (D-108). The next validation: rerun `LiveApiTest` and `LiveProviderNavigationTest` on the lab and check the catalogue filters in a browser after the table has loaded.\n" +
     "- 0.22.1 (7 Dec 2026): fixes from the first live run of 0.22.0 (D-107): readiness rows of withdrawn use cases, and two named KV Store array behaviours. The next validation: rerun the live suite on that lab with `scheduled_owner` set, then discovery, the two-person deployment and the browser steps.\n" +
-    "- Since 0.17.2 (none run on a live Splunk): use cases you write yourself (0.18.0), the Getting started box and Refresh (0.19.0), App Administration for the settings (0.20.0), the documents inside the app (0.21.0, seven since 0.22.0), and in 0.22.0 tabs, folded small print, buttons hidden by role (#36) and a regrouped menu (D-105, D-106). A live check of 0.18.0 to 0.22.0 is the next validation to do.\n" +
+    "- Since 0.17.2 (none run on a live Splunk): use cases you write yourself (0.18.0), the Getting started box and Refresh (0.19.0), App Administration for the settings (0.20.0), the documents inside the app (0.21.0, seven since 0.22.0, eight including Fenre findings since 0.22.8), and in 0.22.0 tabs, folded small print, buttons hidden by role (#36) and a regrouped menu (D-105, D-106). A live check of 0.18.0 to 0.22.0 is the next validation to do.\n" +
     "\n" +
     "As at 0.17.2 (30 Nov 2026):\n" +
     "\n" +
@@ -86,7 +87,7 @@ define([], function () {
     "## Scale and reliability\n" +
     "\n" +
     "- Background Reindex ([#25](https://github.com/cagdaskarabag/su_navigator/issues/25), closed). Done in 0.12.2: the page queues a job, the worker runs it, the page polls. Live: `GET catalog/reindex` on 10.6.2.5 showed a succeeded job.\n" +
-    "- Counts above the KV bound ([#24](https://github.com/cagdaskarabag/su_navigator/issues/24)).\n" +
+    "- Counts above the KV bound ([#24](https://github.com/cagdaskarabag/su_navigator/issues/24), closed in 0.22.8): readiness, inventory and coverage totals say \"or more\"; joins page; Platform card shows the limit.\n" +
     "\n" +
     "## Coverage and validation\n" +
     "\n" +
@@ -99,7 +100,7 @@ define([], function () {
     "\n" +
     "## Upstream content\n" +
     "\n" +
-    "- The Fenre findings (F-01 to F-11) stay in `docs/upstream/`. They are not filed on the Fenre project ([#20](https://github.com/cagdaskarabag/su_navigator/issues/20), closed as not planned, D-072).\n" +
+    "- The Fenre findings (F-01 to F-11) are in the app as **Fenre findings** ([FENRE_FINDINGS.md](FENRE_FINDINGS.md), 0.22.8). The working list stays in `docs/upstream/`. They are not filed on the Fenre project ([#20](https://github.com/cagdaskarabag/su_navigator/issues/20), closed as not planned, D-072).\n" +
     "\n" +
     "## Not planned without evidence of demand\n" +
     "\n" +

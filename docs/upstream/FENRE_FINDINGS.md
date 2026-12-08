@@ -2,7 +2,8 @@
 
 Status: report for the product owner. **Nothing has been filed on the Fenre repository.**
 This file is the working list; each entry has the evidence and a suggested fix, so an
-issue can be written from it.
+issue can be written from it. The in-app Documentation page shows the same findings
+as [FENRE_FINDINGS.md](../FENRE_FINDINGS.md) (SUNavigator 0.22.8).
 
 * Source: Fenre `main` at `0e21f019` (2026-11-23), `content/` and `samples/` (94 fixtures).
 * Method: `tools/controltest_campaign.py` (SUNavigator 0.8.8, decision D-064) ran each

@@ -14,7 +14,8 @@ use case, plus the manifest's ``expected`` block. For a deployed revision the ru
    ``expected.min_count`` result rows, at most ``expected.max_count`` when set, and
    must satisfy every ``expected.fields`` assertion; a negative run needs no rows.
 
-Verdicts: ``passed``, ``failed`` (the search ran and the assertions did not hold),
+Verdicts: ``passed``, ``weak`` (the search also returns rows on an empty window),
+``failed`` (the search ran and the assertions did not hold),
 ``content_error`` (Splunk reported a search error on the test data),
 ``inconclusive`` (the data was not searchable in time, the receiver failed or the
 search timed out) and ``not_runnable`` (the SPL cannot be scoped to the test index).
@@ -54,6 +55,10 @@ MAX_FIXTURES_PER_IMPORT = 2000
 MAX_EVENTS_PER_FIXTURE = 1000
 WINDOW_EARLIEST = "-10y"
 WINDOW_LATEST = "+1d"
+# A window with no fixture events (2000-01-01 00:00–01:00 UTC). A pass that still
+# returns rows here is ``weak`` (empty timechart buckets, coalesce defaults; issue #22).
+EMPTY_WINDOW_EARLIEST = "946684800"
+EMPTY_WINDOW_LATEST = "946688400"
 MAX_RESULT_ROWS = 1000
 SETTLE_SECONDS = 45.0
 _SETTLE_STEP = 1.0
@@ -911,7 +916,17 @@ class ControlTestRunner:
                 problems.append("field %s: %s" % (item["name"], failure))
         if negative is not None and not negative["pass"]:
             problems.append("negative run returned %d rows, expected none" % negative["rows"])
-        return dict(base, status=verdict(positive, negative), reason="; ".join(problems))
+        status = verdict(positive, negative)
+        if status == "passed":
+            try:
+                scoped = scope_to_test_index(spl, self.test_index, positive_marker)
+                empty = self.run_search(scoped, positive_marker, EMPTY_WINDOW_EARLIEST, EMPTY_WINDOW_LATEST)
+            except (ContentError, NotRunnable, TimeoutError, UcmError):
+                empty = []
+            if empty:
+                return dict(base, status="weak", empty_window_rows=len(empty),
+                            reason="the search also returns rows with no matching events")
+        return dict(base, status=status, reason="; ".join(problems))
 
 
     def _sourcetype_note(self, positive: Dict[str, Any], marker: str, fixture: Dict[str, Any]) -> List[str]:

@@ -1,5 +1,6 @@
 # Issues: what to close, what stays open, what to file
 
+*Update at 0.22.8 (2026-12-08): Fenre findings in-app (#20); #26 facet commas; #24 KV bound; #19 internal-index presence; #17 scheduler-role hash; #22 weak control-test verdict (D-116).*
 *Update at 0.22.7 (2026-12-08): #40 fixture import on Content Administration; #15 Node in CI; #46 refusal-cap accepted; #41 closed as unreproduced; #20 closed as not planned (D-115).*
 *Update at 0.22.6 (2026-12-07): wording/layout #34, #35, #37, #38, #39 closed (D-114).*
 *Update at 0.22.5 (2026-12-07): N-17 built (D-113); N-18 closed as a known limit (D-110); N-16 kept as accepted.*
@@ -329,6 +330,8 @@ repository has no labels today; the "Labels" line is a suggestion.
 
 ### N-01 Re-assess readiness when the scheduler account's roles change
 
+**Closed in 0.22.8 (D-116, #17).** The worker hashes roles and index grants (not filter text) into `uc_sync_state`. A change queues a readiness job; Overview says "scheduler roles changed, re-assessing". The two-interval lab proof is not in this release.
+
 *Labels: enhancement, readiness.*
 
 **Title:** Mark stored readiness assessments stale when the scheduler account's role changes
@@ -400,6 +403,8 @@ token reads both, so the owner's roles are resolved and the requirement is `met`
 the Cloud half stays with #3.
 
 ### N-03 Requirements on internal indexes are `unverified` when `include_internal = false`
+
+**Closed in 0.22.8 (D-116, #19).** A listed internal index is `met` (`present_not_scanned`). No new tstats over internals. A missing name stays unverified.
 
 *Labels: enhancement, readiness.*
 
@@ -496,6 +501,8 @@ the Cloud half stays with #3.
 
 ### N-06 Weak passes in control tests on empty buckets and defaulted values
 
+**Closed in 0.22.8 (D-116, #22).** After a pass the runner repeats the search on an empty window; rows there make the verdict `weak`. The six Fenre IDs were not re-run live.
+
 *Labels: bug, control tests.*
 
 **Title:** Control tests: do not report a pass when a `timechart` returns empty buckets or `coalesce` supplies the defaults
@@ -553,6 +560,8 @@ the Cloud half stays with #3.
 > - [ ] The populated check is run against a real CIM model and the result is recorded in D-067's successor.
 
 ### N-08 Mark bounded counts beyond the catalogue and page the join scan
+
+**Closed in 0.22.8 (D-116, #24).** Readiness, inventory and coverage carry `total_capped`. Joins and coverage scans page. The Platform card shows the limit and catalogue size.
 
 *Labels: scalability, enhancement.*
 
@@ -615,6 +624,8 @@ the Cloud half stays with #3.
 > - [ ] Latency of other REST calls during a reindex is measured and does not regress.
 
 ### N-10 A comma in a facet name is lost
+
+**Closed in 0.22.8 (D-116, #26).** Facet values keep commas. The UI writes `%2C`; a plain comma remains the separator.
 
 *Labels: bug, catalogue.*
 

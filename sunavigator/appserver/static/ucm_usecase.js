@@ -735,6 +735,7 @@ function ucmViewMain($, ucm) {
 
     var CONTROL_TEST_TEXT = {
         passed: "The deployed search returned rows for the fixture's positive events and none for its negative events.",
+        weak: "The search also returns rows with no matching events (empty time buckets or defaulted values).",
         failed: "The deployed search did not behave as the fixture expects.",
         content_error: "The search failed with an error while it ran on the test data. The error belongs to the search or the " +
             "data, not to access or time, so fix the content or the fixture and run the test again.",
@@ -742,7 +743,7 @@ function ucmViewMain($, ucm) {
         not_runnable: "The search cannot be scoped to the test index, so it was not run against any index.",
         no_fixture: "No control fixture is imported for this use case."
     };
-    var CONTROL_TEST_KIND = { passed: "info", failed: "error", content_error: "error" };
+    var CONTROL_TEST_KIND = { passed: "info", weak: "warn", failed: "error", content_error: "error" };
 
     function windowBound(value) {
         var n = /^\d+$/.test(String(value)) ? parseInt(value, 10) : NaN;

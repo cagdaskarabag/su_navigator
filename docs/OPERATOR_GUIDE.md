@@ -1,10 +1,10 @@
-# SUNavigator 0.22.7 — operator guide
+# SUNavigator 0.22.8 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.22.7**. It is written for a single Splunk Enterprise instance
+0.22.8**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install, and says where a search head cluster with a
 deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0 on release 0.16.1, D-089; not re-run on 0.17.x).
 Splunk Cloud is **not** validated and not planned (D-078, D-090).
@@ -22,6 +22,7 @@ Related documents (design, not how-to):
 | [SECURITY.md](SECURITY.md) | Trust boundaries, roles, ACLs |
 | [DECISIONS.md](DECISIONS.md) | Recorded product decisions |
 | [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Work packages and validation status |
+| [FENRE_FINDINGS.md](FENRE_FINDINGS.md) | Fenre content defects F-01 to F-11, corrections and lint counts (in the app as **Fenre findings**) |
 | [ISSUES_PENDING.md](ISSUES_PENDING.md) | Issues the code resolves, issues that stay open, drafts of new issues |
 | [HANDOVER.md](HANDOVER.md) | Developer handover: code layout, build, test and release, open work, gotchas |
 
@@ -31,6 +32,18 @@ Related documents (design, not how-to):
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.22.8
+
+0.22.8 (build 48) is Fenre findings in Documentation, facet commas, the KV row bound on more counts, internal-index presence, a scheduler-role hash, and a weak control-test verdict (D-116). Covered by unit and Node tests; not a live run.
+
+- **Fenre findings.** Documentation includes **Fenre findings** (F-01 to F-11, corrections, lint). Nothing has been filed on Fenre. (#20)
+- **Facet commas.** A comma inside a facet name is stored and filtered (`%2C` in the URL). Existing comma-separated URLs stay two values. (#26)
+- **KV bound.** Readiness, inventory and coverage totals say "or more" at the row limit. Joins page. The Platform card shows `max_rows_per_query = N; catalogue = M`. (#24)
+- **Internal indexes.** With the default `include_internal = false`, a listed `_internal` / `_audit` requirement is met as present, events not scanned. (#19)
+- **Scheduler roles.** A change of roles or index grants queues a re-assessment; Overview says "scheduler roles changed, re-assessing". Not proven across two live worker intervals. (#17)
+- **Weak control tests.** A pass that also returns rows on an empty window is `weak`. (#22)
+- **Not changed.** Deploy, four-eyes, N-16, N-18, Recommended next, custom deploy (D-113).
 
 ### 0.22.7
 
@@ -1233,7 +1246,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.22.7.tar.gz
+# writes dist/sunavigator-0.22.8.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -1251,11 +1264,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.7.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.8.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.7.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.8.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -2180,13 +2193,15 @@ only after you run validation on that use case (next section).
 A sourcetype whose newest event is older than `[readiness] stale_hours`
 (default 24) is treated as partial (stale), not fully met.
 
-**Internal indexes (`[discovery] include_internal`).** Discovery does not scan
-`_internal`, `_audit` and other `_` indexes unless `include_internal = true` (default
-`false`). A requirement on an internal index is then **not verified** ("internal
-indexes are not scanned"), not "index not defined" (0.8.7). A sourcetype that is not
-found gets the same note. Set it to `true` in `local/ucm.conf` if you want those
-indexes inventoried; that does not change who can search them. The scheduler
-requirement ("runs as ...: index access", §4) is separate and does not depend on it.
+**Internal indexes (`[discovery] include_internal`).** Discovery lists every index
+(including `_internal` and `_audit`) but does not `tstats` internal indexes unless
+`include_internal = true` (default `false`). A requirement on a listed internal index
+is then **met** as present, with the note that events were not scanned (0.22.8, #19).
+A name that is not in the inventory stays **not verified**. A sourcetype that is not
+found still notes that internals were not scanned. Set `include_internal = true` in
+`local/ucm.conf` if you want event-level scans of those indexes; that does not change
+who can search them. The scheduler requirement ("runs as ...: index access", §4) is
+separate and does not depend on it.
 
 **Data models: installed is not populated (issue #13, 0.9.1; cap in 0.17.2, D-097).** A CIM data model
 requirement is **met** when the model's definition is installed (code `model_present`),
@@ -2380,7 +2395,7 @@ after a deploy or a content change; they do not change the deployment state.
    and the provider; importing again replaces that provider's fixtures. The
    same POST is `POST ucm/controltest/import` (JSON body).
 4. On a deployed use case, use **Run control test**. The card shows `passed`,
-   `failed`, `content_error`, `inconclusive`, `not_runnable` or `no_fixture`, with the
+   `failed`, `weak`, `content_error`, `inconclusive`, `not_runnable` or `no_fixture`, with the
    row counts, the search window, one line per field check and the revision that
    was run.
 
@@ -2404,7 +2419,8 @@ Verdicts:
 
 | Verdict | Meaning | What to do |
 |---|---|---|
-| `passed` | Rows and checks as the manifest says. | A pass can be weak: a `timechart` returns empty buckets and a `coalesce` default returns a row without any data selected. Add `fields` checks to such a sample. |
+| `passed` | Rows and checks as the manifest says, and an empty window returns no rows. | Strong pass. |
+| `weak` | The search also returns rows with no matching events (empty time buckets or defaulted values). | Add `fields` checks, or fix the search so it is silent with no data. |
 | `failed` | The search ran; rows or field checks do not match. | The search and the sample disagree; read the reason, find which is wrong. |
 | `content_error` | Splunk reported an error running the search on the test data. | Fix the search (or the sample); the message is shown. It says nothing about access. |
 | `inconclusive` | The events were not all searchable in time, the search timed out, or splunkd could not be reached. | Run it again; check the test index and splunkd. |
@@ -3029,7 +3045,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.22.7)
+## 12. Known limitations (0.22.8)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -3111,11 +3127,12 @@ by design.
   not evaluate search filters (`srchFilter`), time-window limits or quotas, and it
   cannot see inside macros, data models, tags, event types, `index=*`, `map`,
   `savedsearch` or `loadjob`; those are reported as not verified, never as met. A role
-  change does not mark stored assessments stale: press **Assess**. Role reads were validated on a search head cluster
+  change queues a re-assessment (0.22.8, #17: the worker hashes roles and index grants; Overview says
+  "scheduler roles changed, re-assessing"). The two-interval lab proof is not in this release. Role reads were validated on a search head cluster
   with local roles (D-089, N-02). Roles mapped from LDAP or SAML were checked on a standalone instance (D-094), not on a
-  cluster; Splunk Cloud was not tested (#17 is open).
-- Discovery scans internal indexes only with `[discovery] include_internal = true`
-  (§6.4); until then requirements on internal indexes stay `unverified` (#19).
+  cluster; Splunk Cloud was not tested.
+- Discovery does not `tstats` internal indexes unless `[discovery] include_internal = true`
+  (§6.4). A listed internal index is met as present without an event scan (0.22.8, #19).
 - Recommended next (D-060, D-111) is an ordering heuristic with starting weights that are
   not calibrated. MITRE gain compares technique ids exactly (a sub-technique does not
   credit its parent). Eligibility (0.22.4) leaves out an unmet required product and data
@@ -3175,10 +3192,12 @@ by design.
   filter on `source=`, call a lookup that needs the customer's data, or read data the
   rewrite cannot redirect). 12 searches use `match()` as a search term and never match
   whatever the data (a Fenre content defect, F-03 in `docs/upstream/FENRE_FINDINGS.md`;
-  the SPL lint now flags it). A pass on a `timechart` or on `coalesce` defaults is weak.
-  Test-index events are not removed by the app. Tracking: issues #5 and #6 are resolved by
-  the 0.8.8 campaign; what is left is #20 (upstream report), #21 (`source=` searches), #22 (weak passes) and #23 (re-run
-  with add-ons). Email and webhook actions are built in 0.9.5 (D-072; issue #28 is closed).
+  the SPL lint now flags it; see [FENRE_FINDINGS.md](FENRE_FINDINGS.md)). A pass on a
+  `timechart` or on `coalesce` defaults is the `weak` verdict (0.22.8, #22). Test-index
+  events are not removed by the app. Tracking: issues #5 and #6 are resolved by the 0.8.8
+  campaign; #20 is documented in-app (not filed upstream); #22 is the `weak` verdict.
+  What is left is #21 (`source=` searches) and N-07 (re-run with add-ons). Email and
+  webhook actions are built in 0.9.5 (D-072; issue #28 is closed).
 
 **Access control**
 
@@ -3199,7 +3218,7 @@ by design.
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.22.7.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.22.8.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**

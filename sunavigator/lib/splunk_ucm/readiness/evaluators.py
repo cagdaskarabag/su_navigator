@@ -144,12 +144,16 @@ def eval_index(req, snap: EnvironmentSnapshot, settings: EvaluationSettings):
         doc = snap.indexes.get(name.lower())
         if not doc:
             continue
-        if (doc.get("is_internal") or name.startswith("_")) and not snap.include_internal:
-            return _internal_not_scanned(doc.get("name") or name)
         row = {"name": doc.get("name"), "status": doc.get("status"), "window_count": doc.get("window_count"),
                "age_seconds": doc.get("age_seconds"), "disabled": doc.get("disabled")}
         if doc.get("status") != "active" or doc.get("disabled"):
             return result(NOT_MET, "index_unavailable", "Index exists but is disabled or no longer listed.", [row])
+        internal = doc.get("is_internal") or name.startswith("_")
+        if internal and not snap.include_internal:
+            return result(MET, "present_not_scanned",
+                          "%s is present on this search head. Discovery ran without internal indexes "
+                          "([discovery] include_internal = false), so its events were not scanned."
+                          % (doc.get("name") or name), [row])
         if not doc.get("window_count"):
             return result(PARTIAL, "index_empty", "Index exists but had no events in the discovery window.", [row])
         return result(MET, "present", "Index has events in the discovery window.", [row])

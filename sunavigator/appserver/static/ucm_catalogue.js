@@ -31,7 +31,7 @@ function ucmViewMain($, ucm) {
     var AVAILABILITY = ucm.READINESS_STATES.concat(["not_assessed"]);
     var state = { sort: initial.sort || "id", offset: parseInt(initial.offset || "0", 10) || 0,
         bookmarked: initial.bookmarked === "1" };
-    MULTI.forEach(function (k) { state[k] = initial[k] ? initial[k].split(",").filter(Boolean) : []; });
+    MULTI.forEach(function (k) { state[k] = ucm.decodeFacetList(initial[k] || ""); });
     TEXT.forEach(function (k) { state[k] = initial[k] || ""; });
     var categories = [];
     var facets = { review_statuses: [], regulations: [], quality_flags: [], domains: {}, categories: {}, criticality: {},
@@ -446,7 +446,7 @@ function ucmViewMain($, ucm) {
 
     function persist() {
         var out = { sort: state.sort, offset: state.offset, bookmarked: state.bookmarked ? "1" : "" };
-        MULTI.forEach(function (k) { out[k] = state[k].join(","); });
+        MULTI.forEach(function (k) { out[k] = ucm.encodeFacetList(state[k]); });
         TEXT.forEach(function (k) { out[k] = state[k]; });
         ucm.setQueryParams(out);
     }
@@ -456,7 +456,7 @@ function ucmViewMain($, ucm) {
         persist();
         ucm.clear(results).appendChild(el("div", { "class": "ucm-loading", text: "Loading…" }));
         var params = { offset: state.offset, count: PAGE, sort: state.sort };
-        MULTI.forEach(function (k) { if (state[k].length) { params[k] = state[k].join(","); } });
+        MULTI.forEach(function (k) { if (state[k].length) { params[k] = ucm.encodeFacetList(state[k]); } });
         TEXT.forEach(function (k) { if (state[k]) { params[k] = state[k]; } });
         if (state.bookmarked) { params.bookmarked = "1"; }
         ucm.get("catalog", params).done(function (data) {

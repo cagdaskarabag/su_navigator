@@ -52,7 +52,7 @@ var tests = {
         assert.ok(/Can search internal indexes \(_internal, _audit\)no/.test(t), t);
         assert.ok(/still report success/.test(t) && /\* does not include internal indexes/.test(t), t);
         assert.ok(/Discovery scans internal indexesno/.test(t), t);
-        assert.ok(/include_internal = false/.test(t), t);
+        assert.ok(/include_internal = false/.test(t) && /present without scanning/.test(t), t);
     },
     "scheduler card names the wide index reach and drops the note when it is narrowed": function () {
         var wide = ucm.schedulerCard(view()).textContent;
@@ -76,6 +76,10 @@ var tests = {
         var t = ucm.schedulerCard(view({ status: "unreadable", reason: "splunkd refused to read the user (HTTP 403)", internal_access: null })).textContent;
         assert.ok(/could not be read/.test(t) && /HTTP 403/.test(t) && /not verified/.test(t) && /does not block deployment/.test(t), t);
         assert.ok(!/Can search internal/.test(t), t);
+    },
+    "scheduler card says re-assessing when roles changed": function () {
+        var t = ucm.schedulerCard(view({ roles_reassessing: true })).textContent;
+        assert.ok(/Scheduler roles changed, re-assessing/.test(t), t);
     },
     "scheduler card notes a filter and disallowed indexes": function () {
         var t = ucm.schedulerCard(view({ has_filter: true, has_disallowed: true })).textContent;

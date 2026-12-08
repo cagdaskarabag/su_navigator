@@ -474,7 +474,8 @@ class IncludeInternalTest(unittest.TestCase):
         s = snap([{"kind": "index", "name": "_internal", "status": "active", "is_internal": True,
                    "window_count": 0}], state={"last_completed_at": "t", "include_internal": False})
         out = evaluate(self.index_req("_internal"), s, EvaluationSettings())
-        self.assertEqual((out["status"], out["code"]), (UNVERIFIED, "internal_not_scanned"))
+        self.assertEqual((out["status"], out["code"]), (MET, "present_not_scanned"))
+        self.assertIn("events were not scanned", out["detail"])
         self.assertIn("include_internal = false", out["detail"])
 
     def test_missing_internal_name_is_also_unverified_not_undefined(self):

@@ -27,6 +27,19 @@ define([], function () {
     "  `admin`) can read the settings page and is refused on write (`conf_write_denied`). An `admin` session writes, including\n" +
     "  stanza names with a colon. The worker picking up a changed interval was not shown. D-110.\n" +
     "\n" +
+    "## 0.22.8 (build 48), 8 Dec 2026\n" +
+    "\n" +
+    "Decision D-116. Fenre findings in the app; facet commas; KV bound; internal-index presence; scheduler-role hash; weak control-test verdict.\n" +
+    "\n" +
+    "- **Fenre findings (#20).** Documentation includes **Fenre findings** (`docs/FENRE_FINDINGS.md`): F-01 to F-11, corrections, lint counts. Nothing has been filed on Fenre. The working list stays in `docs/upstream/`.\n" +
+    "- **Facet commas (#26).** A comma inside a story or data-source name is stored and filtered. The UI writes it as `%2C`; a plain comma is still the separator, so existing URLs stay two values.\n" +
+    "- **KV bound (#24).** Readiness, inventory and coverage totals say \"or more\" at the row limit. Joins and coverage scans page instead of stopping. The Platform card shows `max_rows_per_query = N; catalogue = M`.\n" +
+    "- **Internal indexes (#19).** With the default `include_internal = false`, a listed `_internal` / `_audit` requirement is met as present, with the note that events were not scanned. No new search over internals.\n" +
+    "- **Scheduler roles (#17).** The worker hashes roles and index grants. A change queues a re-assessment; Overview says \"scheduler roles changed, re-assessing\". Filter text is not stored. Not proven across two live worker intervals.\n" +
+    "- **Weak control-test verdict (#22).** A pass that also returns rows on an empty window is `weak`. Strong passes unchanged. The six Fenre IDs were not re-run live.\n" +
+    "- **Not changed.** Deploy, four-eyes, N-16, N-18, Recommended next, custom deploy (D-113). #21, #29, #31, #32, #42 stay open.\n" +
+    "- **Tests.** 1391 unit tests. New tests for facet commas, KV paging, internal-index presence, scheduler-role hash and the weak control-test verdict. Node tests of the encoder, the platform card, scheduler copy and the Fenre findings document. Not a live run.\n" +
+    "\n" +
     "## 0.22.7 (build 47), 8 Dec 2026\n" +
     "\n" +
     "Decision D-115. Fixture import on Content Administration, Node in CI, refusal-cap accepted.\n" +

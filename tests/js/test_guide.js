@@ -8,9 +8,10 @@ var runView = require("./fake_dom").runView;
 var ROOT = path.join(__dirname, "..", "..");
 var STATIC = path.join(ROOT, "sunavigator", "appserver", "static");
 var BASE = "../app/sunavigator/guide/";
-var IDS = ["user-guide", "operator-guide", "feature-status", "security", "architecture", "roadmap", "changelog"];
+var IDS = ["user-guide", "operator-guide", "feature-status", "security", "architecture", "roadmap", "fenre-findings", "changelog"];
 var SOURCES = { "user-guide": "docs/USER_GUIDE.md", "operator-guide": "docs/OPERATOR_GUIDE.md", "feature-status": "docs/FEATURE_STATUS.md",
-    "security": "docs/SECURITY.md", "architecture": "docs/ARCHITECTURE.md", "roadmap": "docs/ROADMAP.md", "changelog": "CHANGELOG.md" };
+    "security": "docs/SECURITY.md", "architecture": "docs/ARCHITECTURE.md", "roadmap": "docs/ROADMAP.md",
+    "fenre-findings": "docs/FENRE_FINDINGS.md", "changelog": "CHANGELOG.md" };
 
 function bundled(id) {
     var out;

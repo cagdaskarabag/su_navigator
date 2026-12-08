@@ -164,7 +164,7 @@ function ucmViewMain($, ucm) {
                 el("td", {}, ucm.resultBadges(it.counts, it.unverified))));
         });
         return el("div", {},
-            el("div", { "class": "ucm-summary-line", text: data.total + " use cases" }),
+            el("div", { "class": "ucm-summary-line", text: ucm.totalPhrase(data.total, data.total_capped, "use cases") }),
             el("table", { "class": "ucm-table" }, el("thead", {}, head), body),
             ucm.pager(data.offset, data.count, data.total, data.has_more, function (offset) {
                 state.offset = offset;

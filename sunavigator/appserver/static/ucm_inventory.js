@@ -30,6 +30,10 @@ function ucmViewMain($, ucm) {
 
     function renderCoverage(cov) {
         var wrap = el("div", { "class": "ucm-cards", id: "ucm-coverage" });
+        if (cov.total_capped) {
+            wrap.appendChild(el("div", { "class": "ucm-sub", text: "Catalogue count reached the KV Store row bound (" +
+                cov.kv_row_limit + "); figures may be a lower bound." }));
+        }
         ["sourcetype", "index", "datamodel", "addon"].forEach(function (k) {
             var c = cov[k] || { wanted: 0, found: 0, missing: 0 };
             wrap.appendChild(el("div", { "class": "ucm-card" },
@@ -175,7 +179,7 @@ function ucmViewMain($, ucm) {
                 el("td", {}, ucm.badge(row.status, row.status === "active" ? "ok" : "warn"))));
         });
         return el("div", {},
-            el("div", { "class": "ucm-summary-line", text: (data.total || data.items.length) + " sources" }),
+            el("div", { "class": "ucm-summary-line", text: ucm.totalPhrase(data.total || data.items.length, data.total_capped, "sources") }),
             el("table", { "class": "ucm-table" }, el("thead", {}, head), body),
             ucm.pager(data.offset, data.count, data.total, data.has_more, function (offset) {
                 state.offset = offset;

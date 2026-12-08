@@ -3425,3 +3425,17 @@ as drift.
 * **Tests.** Node tests of Import fixtures in `test_admin.js`; a reader does not get the button (`test_simplify.js`). CI runs the Node suites on both Python matrix jobs.
 * **Not in this release.** Playwright, #21/#22, #24, #31, #32, #42, D6–D8.
 
+## D-116 Fenre findings in-app; facet commas; KV bound; internal-index presence; scheduler-role hash; weak control-test verdict
+*0.22.8 (8 Dec 2026).*
+
+* **Context.** GitHub #20 (closed as not planned: findings stay in this repository), #26, #24, #19, #17, #22. The remaining open issues that need a product pick (#21) or a lab (#29, #31, #42) or a human review (#32) stay open.
+* **Decision.** Ship them together as 0.22.8. Unit and Node tests; not a live run.
+  * #20. `docs/FENRE_FINDINGS.md` is an eighth in-app document (Documentation: **Fenre findings**). The working list stays in `docs/upstream/`. Nothing is filed on Fenre.
+  * #26. Facet values keep commas. The UI writes `%2C` inside a value; a plain comma remains the separator, so existing URLs are unchanged.
+  * #24. Readiness, inventory and coverage counts carry `total_capped`. Joins and coverage scans page with skip/limit instead of stopping at 49 999. The Platform card shows `max_rows_per_query = N; catalogue = M`.
+  * #19. An internal index that discovery listed is `met` (`present_not_scanned`) when `include_internal = false`. No new tstats over internals. A name that is not in the inventory stays unverified.
+  * #17. The worker hashes the scheduler account's roles and index grants (not filter text) into `uc_sync_state`. A change queues a readiness job and the Overview card says "scheduler roles changed, re-assessing". A failed read leaves the last hash. The two-interval lab proof is not in this release.
+  * #22. After a pass, the runner repeats the scoped search on an empty window (2000-01-01). Rows there make the verdict `weak`. Strong passes are unchanged. The six Fenre IDs were not re-run live.
+* **Tests.** Unit tests of `%2C` split, `_facet_values`, paged joins, bounded readiness/inventory/coverage counts, `eval_index` presence, grants fingerprint, worker re-queue, empty-window `weak`. Node tests of encode/decode, the Platform bound line, the scheduler card.
+* **Not in this release.** #21 (source= searches), #29, #31, #32, #42, Playwright, D6–D8, filing Fenre upstream.
+

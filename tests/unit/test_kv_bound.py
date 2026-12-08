@@ -3,7 +3,8 @@ import unittest
 import helpers  # noqa: F401  (sets sys.path)
 
 from splunk_ucm.catalog.query import DEFAULT_KV_ROW_LIMIT, CatalogFilter, CatalogQueryService
-from splunk_ucm.errors import ValidationError
+from splunk_ucm.discovery.query import InventoryFilter, InventoryQueryService, coverage
+from splunk_ucm.readiness.query import ReadinessFilter, ReadinessQueryService
 from splunk_ucm.storage import collections as C
 from splunk_ucm.storage.kvstore import InMemoryStore
 from unit.test_api_worker import call, make_ctx
@@ -51,27 +52,42 @@ class TotalBoundTest(unittest.TestCase):
     def test_default_limit_matches_the_kv_store_default(self):
         self.assertEqual(DEFAULT_KV_ROW_LIMIT, 50000)
 
-    def test_a_scan_that_hits_the_bound_is_refused_not_cut_off(self):
+    def test_a_scan_that_hits_the_bound_is_paged_to_completion(self):
         store = loaded_store()
         keys, _ = seed(store)
-        svc = CatalogQueryService(store, 100, max_scan=len(keys) - 4, kv_row_limit=len(keys) - 3)
+        svc = CatalogQueryService(store, 100, max_scan=max(1, len(keys) - 4), kv_row_limit=len(keys) + 10)
         for filters in ({"availability": ["ready", "partially_ready", "not_ready", "blocked", "insufficient_evidence"]},
                         {"availability": ["not_assessed"]}):
-            with self.assertRaises(ValidationError) as ctx:
-                svc.search(CatalogFilter(**filters))
-            self.assertEqual(ctx.exception.details["limit"], len(keys) - 4)
+            out = svc.search(CatalogFilter(**filters))
+            self.assertIn("items", out)
+            self.assertFalse(out["total_capped"])
 
-    def test_bookmark_scan_is_bounded_too(self):
+    def test_bookmark_scan_is_paged_too(self):
         store = loaded_store()
         keys, _ = seed(store)
         from unit.test_catalog_filters import bookmark
         for key in keys[:6]:
             bookmark(store, "alice", key)
-        svc = CatalogQueryService(store, 100, max_scan=5, kv_row_limit=6)
-        with self.assertRaises(ValidationError):
-            svc.search(CatalogFilter(bookmarked=True), "alice")
-        ok = CatalogQueryService(store, 100, max_scan=6, kv_row_limit=7).search(CatalogFilter(bookmarked=True), "alice")
-        self.assertEqual(ok["total"], 6)
+        out = CatalogQueryService(store, 100, max_scan=5, kv_row_limit=100).search(
+            CatalogFilter(bookmarked=True), "alice")
+        self.assertEqual(out["total"], 6)
+
+    def test_readiness_inventory_and_coverage_flag_the_bound(self):
+        store = BoundedStore(50)
+        store.batch_save(C.READINESS, [{"_key": "r%05d" % i, "state": "ready", "score_sort": i}
+                                       for i in range(70)])
+        store.batch_save(C.ENVIRONMENT_SOURCES, [{"_key": "e%05d" % i, "kind": "pair", "status": "active",
+                                                  "sort_key": "e%05d" % i} for i in range(70)])
+        store.batch_save(C.CATALOG, [{"_key": "k%05d" % i, "provider_status": "active",
+                                      "sourcetypes": [], "indexes": [], "datamodels": [],
+                                      "addons": [], "addon_ids": []} for i in range(70)])
+        r = ReadinessQueryService(store, kv_row_limit=50).search(ReadinessFilter())
+        self.assertEqual((r["total"], r["total_capped"]), (50, True))
+        inv = InventoryQueryService(store, kv_row_limit=50).search(InventoryFilter())
+        self.assertEqual((inv["total"], inv["total_capped"]), (50, True))
+        cov = coverage(store, kv_row_limit=50)
+        self.assertTrue(cov["total_capped"])
+        self.assertEqual(cov["catalog_total"], 50)
 
 
 class ApiBoundTest(unittest.TestCase):

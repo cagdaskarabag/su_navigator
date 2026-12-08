@@ -6,7 +6,8 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from ..errors import ValidationError
 from ..storage import collections as C
-from ..storage.kvstore import DocumentStore
+from ..catalog.query import DEFAULT_KV_ROW_LIMIT, DEFAULT_MAX_SCAN
+from ..storage.kvstore import DocumentStore, capped_count, paged_query
 from .apps import app_candidates
 
 KINDS = ("index", "pair", "app", "datamodel", "macro", "lookup", "eventtype")
@@ -68,10 +69,12 @@ def build_query(f: InventoryFilter) -> Dict[str, Any]:
 
 
 class InventoryQueryService:
-    def __init__(self, store: DocumentStore, max_page_size: int = 100, max_offset: int = 50000):
+    def __init__(self, store: DocumentStore, max_page_size: int = 100, max_offset: int = 50000,
+                 kv_row_limit: int = DEFAULT_KV_ROW_LIMIT):
         self.store = store
         self.max_page_size = max_page_size
         self.max_offset = max_offset
+        self.kv_row_limit = kv_row_limit
 
     def search(self, f: InventoryFilter) -> Dict[str, Any]:
         if f.sort not in SORTS:
@@ -84,17 +87,20 @@ class InventoryQueryService:
                                 skip=f.offset, limit=count + 1)
         has_more = len(rows) > count
         total: Optional[int] = None
+        capped = False
         if f.with_total:
-            total = self.store.count(C.ENVIRONMENT_SOURCES, query or None)
+            total, capped = capped_count(self.store, C.ENVIRONMENT_SOURCES, query or None, self.kv_row_limit)
         return {"items": rows[:count], "offset": f.offset, "count": count, "has_more": has_more,
                 "next_offset": f.offset + count if has_more else None,
-                "total": total, "sort": f.sort}
+                "total": total, "total_capped": bool(capped and f.with_total), "sort": f.sort}
 
 
-def coverage(store: DocumentStore) -> Dict[str, Any]:
+def coverage(store: DocumentStore, kv_row_limit: int = DEFAULT_KV_ROW_LIMIT,
+             page: int = DEFAULT_MAX_SCAN) -> Dict[str, Any]:
     """Compare catalogue requirement values against discovered environment sources."""
-    catalog = store.query(C.CATALOG, {"provider_status": "active"},
-                          fields=["sourcetypes", "indexes", "datamodels", "addons", "addon_ids"])
+    catalog = paged_query(store, C.CATALOG, {"provider_status": "active"},
+                          fields=["sourcetypes", "indexes", "datamodels", "addons", "addon_ids"],
+                          page=page)
     wanted = {"sourcetype": set(), "index": set(), "datamodel": set(), "addon": set()}
     addon_ids: Dict[str, int] = {}
     for row in catalog:
@@ -105,20 +111,23 @@ def coverage(store: DocumentStore) -> Dict[str, Any]:
         for name, sb in row.get("addon_ids") or []:
             addon_ids.setdefault(name, sb)
     present = {
-        "sourcetype": {r.get("sourcetype") for r in store.query(
-            C.ENVIRONMENT_SOURCES, {"kind": "pair", "status": "active"}, fields=["sourcetype"])
+        "sourcetype": {r.get("sourcetype") for r in paged_query(
+            store, C.ENVIRONMENT_SOURCES, {"kind": "pair", "status": "active"},
+            fields=["sourcetype"], page=page)
             if r.get("sourcetype")},
-        "index": {r.get("name") for r in store.query(
-            C.ENVIRONMENT_SOURCES, {"kind": "index", "status": "active"}, fields=["name"])
+        "index": {r.get("name") for r in paged_query(
+            store, C.ENVIRONMENT_SOURCES, {"kind": "index", "status": "active"},
+            fields=["name"], page=page)
             if r.get("name")},
-        "datamodel": {r.get("name") for r in store.query(
-            C.ENVIRONMENT_SOURCES, {"kind": "datamodel", "status": "active"}, fields=["name"])
+        "datamodel": {r.get("name") for r in paged_query(
+            store, C.ENVIRONMENT_SOURCES, {"kind": "datamodel", "status": "active"},
+            fields=["name"], page=page)
             if r.get("name")},
         "addon": set(),
     }
     installed = set()
-    for r in store.query(C.ENVIRONMENT_SOURCES, {"kind": "app", "status": "active"},
-                         fields=["name", "label", "package_id"]):
+    for r in paged_query(store, C.ENVIRONMENT_SOURCES, {"kind": "app", "status": "active"},
+                         fields=["name", "label", "package_id"], page=page):
         installed.update(str(r.get(f) or "").lower() for f in ("name", "label", "package_id"))
     installed.discard("")
     for name in wanted["addon"]:
@@ -131,4 +140,8 @@ def coverage(store: DocumentStore) -> Dict[str, Any]:
         missing = sorted(v for v in values if v not in present[kind])
         out[kind] = {"wanted": len(values), "found": len(found), "missing": len(missing),
                      "missing_values": missing[:50]}
+    n, capped = capped_count(store, C.CATALOG, {"provider_status": "active"}, kv_row_limit)
+    out["catalog_total"] = n
+    out["total_capped"] = capped
+    out["kv_row_limit"] = kv_row_limit
     return out

@@ -98,7 +98,7 @@ class SummaryFieldsTest(unittest.TestCase):
 
     def test_values_are_cleaned_capped_and_comma_free(self):
         from splunk_ucm.catalog import summary as S
-        self.assertEqual(S._facet_values(["a, b", "  a  b ", "", 5, "x" * 500]), ["a b", "x" * 199 + "\u2026"])
+        self.assertEqual(S._facet_values(["a, b", "  a  b ", "", 5, "x" * 500]), ["a, b", "a b", "x" * 199 + "\u2026"])
         self.assertEqual(len(S._facet_values(["s%d" % i for i in range(100)])), S.MAX_FACET_ITEMS)
 
     def test_the_detail_view_lists_them_too(self):

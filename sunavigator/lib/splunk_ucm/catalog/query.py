@@ -13,7 +13,7 @@ from ..model.canonical import CRITICALITY_RANK, DIFFICULTIES, DOMAINS
 from ..readiness.scoring import STATES as READINESS_STATES
 from ..storage import collections as C
 from ..storage.elements import element_path
-from ..storage.kvstore import DocumentStore
+from ..storage.kvstore import DocumentStore, paged_query
 from .quality import QUALITY_FLAGS
 from .summary import STATUS_ACTIVE, STATUS_WITHDRAWN
 
@@ -216,11 +216,7 @@ class CatalogQueryService:
         return allowed
 
     def _bounded(self, collection: str, query: Optional[Dict[str, Any]], fields: Sequence[str]) -> List[Dict[str, Any]]:
-        rows = self.store.query(collection, query, fields=list(fields), limit=self.max_scan + 1)
-        if len(rows) > self.max_scan:
-            raise ValidationError("too many rows for this filter; narrow the other filters first",
-                                  {"limit": self.max_scan})
-        return rows
+        return paged_query(self.store, collection, query, fields=list(fields), page=self.max_scan)
 
     def _availability_keys(self, values: Sequence[str], base_query: Dict[str, Any]) -> Set[str]:
         states = [v for v in values if v != NOT_ASSESSED]
@@ -231,20 +227,14 @@ class CatalogQueryService:
             assessed = {r["_key"] for r in self._bounded(C.READINESS, None, ["_key"])}
             # Only the use cases the other filters already select (by default the active ones): withdrawn
             # entries have no readiness result and would otherwise all count as not assessed.
-            every = self.store.query(C.CATALOG, base_query or None, fields=["_key"], limit=self.max_scan + 1)
-            if len(every) > self.max_scan:
-                raise ValidationError("too many use cases for this filter; narrow the other filters first",
-                                      {"limit": self.max_scan})
+            every = paged_query(self.store, C.CATALOG, base_query or None, fields=["_key"], page=self.max_scan)
             keys.update(r["_key"] for r in every if r["_key"] not in assessed)
         return keys
 
     def _scan_page(self, query: Dict[str, Any], f: CatalogFilter, count: int, allowed: Set[str]) -> Dict[str, Any]:
         """Key set too long for one request: order and filter keys here, then fetch only the page."""
-        ordered = self.store.query(C.CATALOG, query or None, sort=SORTS[f.sort], fields=["_key"],
-                                   limit=self.max_scan + 1)
-        if len(ordered) > self.max_scan:
-            raise ValidationError("too many use cases for this filter; narrow the other filters first",
-                                  {"limit": self.max_scan})
+        ordered = paged_query(self.store, C.CATALOG, query or None, sort=SORTS[f.sort], fields=["_key"],
+                              page=self.max_scan)
         matching = [r["_key"] for r in ordered if r["_key"] in allowed]
         page_keys = matching[f.offset:f.offset + count + 1]
         by_key = {r["_key"]: r for r in self.store.query(C.CATALOG, {"_key": {"$in": page_keys}},

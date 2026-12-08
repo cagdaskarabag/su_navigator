@@ -532,7 +532,11 @@ function ucmViewMain($, ucm) {
                     return [el("dt", { text: c.name.replace(/_/g, " ") }), el("dd", {},
                         roleDenied ? ucm.badge("not readable by this role", "neutral") : statusBadge(c.status),
                         roleDenied ? null : el("span", { "class": "ucm-sub", text: " " + (c.evidence || "") }))];
-                }).concat(securityRow(p.security_content)))));
+                }).concat(securityRow(p.security_content)).concat(p.kv_row_limit ? [[
+                    el("dt", { text: "KV Store row bound" }),
+                    el("dd", { "class": "ucm-mono", text: "max_rows_per_query = " + p.kv_row_limit +
+                        "; catalogue = " + p.catalogue_size + (p.catalogue_capped ? " or more" : "") })
+                ]] : []))));
         }).fail(function (err) {
             ucm.clear(platformCard).appendChild(ucm.stateBox("error", "Platform capabilities unavailable.", err.message));
         });

@@ -14,6 +14,23 @@ if TYPE_CHECKING:
 log = get_logger(__name__)
 
 
+def split_csv(value: str) -> List[str]:
+    """Comma separates values; ``%2C`` (any case) is a comma inside a value; ``%25`` is a percent.
+
+    Existing URLs that used a plain comma as the separator are unchanged. A value that itself
+    contains a comma is written ``%2C`` (issue #26). Decode ``%2C`` before ``%25`` so a stored
+    percent-two-C (``%252C``) stays three characters.
+    """
+    if not value:
+        return []
+    parts: List[str] = []
+    for raw in value.split(","):
+        if not raw:
+            continue
+        parts.append(raw.replace("%2C", ",").replace("%2c", ",").replace("%25", "%"))
+    return parts
+
+
 CAP_MANAGE_CONTENT = "ucm_manage_content"
 CAP_ADMIN = "ucm_admin"
 CAP_RUN_DISCOVERY = "ucm_run_discovery"
@@ -35,7 +52,7 @@ class Request:
     def args(self, name: str) -> List[str]:
         out: List[str] = []
         for v in self.query.get(name, []):
-            out.extend(p for p in v.split(",") if p)
+            out.extend(split_csv(v))
         return out
 
     def json(self) -> Dict[str, Any]:
