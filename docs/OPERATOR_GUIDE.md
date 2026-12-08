@@ -1,10 +1,10 @@
-# SUNavigator 0.22.6 — operator guide
+# SUNavigator 0.22.7 — operator guide
 
 **SUNavigator** is a use-case navigator for Splunk Enterprise. It discovers, assesses,
 selects, validates and deploys monitoring use cases.
 
 This is the install, usage and troubleshooting guide for **SUNavigator
-0.22.6**. It is written for a single Splunk Enterprise instance
+0.22.7**. It is written for a single Splunk Enterprise instance
 (search head + indexer on one host), including a local macOS install, and says where a search head cluster with a
 deployer differs (§3.7; validated on Splunk 10.6.2.5 with indexer peers and Enterprise Security 8.8.0 on release 0.16.1, D-089; not re-run on 0.17.x).
 Splunk Cloud is **not** validated and not planned (D-078, D-090).
@@ -31,6 +31,15 @@ Related documents (design, not how-to):
 
 The assessment, CMMC score, POA&M and evidence-snapshot module, added in 0.10.0, was **retired in 0.14.0** (D-086). The
 sections under "0.10.0", "0.11.0" and "0.13.0" describe how it worked when each release shipped; 0.14.0 removes it.
+
+### 0.22.7
+
+0.22.7 (build 47) is fixture import on Content Administration, Node in CI, and the accepted refusal-cap note (D-115). Covered by unit and Node tests; not a live run.
+
+- **Import fixtures.** Content sources: choose a control-test fixture file and **Import fixtures**. Needs `ucm_manage_content`. Same POST as `POST ucm/controltest/import`. Importing again replaces that provider's fixtures. (#40)
+- **Node in CI.** The workflow installs Node 20 and runs the browser-module tests. Playwright is not built; Splunk Web stays a hand check. (#15)
+- **Refusal audit limits.** The D-080 cap is accepted; operators use `splunkd_access` for a flood. Does not close #32. (#46)
+- **Not changed.** Deploy, four-eyes, N-16, N-18, Recommended next, custom deploy (D-113).
 
 ### 0.22.6
 
@@ -1224,7 +1233,7 @@ Placeholders used below:
 
 ```bash
 ./tools/package.sh
-# writes dist/sunavigator-0.22.6.tar.gz
+# writes dist/sunavigator-0.22.7.tar.gz
 ```
 
 The tarball has a single top-level folder `sunavigator/`
@@ -1242,11 +1251,11 @@ then fails in the UI with `500 Internal Server Error` even though splunkd is
 still unpacking. Use the CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.6.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.7.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 # first install: omit -update
 # upgrade of an existing copy:
-$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.6.tar.gz \
+$SPLUNK_HOME/bin/splunk install app /path/to/sunavigator-0.22.7.tar.gz \
   -update 1 -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -2366,9 +2375,10 @@ after a deploy or a content change; they do not change the deployment state.
    indexes): `ucm_controltest` or the name in `[controltest] index`.
 2. Build the fixtures from a checkout of the Fenre content:
    `python3 tools/ucm_cli.py build-control-fixtures --samples <fenre>/samples --output fixtures.json`.
-3. Upload them as a content manager: `POST ucm/controltest/import` with the JSON
-   file as body. The response gives the count and the batch hash. Importing
-   again replaces the fixtures of that provider.
+3. On Content Administration, Content sources: choose the fixture file and
+   **Import fixtures**. Needs `ucm_manage_content`. The page reports the count
+   and the provider; importing again replaces that provider's fixtures. The
+   same POST is `POST ucm/controltest/import` (JSON body).
 4. On a deployed use case, use **Run control test**. The card shows `passed`,
    `failed`, `content_error`, `inconclusive`, `not_runnable` or `no_fixture`, with the
    row counts, the search window, one line per field check and the revision that
@@ -3019,7 +3029,7 @@ Full table: [ARCHITECTURE.md §6](ARCHITECTURE.md).
 
 ---
 
-## 12. Known limitations (0.22.6)
+## 12. Known limitations (0.22.7)
 
 Each item says where to read more and ends with its tracking: an issue number on GitHub, a draft
 (`N-nn`) in `docs/ISSUES_PENDING.md` that has not been filed yet, or "no issue" for a limit that is
@@ -3127,7 +3137,7 @@ by design.
   outside the server-side guard rails and audit (issue #11). It refuses SPL it cannot
   show (§6.2a); `[interactive_search] enabled = false` removes it. A user without the
   `search` capability sees the button disabled; that case is covered by unit tests, not
-  by a lab check (issue #15). Required mitigations of issue #11 are implemented (D-058, D-062); what
+  by a lab check. Required mitigations of issue #11 are implemented (D-058, D-062); what
   remains is the accepted residual risk of no SUN audit.
 - Since 0.11.0 the browser guard refuses a command that is in none of its lists unless the server has validated the
   search and cleared it; it is a convenience in front of Splunk's role checks, not a boundary (D-080).
@@ -3181,14 +3191,15 @@ by design.
 
 **Tests**
 
-- The UI scripts have Node-based tests of their logic, not browser tests; Splunk Web
-  itself is checked by hand on the lab: issue #15. Open items overall: issue #16.
+- The UI scripts have Node-based tests of their logic (run in CI since 0.22.7); they
+  are not browser tests. Splunk Web itself is checked by hand on the lab. Playwright
+  is not built. Open items overall: issue #16.
 
 ---
 
 ## 13. Quick start checklist
 
-1. `splunk install app sunavigator-0.22.6.tar.gz` then `splunk restart`.
+1. `splunk install app sunavigator-0.22.7.tar.gz` then `splunk restart`.
 2. `splunk show kvstore-status` → `ready` (macOS: §9.2 if stuck on `starting`).
 3. Open **SUNavigator → Administration**; all platform pills green.
 4. **Check provider for categories** → tick **9** → **Synchronize**, **or**

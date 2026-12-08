@@ -1,6 +1,6 @@
 # SUNavigator user guide
 
-This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.6 (build 46)**; most pictures were rendered from 0.22.0; Home (including Recommended next) was re-rendered from 0.22.4; Your own use cases and a custom Deploy tab were rendered from 0.22.5. Wording of five small defects (#34, #35, #37, #38, #39) is 0.22.6. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.
+This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.7 (build 47)**; most pictures were rendered from 0.22.0; Home (including Recommended next) was re-rendered from 0.22.4; Your own use cases and a custom Deploy tab were rendered from 0.22.5. Wording of five small defects (#34, #35, #37, #38, #39) is 0.22.6. Fixture import on Content Administration is 0.22.7. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.
 
 Feedback is welcome: use the [SUNavigator feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml). What works, what does not and what is planned is in [FEATURE_STATUS.md](FEATURE_STATUS.md). Installation is in [OPERATOR_GUIDE.md](OPERATOR_GUIDE.md).
 
@@ -58,6 +58,7 @@ The guide mixes evidence from several runs. The table says what each one covers.
 | Live suite before and after the empty-model cap (GitHub, remote sync and conf writes on) | 0.17.1 export, then 0.17.2 on Splunk Enterprise 10.6.2.5, standalone lab | 30 Nov 2026 | 87 tests each: OK, 3 skipped (ESCU not installed on the lab), 0 failed |
 | Unit suite | 0.17.2, no Splunk | 30 Nov 2026 | 1286 tests, OK |
 | Live suite and manual checks | 0.22.1 on Splunk Enterprise 10.6.2.5, standalone macOS lab (PostgreSQL KV backend) | 7 Dec 2026 | 84 tests, 2 failed (test defects, fixed in 0.22.2), 7 skipped; discovery, ESCU sync, custom use case, two-person deploy and restart persistence passed by REST. Pages: opened with Playwright over HTTP, no `undefined` text; the catalogue was still loading at the first screenshot, so its filters were not checked in the browser |
+| Unit suite and Node tests | 0.22.7, no Splunk | 8 Dec 2026 | Node tests of Import fixtures on Content Administration (happy path, missing file, invalid JSON, 403) and that a reader does not get the button; CI runs the Node suites |
 | Unit suite and Node tests | 0.22.6, no Splunk | 7 Dec 2026 | Unit tests of the audit-chain refusal and kvstore 401/403/500 split; Node tests of Check provider 403, the enable-blocked note, mapping delete confirmation and the kvstore badge |
 | Unit suite and Node tests | 0.22.5, no Splunk | 7 Dec 2026 | 1378 unit tests, OK; the Node tests of the browser code (tabs, role-based hiding, Home recommendations, custom Save draft, Documentation viewer) all exit 0 |
 | Live custom deploy | 0.22.5 on Splunk Enterprise 10.6.2.5, standalone macOS lab | 7 Dec 2026 | `POST custom/save` then `POST deployment/draft` returned 200; `GET usecase` offered `draft`; `GET ucm/me` returned the four capability booleans; the custom record was retired |
@@ -505,7 +506,7 @@ Pictures: the table and the states are rendered from 0.22.0 (made-up data). The 
 
 A control test replays a fixture (sample events for one use case) into the index `ucm_controltest`, runs the deployed search over the fixture's time window, and compares the result with what the fixture expects. The card shows `passed` or `failed` with the reasons, the revision tested, the test index, the search window and who ran it.
 
-Fixtures come from the Fenre sample files. I built one file with `python3 tools/ucm_cli.py build-control-fixtures --samples <fenre>/samples --output fixtures.json` and imported it as the content manager (94 fixtures). I found no button for the import in the app, so I sent it to `POST /services/ucm/controltest/import` from the browser session. Not verified on this Splunk: whether another import path exists in the UI.
+Fixtures come from the Fenre sample files. Build one file with `python3 tools/ucm_cli.py build-control-fixtures --samples <fenre>/samples --output fixtures.json`. On Content Administration, Content sources: choose that file and **Import fixtures** (0.22.7, needs `ucm_manage_content`). Importing again replaces that provider's fixtures. The same POST is `POST /services/ucm/controltest/import`. The walkthrough on 0.11.0 had no button and used the REST path; that is closed.
 
 ![Control test result on the use case page](images/user-guide/47-control-test-result.png)
 
@@ -609,6 +610,8 @@ The Sigma source is selected in the first picture above (the drop-down's option 
 ![Your own use cases tab: the list and the write form (rendered, 0.22.5)](images/ui/content-admin-custom.png)
 
 **Offline import.** **Import bundle** takes a `ucm-content-bundle` built with `tools/ucm_cli.py build-bundle`. Every record is verified against its git blob hash, validated and normalized like a remote sync. See [the air-gapped task](#task-air-gapped).
+
+**Control-test fixtures (0.22.7).** **Import fixtures** takes a `ucm-control-fixtures/1` file built with `tools/ucm_cli.py build-control-fixtures`. Needs `ucm_manage_content`. Importing again replaces that provider's fixtures. Then run a control test from a deployed use case. See [Control tests](#page-control-tests).
 
 **History.** The *Synchronization and import history* table shows each job with Source, Status, Requested by, Version, Commit, Added, Updated, Re-normalized, Unchanged, Withdrawn, Invalid and Errors.
 
@@ -1064,7 +1067,7 @@ Also checked: KV data written through one member read back identically on the ot
 ## Limits
 <a id="limits"></a>
 
-Known small defects are filed as issues. The status of each is in [ISSUES_PENDING.md](ISSUES_PENDING.md): control-test fixtures importable only through the REST API (#40). #34, #35, #37, #38 and #39 closed in 0.22.6. Buttons a role cannot use are left out since 0.22.0 (#36, closed). #43 and #45 were fixed in 0.11.1. The full feature list is in [FEATURE_STATUS.md](FEATURE_STATUS.md) and the roadmap in [ROADMAP.md](ROADMAP.md).
+Known small defects are filed as issues. The status of each is in [ISSUES_PENDING.md](ISSUES_PENDING.md). Fixture import is on Content Administration since 0.22.7 (#40 closed). #34, #35, #37, #38 and #39 closed in 0.22.6. Buttons a role cannot use are left out since 0.22.0 (#36, closed). #43 and #45 were fixed in 0.11.1. The full feature list is in [FEATURE_STATUS.md](FEATURE_STATUS.md) and the roadmap in [ROADMAP.md](ROADMAP.md).
 
 - No Enterprise Security output mode. The Platform card says behaviour with ES installed is unvalidated. ES 8.8.0 was checked on the decommissioned cluster only (29 Nov 2026).
 - Not validated on Splunk Cloud. Not validated on a search head cluster for 0.17.x (see [the cluster section](#search-head-cluster)).

@@ -52,7 +52,20 @@ function openSources(opts) {
                 categories: [{ category_id: "1", name: "Endpoint", slug: "endpoint", description: "", upstream_count: null }] };
         },
         "POST sync": { job: { job_id: "j2" } },
+        "POST controltest/import": opts.fixtureImport || { provider: "fenre", count: 94, batch: "b1" },
         platform: new Error("x"), audit: { events: [] }, "catalog/facets": new Error("x") });
+}
+function withFileReader(text, fn) {
+    var saved = global.FileReader;
+    global.FileReader = function () {
+        this.readAsText = function () {
+            this.result = text;
+            this.onload();
+        };
+    };
+    try { fn(); } finally {
+        if (saved === undefined) { delete global.FileReader; } else { global.FileReader = saved; }
+    }
 }
 
 var PREVIEW = {
@@ -231,6 +244,46 @@ var tests = {
         var t = v.root.textContent;
         assert.ok(/The ref was refused/.test(t) && /Version pin: Release tag such as r2026-07-01/.test(t), t);
         assert.ok(!/v6\.11\.1 \(default/.test(t) && !/Splunk ESCU version pin/.test(t), t);
+    },
+    "Content sources offers Import fixtures": function () {
+        var v = openSources();
+        assert.ok(buttons(v).indexOf("Import fixtures") >= 0);
+        assert.ok(/Control-test fixtures/.test(v.root.textContent));
+        assert.ok(v.root.find(function (n) { return n.getAttribute("aria-label") === "Fixture file"; }).length === 1);
+    },
+    "Import fixtures without a file asks to choose one": function () {
+        var v = openSources();
+        press(v, "Import fixtures");
+        assert.ok(/Choose a fixture file first/.test(v.root.textContent));
+        assert.strictEqual(v.calls.filter(function (c) { return c.path === "controltest/import"; }).length, 0);
+    },
+    "Import fixtures posts the JSON to controltest/import": function () {
+        var v = openSources();
+        v.root.find(function (n) { return n.getAttribute("aria-label") === "Fixture file"; })[0].files = [{ name: "fixtures.json" }];
+        withFileReader('{"format":"ucm-control-fixtures/1","provider":"fenre"}', function () { press(v, "Import fixtures"); });
+        var post = v.calls.filter(function (c) { return c.method === "POST" && c.path === "controltest/import"; })[0];
+        assert.ok(post);
+        assert.equal(post.params.format, "ucm-control-fixtures/1");
+        assert.equal(post.params.provider, "fenre");
+        var t = v.root.textContent;
+        assert.ok(/Fixtures imported/.test(t) && /94 fixtures for fenre/.test(t), t);
+        assert.ok(/replaces that provider's fixtures/.test(t), t);
+    },
+    "invalid fixture JSON is rejected before the POST": function () {
+        var v = openSources();
+        v.root.find(function (n) { return n.getAttribute("aria-label") === "Fixture file"; })[0].files = [{ name: "bad.json" }];
+        withFileReader("not json", function () { press(v, "Import fixtures"); });
+        assert.ok(/not valid JSON/.test(v.root.textContent));
+        assert.strictEqual(v.calls.filter(function (c) { return c.path === "controltest/import"; }).length, 0);
+    },
+    "a refused fixture import says so": function () {
+        var err = new Error("missing capability ucm_manage_content");
+        err.status = 403;
+        var v = openSources({ fixtureImport: err });
+        v.root.find(function (n) { return n.getAttribute("aria-label") === "Fixture file"; })[0].files = [{ name: "fixtures.json" }];
+        withFileReader('{"format":"ucm-control-fixtures/1"}', function () { press(v, "Import fixtures"); });
+        var t = v.root.textContent;
+        assert.ok(/Fixture import rejected/.test(t) && /ucm_manage_content/.test(t), t);
     },
     "history names the provider and shows an ESCU release rather than a cut-off hash": function () {
         var v = openSources();

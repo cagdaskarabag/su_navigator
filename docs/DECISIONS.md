@@ -3413,3 +3413,15 @@ as drift.
 * **Tests.** `tests/unit/test_hardening_0120.py` (audit message), `tests/unit/test_hardening.py` `KvstoreRoleTest`, Node tests in `test_admin.js`, `test_lifecycle.js`, `test_simplify.js`.
 * **Not in this release.** #40 (fixture import control), #21/#22, #24, #31, #32, #15 Playwright.
 
+## D-115 Fixture import on Content Administration; Node in CI; refusal-cap accepted
+*0.22.7 (8 Dec 2026).*
+
+* **Context.** GitHub #40, #15, #46 and #41. `POST ucm/controltest/import` already exists (`ucm_manage_content`). Node tests of the browser modules already exist and run when `node` is on PATH. D-080 already caps refusal-audit rows. #41 was reported on 10.4.3 and not reproduced on 10.2.9.
+* **Decision.** Ship them together as 0.22.7.
+  * #40. Content Administration, Content sources: **Import fixtures** next to Offline import. The page POSTs the file to `controltest/import`. Same capability as the REST import. Copy says a new import replaces that provider's fixtures.
+  * #15. CI installs Node 20 (`actions/setup-node`) and runs `tests/js/test_*.js` before the unit suite. Playwright is not built. Splunk Web remains a hand check (known limit, no open issue).
+  * #46. The D-080 cap is accepted. A flood is visible from the one `refused.rate_limited` marker for that hour; every REST call is still in `splunkd_access`. Documented in `docs/SECURITY.md`. Does not close #32.
+  * #41. Closed as unreproduced. 0.12.2 on a single-host 10.2.9: discovery API 0.02 s at most. No 10.4 lab.
+* **Tests.** Node tests of Import fixtures in `test_admin.js`; a reader does not get the button (`test_simplify.js`). CI runs the Node suites on both Python matrix jobs.
+* **Not in this release.** Playwright, #21/#22, #24, #31, #32, #42, D6–D8.
+

@@ -1,6 +1,6 @@
 # Security model
 
-Status: 0.22.6 (7 Dec 2026; wording of five small defects, D-114; a use case written in the app can become a scheduled search under the same four-eyes, disabled-first and scheduler-owner rules as provider content, D-113; N-18 documented as a known limit; the validation figures below are those of 0.17.2, 30 Nov 2026). The trust boundaries and capability tables below describe the current code. The
+Status: 0.22.7 (8 Dec 2026; fixture import on Content Administration, Node in CI, refusal-cap accepted, D-115; wording of five small defects, D-114; a use case written in the app can become a scheduled search under the same four-eyes, disabled-first and scheduler-owner rules as provider content, D-113; N-18 documented as a known limit; the validation figures below are those of 0.17.2, 30 Nov 2026). The trust boundaries and capability tables below describe the current code. The
 "Patch" and "Hardening" sections are the history of each release and are kept as written.
 
 ## Current status (30 Nov 2026, 0.17.2)
@@ -18,8 +18,8 @@ Status: 0.22.6 (7 Dec 2026; wording of five small defects, D-114; a use case wri
     head cluster with a deployer and three peers (0.16.1, 29 Nov 2026, D-089). An unplanned captain failure and degraded
     cluster states were not tested (see the next item).
 - **Not done: a human security review.** Issue #32 ("Human review of the security paths before 1.0") is open. Nobody has
-  reviewed the security paths as a person would for a release, and the app must not be described as reviewed. Its
-  checklist items, for example refusal audit limits (#46), are open with it.
+  reviewed the security paths as a person would for a release, and the app must not be described as reviewed. Refusal
+  audit limits (#46) are accepted as shipped (D-080, 8 Dec 2026); the rest of the checklist stays with #32.
 - **Accepted risk, not fixed: the background-job leader gate fails open.** When the SHC membership endpoint returns
   503, 404 or 400, or cannot be reached, `_leader()` treats the member as standalone and runs the jobs. When captain
   information cannot be read, the result is "unknown", and unknown runs too. Every worker skips only on an explicit
@@ -344,6 +344,10 @@ never stored. To keep refusals from filling the hash chain: a repeat of the same
 `[audit] refusal_window_seconds` is dropped; `refusal_actor_per_hour` and `refusal_total_per_hour` cap the rows, and the
 first request over a cap writes a single `refused.rate_limited` row for that hour. `[audit] refusals = false` disables
 it. The chain verification treats these rows like any other row.
+
+**Accepted (8 Dec 2026, #46).** The cap stays. A flood is visible from the one `refused.rate_limited` marker for that
+hour; every REST call is still in Splunk's `splunkd_access`. Operators who need the full list of refused calls read that
+log, not the in-app trail. This does not close the human review (#32).
 
 ## Overrides and access gaps need a second look (D-080)
 

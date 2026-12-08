@@ -1,9 +1,10 @@
 # Roadmap
 
-Status: 0.22.6 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.
+Status: 0.22.7 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.
 
-## Where things stand at 0.22.6 (7 Dec 2026)
+## Where things stand at 0.22.7 (8 Dec 2026)
 
+- 0.22.7 (8 Dec 2026): fixture import on Content Administration (#40), Node in CI (#15), refusal-cap accepted (#46), #41 closed as unreproduced (D-115). Unit and Node tests; not a live run.
 - 0.22.6 (7 Dec 2026): wording and layout for #34, #35, #37, #38, #39 (D-114). Unit and Node tests; not a live run.
 - 0.22.5 (7 Dec 2026): custom use cases use the same deploy workflow as provider content (D-113). Unit and Node tests; live `custom/save` then `deployment/draft` on Splunk Enterprise 10.6.2.5 (7 Dec 2026). Next: D6–D8 of adoption wait until Recommended next is used.
 - 0.22.4 (7 Dec 2026): Phase 0 closed (D-110). Recommended next shows eligibility reasons and leaves out an unmet required product (D-111). N-16 stays the accepted fail-open leader gate. N-17 decided (D-112) and built in 0.22.5.
@@ -37,19 +38,19 @@ third content source (0.16.0, D-088; investigation in [SIGMA_INVESTIGATION.md](S
 
 ## Before the beta is announced (maintainer)
 
-These are repository settings and documentation. Tracked in [#47](https://github.com/cagdaskarabag/su_navigator/issues/47).
+These are repository settings and documentation. Tracked in [#47](https://github.com/cagdaskarabag/su_navigator/issues/47) (closed 8 Dec 2026).
 
 - Enable private vulnerability reporting (Settings, Security). Done on the website (7 Dec 2026); `.github/SECURITY.md` already points reporters to it.
 - Create the `feedback` label used by the feedback form. Done.
-- Set the repository description to "SUNavigator: a use-case navigator for Splunk Enterprise".
-- Decide whether release `v0.11.0` stays the latest release or is marked as a pre-release for the beta.
-- Add the feedback link to the release notes.
+- Set the repository description to "SUNavigator: a use-case navigator for Splunk Enterprise". Done.
+- Decide whether release `v0.11.0` stays the latest release or is marked as a pre-release for the beta. Done: marked as a pre-release (8 Dec 2026).
+- Add the feedback link to the release notes. Done.
 
 ## Order proposed after the external code review (status at 0.17.2)
 
 An external code review of the application code (16 bundles, every finding checked against the code) found three defects and eleven low-severity hardening items. The order was proposed at 0.11.0; the status of each step is given here. The steps are kept as written.
 
-1. **Now, no code.** Finish the maintainer checklist ([#47](https://github.com/cagdaskarabag/su_navigator/issues/47), open). Decide about the Fenre files with the content owner ([#20](https://github.com/cagdaskarabag/su_navigator/issues/20), open). Announce the beta with the notices already in the README.
+1. **Now, no code.** Finish the maintainer checklist ([#47](https://github.com/cagdaskarabag/su_navigator/issues/47), closed). The Fenre files stay in this repository and are not filed upstream ([#20](https://github.com/cagdaskarabag/su_navigator/issues/20), closed as not planned, D-072). Announce the beta with the notices already in the README.
 2. **Patch release 0.11.1: the three confirmed defects. Released in 0.11.1 (not tagged).** [#49](https://github.com/cagdaskarabag/su_navigator/issues/49) (redirects and the token), [#48](https://github.com/cagdaskarabag/su_navigator/issues/48) (drift coverage), [#50](https://github.com/cagdaskarabag/su_navigator/issues/50) (control-test scoping). Each is a change to one or two functions with unit tests. Add the user-visible fixes that are already small and understood: [#43](https://github.com/cagdaskarabag/su_navigator/issues/43), [#45](https://github.com/cagdaskarabag/su_navigator/issues/45), and [#44](https://github.com/cagdaskarabag/su_navigator/issues/44) with the matching `NOTICE` change. Run the live suite on Splunk 10.4.x ([#42](https://github.com/cagdaskarabag/su_navigator/issues/42)) before tagging.
 3. **Human security review on the 0.11.1 code** ([#32](https://github.com/cagdaskarabag/su_navigator/issues/32), still open at 0.17.2). Review the fixed code, so the checklist does not describe code that is about to change. The external review makes this shorter: the confirmed and rejected findings are written down.
 4. **Hardening release 0.12.0. Released in 0.12.0 (not tagged).** The eleven items in [#51](https://github.com/cagdaskarabag/su_navigator/issues/51). The first three (the `ucm_admin` write right, throttled audit rows, the save token) are the most useful. Most of the rest are a few lines each.
@@ -63,20 +64,20 @@ The defects of the external code review and the small fixes #43 to #45 are fixed
 
 | Item | Issue | Notes |
 |---|---|---|
-| Web and API unresponsive during a discovery run on 10.4.3 | [#41](https://github.com/cagdaskarabag/su_navigator/issues/41) | Not reproduced (0.12.2: API 0.02 s at most during a 12 s discovery on a single-host 10.2.9). Needs a report with logs from a large instance. |
+| ~~Web and API unresponsive during a discovery run on 10.4.3~~ Closed as unreproduced (D-115) | [#41](https://github.com/cagdaskarabag/su_navigator/issues/41) | 0.12.2: API 0.02 s at most during a 12 s discovery on a single-host 10.2.9. No 10.4 lab. |
 | ~~Wrong or misleading wording and layout~~ Closed in 0.22.6 (D-114) | [#34](https://github.com/cagdaskarabag/su_navigator/issues/34), [#35](https://github.com/cagdaskarabag/su_navigator/issues/35), [#38](https://github.com/cagdaskarabag/su_navigator/issues/38), [#37](https://github.com/cagdaskarabag/su_navigator/issues/37) | Cosmetic. Closed. |
 
 ## Security
 
 - The hardening items from the external code review are in 0.12.0 ([#51](https://github.com/cagdaskarabag/su_navigator/issues/51), closed); `docs/SECURITY.md` lists what each one does. Left as they were: drafting over a pending or approved revision needs only `ucm_run_discovery`.
-- Complete the human review of the security paths. It is open in [#32](https://github.com/cagdaskarabag/su_navigator/issues/32), with the refusal-audit limits added in [#46](https://github.com/cagdaskarabag/su_navigator/issues/46).
+- Complete the human review of the security paths. It is open in [#32](https://github.com/cagdaskarabag/su_navigator/issues/32). The refusal-audit limits ([#46](https://github.com/cagdaskarabag/su_navigator/issues/46)) are accepted (D-115); they do not close #32.
 - A public beta is reasonable while #32 is open, as long as the beta label is clear (see the README).
 
 ## Usability (after beta feedback)
 
 - Controls a role cannot use are hidden since 0.22.0 ([#36](https://github.com/cagdaskarabag/su_navigator/issues/36), closed; D-105). The server refused them already. Live: `GET ucm/me` on 10.6.2.5 (0.22.5).
 - Confirmation before deleting a local source mapping ([#39](https://github.com/cagdaskarabag/su_navigator/issues/39), closed in 0.22.6).
-- Control-test fixture import control on Administration ([#40](https://github.com/cagdaskarabag/su_navigator/issues/40)).
+- Control-test fixture import on Content Administration ([#40](https://github.com/cagdaskarabag/su_navigator/issues/40), closed in 0.22.7).
 - In-app documents: done in 0.21.0 and 0.22.0 (the Documentation page). Help panels next to each field ([IN_APP_HELP_PLAN.md](IN_APP_HELP_PLAN.md)) are still not built; build them only if feedback shows people get lost.
 
 ## Scale and reliability
@@ -95,7 +96,7 @@ The defects of the external code review and the small fixes #43 to #45 are fixed
 
 ## Upstream content
 
-- The Fenre findings (F-01 to F-11) are in `docs/upstream/`. Whether they are shared with the content owner, and whether the files stay in this public repository, is being decided with the owner ([#20](https://github.com/cagdaskarabag/su_navigator/issues/20)).
+- The Fenre findings (F-01 to F-11) stay in `docs/upstream/`. They are not filed on the Fenre project ([#20](https://github.com/cagdaskarabag/su_navigator/issues/20), closed as not planned, D-072).
 
 ## Not planned without evidence of demand
 

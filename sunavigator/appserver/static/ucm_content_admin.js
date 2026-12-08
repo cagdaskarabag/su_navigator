@@ -19,6 +19,7 @@ function ucmViewMain($, ucm) {
     var platformCard = el("div", { "class": "ucm-card" });
     var providerBox = el("div", {});
     var importBox = el("div", {});
+    var fixtureBox = el("div", {});
     var jobsBox = el("div", {});
     var boundBox = el("div", {});
     var reindexBox = el("div", {});
@@ -267,6 +268,46 @@ function ucmViewMain($, ucm) {
             el("div", { "class": "ucm-sub", text: "Import a ucm-content-bundle file built with tools/ucm_cli.py build-bundle. " +
                 "Every record is verified against its git blob hash, validated and normalized exactly like a remote sync." }),
             el("div", { "class": "ucm-actions" }, file, btn), importBox);
+    }
+
+    function fixtureSection() {
+        var file = el("input", { type: "file", accept: ".json,application/json", "aria-label": "Fixture file" });
+        var btn = el("button", { "class": "btn", type: "button", text: "Import fixtures",
+            onclick: function () {
+                if (!file.files || !file.files.length) {
+                    ucm.clear(fixtureBox).appendChild(ucm.stateBox("error", "Choose a fixture file first."));
+                    return;
+                }
+                var reader = new FileReader();
+                btn.disabled = true;
+                ucm.clear(fixtureBox).appendChild(el("div", { "class": "ucm-loading", text: "Importing fixtures…" }));
+                reader.onload = function () {
+                    var bundle;
+                    try { bundle = JSON.parse(reader.result); }
+                    catch (err) {
+                        ucm.clear(fixtureBox).appendChild(ucm.stateBox("error", "The file is not valid JSON.", err.message));
+                        btn.disabled = false;
+                        return;
+                    }
+                    ucm.post("controltest/import", bundle).done(function (res) {
+                        ucm.clear(fixtureBox).appendChild(ucm.stateBox("info", "Fixtures imported.",
+                            (res.count || 0) + " fixture" + (res.count === 1 ? "" : "s") +
+                            " for " + (res.provider || "the provider") +
+                            ". Importing again replaces that provider's fixtures."));
+                    }).fail(function (err) {
+                        ucm.clear(fixtureBox).appendChild(ucm.stateBox("error", "Fixture import rejected.", err.message));
+                    }).always(function () { btn.disabled = false; });
+                };
+                reader.onerror = function () {
+                    btn.disabled = false;
+                    ucm.clear(fixtureBox).appendChild(ucm.stateBox("error", "The file could not be read."));
+                };
+                reader.readAsText(file.files[0]);
+            } });
+        return el("div", { "class": "ucm-section" }, el("h3", { text: "Control-test fixtures" }),
+            el("div", { "class": "ucm-sub", text: "Import a file built with tools/ucm_cli.py build-control-fixtures. " +
+                "Needs the ucm_manage_content capability, the same as the REST import. A new import replaces that provider's fixtures. Run a control test from a deployed use case." }),
+            el("div", { "class": "ucm-actions" }, file, btn), fixtureBox);
     }
 
     var REQUIREMENT_TYPES = ["sourcetype", "index", "addon", "product", "cim_model", "datamodel_acceleration", "field", "macro",
@@ -619,7 +660,7 @@ function ucmViewMain($, ucm) {
         ucm.clear(root);
         var sources = [el("div", { "class": "ucm-cards" }, stateCard, platformCard), boundBox];
         if (canManage()) {
-            sources.push(providerSection(), importSection());
+            sources.push(providerSection(), importSection(), fixtureSection());
         } else {
             sources.push(ucm.readOnlyNote("Synchronising, importing, re-indexing and writing your own use cases need the ucm_manage_content capability. You can read the state of the catalogue here."));
         }

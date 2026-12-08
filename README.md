@@ -1,6 +1,6 @@
 # SUNavigator
 
-> **Beta.** SUNavigator 0.22.6 (build 46) is prepared for public testing. The live suite passed on Splunk Enterprise 10.6.2.5 standalone on 0.17.2; 0.17.3 (a bug fix) was checked live by the maintainer on a local install; 0.18.0 to 0.22.2 (use cases you write yourself, the settings page, the documentation inside the app, tabs and role-based hiding of buttons) are checked by unit and browser tests and by pictures rendered in a headless browser. A first live run of 0.22.0 on a local 10.6.2.5 (7 Dec 2026) installed it and ran the live suite: its findings are fixed in 0.22.1 (D-107). A second live run of 0.22.1 (7 Dec 2026) passed discovery, ESCU sync, a custom use case, a two-person deploy, restart persistence and AppInspect; its two failing live tests were test defects, fixed in 0.22.2 (D-108), and the browser checks were only partial. 0.22.3 was rechecked live on that lab (7 Dec 2026: 28 live tests OK, catalogue filters, App Administration writes as admin). 0.22.4 adds eligibility reasons on Recommended next (D-111); that change is unit-tested, not yet live. 0.22.5 lets a use case you wrote be deployed through the same workflow as other content (D-113); unit and Node tests, and a live `custom/save` then `deployment/draft` on 10.6.2.5 (7 Dec 2026). 0.22.6 is wording and layout for five GitHub issues (#34, #35, #37, #38, #39; D-114); unit and Node tests, not a live run. A 10.6.2.5 search head cluster with a deployer, indexer peers and Enterprise Security 8.8 was validated on 0.16.1 and has not been re-run on 0.17.x. Splunk Enterprise 10.2.9 (standalone) and a walkthrough on 10.4.3 are earlier evidence. Splunk Cloud is not validated and not planned. The [Support statement](#support-statement) and the [validation matrix](docs/FEATURE_STATUS.md#validation-matrix) say what was run, where and when. Expect rough edges: the known issues are listed in [FEATURE_STATUS.md](docs/FEATURE_STATUS.md), the open work in [ROADMAP.md](docs/ROADMAP.md). Send feedback with the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).
+> **Beta.** SUNavigator 0.22.7 (build 47) is prepared for public testing. The live suite passed on Splunk Enterprise 10.6.2.5 standalone on 0.17.2; 0.17.3 (a bug fix) was checked live by the maintainer on a local install; 0.18.0 to 0.22.2 (use cases you write yourself, the settings page, the documentation inside the app, tabs and role-based hiding of buttons) are checked by unit and browser tests and by pictures rendered in a headless browser. A first live run of 0.22.0 on a local 10.6.2.5 (7 Dec 2026) installed it and ran the live suite: its findings are fixed in 0.22.1 (D-107). A second live run of 0.22.1 (7 Dec 2026) passed discovery, ESCU sync, a custom use case, a two-person deploy, restart persistence and AppInspect; its two failing live tests were test defects, fixed in 0.22.2 (D-108), and the browser checks were only partial. 0.22.3 was rechecked live on that lab (7 Dec 2026: 28 live tests OK, catalogue filters, App Administration writes as admin). 0.22.4 adds eligibility reasons on Recommended next (D-111); that change is unit-tested, not yet live. 0.22.5 lets a use case you wrote be deployed through the same workflow as other content (D-113); unit and Node tests, and a live `custom/save` then `deployment/draft` on 10.6.2.5 (7 Dec 2026). 0.22.6 is wording and layout for five GitHub issues (#34, #35, #37, #38, #39; D-114); unit and Node tests, not a live run. 0.22.7 adds fixture import on Content Administration (#40), Node in CI (#15) and the accepted refusal-cap note (#46; D-115); unit and Node tests, not a live run. A 10.6.2.5 search head cluster with a deployer, indexer peers and Enterprise Security 8.8 was validated on 0.16.1 and has not been re-run on 0.17.x. Splunk Enterprise 10.2.9 (standalone) and a walkthrough on 10.4.3 are earlier evidence. Splunk Cloud is not validated and not planned. The [Support statement](#support-statement) and the [validation matrix](docs/FEATURE_STATUS.md#validation-matrix) say what was run, where and when. Expect rough edges: the known issues are listed in [FEATURE_STATUS.md](docs/FEATURE_STATUS.md), the open work in [ROADMAP.md](docs/ROADMAP.md). Send feedback with the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).
 >
 > SUNavigator is an aid for your own review. Its readiness and coverage results are not an audit and not a CMMC status determination. See the [Trademark notice](#trademark-notice) and [Licence](#licence-and-third-party-attributions).
 
@@ -134,7 +134,7 @@ Package the production `.tar.gz` bundle from this repository:
 git clone https://github.com/cagdaskarabag/su_navigator.git
 cd su_navigator
 ./tools/package.sh
-# Output: dist/sunavigator-0.22.6.tar.gz
+# Output: dist/sunavigator-0.22.7.tar.gz
 ```
 
 ### CLI Installation (Recommended)
@@ -142,7 +142,7 @@ cd su_navigator
 Splunk Web's UI upload times out on packages over standard browser HTTP limits. Install via the Splunk CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app dist/sunavigator-0.22.6.tar.gz \
+$SPLUNK_HOME/bin/splunk install app dist/sunavigator-0.22.7.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -323,7 +323,7 @@ counts move from `baseline.json`; print the per-case report with
 `python3 unit/test_readiness_corpus.py` and rewrite the baseline with `--write`
 in the same change.
 
-The Node tests of the browser modules (`tests/js/`, no dependencies; they use a small fake DOM that throws on `innerHTML`) run inside the unit suite when `node` is on the path, and a static test fails the build if any view script uses `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` or `eval`. Run one directly with `node tests/js/test_handoff.js`. They are not browser tests; Splunk Web itself is checked by hand on the lab (issue #15).
+The Node tests of the browser modules (`tests/js/`, no dependencies; they use a small fake DOM that throws on `innerHTML`) run inside the unit suite when `node` is on the path, and CI installs Node 20 and runs them before the unit suite (0.22.7). A static test fails the build if any view script uses `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` or `eval`. Run one directly with `node tests/js/test_handoff.js`. They are not browser tests; Splunk Web itself is checked by hand on the lab. Playwright is not built.
 
 To run live integration tests against a test Splunk Enterprise instance (the ESCU tests need the ES Content Update app on that instance and skip without it; with Enterprise Security installed they also check the ES hand-off. On a search head cluster run them against the captain and against another member; discovery with ES can take five minutes, `UCM_LIVE_DISCOVERY_TIMEOUT` sets the wait):
 

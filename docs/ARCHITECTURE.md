@@ -1,6 +1,6 @@
 # Architecture — SUNavigator
 
-Status: 0.22.6 (build 46), 7 Dec 2026. Wording of five small defects (D-114). Custom use cases use the same deploy workflow as provider content (D-113); no new route or collection. The collections, routes and flows below describe the current code.
+Status: 0.22.7 (build 47), 8 Dec 2026. Fixture import on Content Administration (D-115); no new route or collection. Custom use cases use the same deploy workflow as provider content (D-113). The collections, routes and flows below describe the current code.
 
 ## 1. Shape
 

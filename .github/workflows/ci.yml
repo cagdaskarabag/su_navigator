@@ -21,8 +21,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
       - name: Test dependency (PyYAML, as in Splunk's bundled Python; the app itself imports only the standard library)
         run: python -m pip install pyyaml==6.0.2
+      - name: Node tests of the browser modules
+        run: |
+          set -e
+          for f in tests/js/test_*.js; do node "$f"; done
       - name: Unit tests (mocked; no Splunk, no network)
         working-directory: tests
         run: python -m unittest discover -s unit -t . -v

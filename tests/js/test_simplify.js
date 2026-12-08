@@ -109,6 +109,8 @@ var tests = {
         assert.deepStrictEqual(tabNames(v), ["Content sources", "Your own use cases", "Catalogue summaries", "Audit trail"]);
         assert.deepStrictEqual(shown(v), [0]);
         assert.ok(buttons(v).indexOf("Check provider for categories") >= 0);
+        assert.ok(buttons(v).indexOf("Import fixtures") >= 0);
+        assert.ok(buttons(v).indexOf("Import bundle") >= 0);
         tabs(v)[3].dispatch("click");
         assert.deepStrictEqual(shown(v), [3]);
     },
@@ -116,7 +118,7 @@ var tests = {
         var v = admin(READER);
         assert.deepStrictEqual(tabNames(v), ["Content sources"]);
         var labels = buttons(v);
-        ["Check provider for categories", "Reindex catalogue summaries", "Verify audit chain", "Save use case", "Check the search"].forEach(function (l) { assert.strictEqual(labels.indexOf(l), -1, l); });
+        ["Check provider for categories", "Import fixtures", "Import bundle", "Reindex catalogue summaries", "Verify audit chain", "Save use case", "Check the search"].forEach(function (l) { assert.strictEqual(labels.indexOf(l), -1, l); });
         assert.ok(/need the ucm_manage_content capability/.test(text(v)));
         assert.strictEqual(v.calls.filter(function (c) { return c.path === "audit"; }).length, 0, "a reader never asks for the audit trail");
     },

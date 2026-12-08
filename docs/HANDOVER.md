@@ -257,7 +257,7 @@ Rules, all enforced by tests or CI:
 - No `alert`, `confirm` or `prompt`; use the modal helper (a CI grep step fails on them).
 - The browser keeps a copy of the server's SPL command lists. Change the list only in `spl/policy.py`, then run `python3 tools/sync_guard_lists.py`; `test_spl_guard_parity.py` fails when they differ.
 - Splunk Web caches static assets by the app build number. After deploying changed JS under an unchanged build number, a browser (and sometimes every member of a cluster) keeps the old file. Open `/en-US/_bump` on each Splunk Web host, or bump the build in `app.conf` (D-089). This produced a false failure during lab testing.
-- The Node tests are not browser tests. Splunk Web is checked by hand. Headless Playwright was used on the lab to take the 0.17.1 user-guide screenshots; it is not part of CI. A browser smoke test in CI is still open (#15).
+- The Node tests are not browser tests. Splunk Web is checked by hand. Headless Playwright was used on the lab to take the 0.17.1 user-guide screenshots; it is not part of CI. Node tests run in CI since 0.22.7 (#15 closed). Playwright smoke of Splunk Web is not built.
 
 ## 10. Configuration
 
@@ -469,9 +469,9 @@ Authoritative lists: `docs/ISSUES_PENDING.md`, `docs/ROADMAP.md`, `docs/FEATURE_
 5. **Field-presence check (#31)** is unbuilt. The populated check only says whether a data model has events in the last 24 hours.
 6. **Sigma attribution question for counsel**: `docs/LEGAL_COMPLIANCE_ANALYSIS.md` section 6.
 7. **LDAP and SAML** on a cluster: replication of IdP settings and certificates, signed AuthnRequests, HTTPS and other identity providers (`docs/AUTH_VERIFICATION.md` section 2).
-8. **Scale and usability items**: counts above the KV row bound (#24 in GitHub, N-08 in `ISSUES_PENDING.md`); the fixture import control (#40); in-app help (`docs/IN_APP_HELP_PLAN.md`). Role-aware buttons shipped in 0.22.0 (#36, closed). Confirmation before deleting a local mapping shipped in 0.22.6 (#39, closed).
+8. **Scale and usability items**: counts above the KV row bound (#24 in GitHub, N-08 in `ISSUES_PENDING.md`); in-app help (`docs/IN_APP_HELP_PLAN.md`). Role-aware buttons shipped in 0.22.0 (#36, closed). Confirmation before deleting a local mapping shipped in 0.22.6 (#39, closed). Fixture import on Content Administration shipped in 0.22.7 (#40, closed).
 9. **A human security review** (#32) of the paths listed in `docs/SECURITY.md`. Do not describe the app as reviewed.
-10. **Browser smoke test in CI** for the Splunk Web pages (#15).
+10. **Playwright smoke of Splunk Web** is not built. Node tests of the browser modules run in CI (0.22.7, #15 closed).
 11. **Leader gate fails open on a degraded search head cluster (N-16, accepted, not fixed, D-110).** Fail-closed policy, acceptance tests and the cluster checks needed are in N-16. Validated: normal captain election and a planned captain transfer (0.16.1, D-089). Not validated: any degraded state.
 12. **Custom use case deploy (N-17 / D-113).** Built in 0.22.5. Same draft / approve / deploy-disabled / enable path as provider content. Live on 10.6.2.5 (7 Dec 2026): `POST custom/save` then `POST deployment/draft` 200; record retired. Approve / enable of a custom search was not run.
 13. **Adoption D6–D8.** Parked until Recommended next (D-111) is used: first-run path, coverage view, environment-aware ranking.
@@ -521,7 +521,7 @@ Status at 0.17.2 (30 Nov 2026) of the findings from the independent review of th
 | Finding | Status | Where |
 |---|---|---|
 | The background-job leader gate fails open on a degraded search head cluster | **Open, accepted for the beta, not fixed.** Normal captain election and a planned captain transfer were validated on 0.16.1 (D-089). Degraded states (503, timeout, unknown captain) were not validated, and the fix is not built. | N-16 in `docs/ISSUES_PENDING.md`; `docs/SECURITY.md` (current status); `docs/OPERATOR_GUIDE.md` section 12; `CHANGELOG.md` (known issues) |
-| Human security review of the security paths | **Open.** Not done. Do not describe the application as reviewed. | [#32](https://github.com/cagdaskarabag/su_navigator/issues/32); [#46](https://github.com/cagdaskarabag/su_navigator/issues/46) for the refusal-audit items |
+| Human security review of the security paths | **Open.** Not done. Do not describe the application as reviewed. Refusal-audit limits (#46) are accepted (D-115) and do not close this. | [#32](https://github.com/cagdaskarabag/su_navigator/issues/32) |
 | Legal and commercial questions: Splunk General Terms, ownership and employment of the code, the Sigma attribution reading, the SSE question | **Open.** No legal conclusion is drawn in the repository. The ESCU notice gap (L2a) was closed in 0.12.2. | `docs/LEGAL_COMPLIANCE_ANALYSIS.md` sections 5 and 6 |
 | The validation claims did not agree across documents (which Splunk version and which topology each feature was checked on) | **Done.** One matrix in `docs/FEATURE_STATUS.md`; the other documents use the same statements. Not validated: Splunk Cloud, the cluster on 0.17.x, ES output mode. | `docs/FEATURE_STATUS.md` (validation matrix) |
 | Stale documentation: old versions and counts, issue states that differed from GitHub, broken links, historical records without a status note | **Done in this change.** Historical records keep their text and get a dated status note; the state of each issue follows GitHub. | `docs/DOCUMENTATION_STATUS.md` |
@@ -536,7 +536,7 @@ Proposals that need a code change or a lab, not made in this change: the fail-cl
 - Licence: Apache License 2.0 (`LICENSE`, `NOTICE`; D-071). Keep notices in sync with what ships (`THIRD_PARTY_NOTICES.md`; `tests/unit/test_notices_inventory.py`).
 - Upstream content and their licences: Fenre catalogue (MIT; the use-case JSON schema is shipped verbatim from the pinned commit, D-012); Splunk ESCU and `splunk/security_content` (Apache-2.0; the app downloads ESCU content when asked and does not ship it); SigmaHQ rules (Detection Rule License 1.1; the app fetches release packs and keeps author, licence and link with every translated search); MITRE ATT&CK (bundled matrices under MITRE's terms); NIST catalogues (see `THIRD_PARTY_NOTICES.md`). The legal reasoning is in `docs/LEGAL_COMPLIANCE_ANALYSIS.md`.
 - Trademark: SUNavigator is an independent project, not made, sponsored or endorsed by Splunk. Keep the trademark notice in the README.
-- Findings about the Fenre content are documented in this repository (`docs/upstream/`, issue #20 and N-04 in `ISSUES_PENDING.md`). They are not sent to the content owner; whether to share them is the maintainer's decision.
+- Findings about the Fenre content are documented in this repository (`docs/upstream/`, N-04 in `ISSUES_PENDING.md`). They are not sent to the content owner (#20 closed as not planned, D-072).
 
 ## 22. First-week checklist
 

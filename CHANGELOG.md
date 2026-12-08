@@ -24,6 +24,17 @@ These apply to the current code and are not release entries. The release entries
   `admin`) can read the settings page and is refused on write (`conf_write_denied`). An `admin` session writes, including
   stanza names with a colon. The worker picking up a changed interval was not shown. D-110.
 
+## 0.22.7 (build 47), 8 Dec 2026
+
+Decision D-115. Fixture import on Content Administration, Node in CI, refusal-cap accepted.
+
+- **Import fixtures (#40).** Content Administration, Content sources: choose a `ucm-control-fixtures/1` file and **Import fixtures**. Needs `ucm_manage_content`. Posts to `POST ucm/controltest/import`. The page reports the count and the provider; importing again replaces that provider's fixtures.
+- **Node in CI (#15).** The workflow installs Node 20 and runs `tests/js/test_*.js` before the unit suite, so the browser-module tests cannot skip. Playwright is not built; Splunk Web stays a hand check.
+- **Refusal audit limits (#46).** The D-080 cap is accepted. Operators who need every refused call read Splunk's `splunkd_access`. Does not close the human review (#32).
+- **#41.** Closed as unreproduced (0.12.2 on 10.2.9). No 10.4 lab.
+- **Not changed.** Deploy, four-eyes, N-16, N-18, Recommended next, custom deploy (D-113).
+- **Tests.** 1381 unit tests. New Node tests of Import fixtures (happy path, missing file, invalid JSON, 403) and that a reader does not get the button.
+
 ## 0.22.6 (build 46), 7 Dec 2026
 
 Decision D-114. Five wording and layout defects, no product change.

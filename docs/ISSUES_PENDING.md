@@ -1,5 +1,6 @@
 # Issues: what to close, what stays open, what to file
 
+*Update at 0.22.7 (2026-12-08): #40 fixture import on Content Administration; #15 Node in CI; #46 refusal-cap accepted; #41 closed as unreproduced; #20 closed as not planned (D-115).*
 *Update at 0.22.6 (2026-12-07): wording/layout #34, #35, #37, #38, #39 closed (D-114).*
 *Update at 0.22.5 (2026-12-07): N-17 built (D-113); N-18 closed as a known limit (D-110); N-16 kept as accepted.*
 *Update at 0.17.2 (2026-11-30): new draft N-16 (the leader gate fails open on a degraded search head cluster; accepted for the beta, not fixed). Documentation sweep: GitHub states are now used for every issue (see the table in section 2).*
@@ -263,7 +264,7 @@ The state column is the GitHub state checked on 30 Nov 2026 (`gh issue list --st
 | #10 | Decide whether to offer macro assistance (Add Macro) | **Built in 0.17.0 (D-092). GitHub: closed as completed on 25 Nov 2026, before the build.** Preview, reviewed create, conflict check, audit, undo and the `[macros] create_enabled` switch. Live: `LiveMacroTest` ok on a 10.6.2.5 standalone instance (30 Nov 2026). Not run on a search head cluster. Sharing defaults to global (see the operator guide). | The closure predates D-092; the owner decides whether to reopen or to record D-092 on the issue. |
 | #13 | Readiness treats an installed CIM data model as met without checking it is populated | **Done in 0.17.0 (D-093). GitHub: closed as completed on 25 Nov 2026, before the build.** The populated check (D-067) stores `yes`, `no` or `unverified` per model. An empty model is partial (D-072); unverified changes nothing; `[discovery] populated_check = false` makes every model unverified. Scores are unchanged in 0.17.0. From 0.17.2 an installed model with no events keeps its use case below ready (D-097, the owner's decision). Live: `LivePopulatedTest` ok on a 10.6.2.5 standalone instance (30 Nov 2026). | The closure predates D-093 and D-097; the owner decides whether to reopen or to record them. Field presence, tagging and acceleration checks are issue #31 (draft N-14). |
 | #14 | Catalogue and scans silently bounded (see §1) | Catalogue part done. **GitHub: closed as completed on 25 Nov 2026.** The remaining bound on counts is open as N-08 (#24). | None for #14. Follow N-08 (#24). |
-| #15 | Add automated tests for UI JavaScript | **GitHub: open.** Mostly done: `tests/js/` has 11 Node suites with a fake DOM that throws on `innerHTML`, run inside the unit suite when Node exists; 0.9.1 adds a static test over every view script. Not done: a Playwright smoke script, an explicit Node step in CI. | Add the CI step and the optional smoke script, then close. README now documents how to run the tests. |
+| #15 | Add automated tests for UI JavaScript | **Closed in 0.22.7 (D-115).** `tests/js/` Node suites with a fake DOM that throws on `innerHTML`; static `innerHTML` guard; CI installs Node 20 and runs the suites. Playwright is not built; Splunk Web stays a hand check (known limit). | None. |
 | #16 | Tracking: open items after T-01..T-25 | Umbrella. **GitHub: closed as not planned on 25 Nov 2026**; its tracking list moved to #33 (closed 7 Dec 2026). | Later tracking is `docs/ROADMAP.md` and `docs/FEATURE_STATUS.md`. |
 
 Comment to post on **#4** (decision note, D-067):
@@ -871,8 +872,8 @@ Filed from the user guide run, as backlog. None is scheduled (see `docs/FEATURE_
 | #37 | Platform card shows kvstore as unknown for users who cannot read it. **Closed in 0.22.6 (D-114).** |
 | #38 | The enable note says enabling is blocked on use cases that are not blocked. **Closed in 0.22.6 (D-114).** |
 | #39 | Deleting a local source mapping has no confirmation. **Closed in 0.22.6 (D-114).** |
-| #40 | Control-test fixtures can only be imported through the REST API |
-| #41 | Unconfirmed: Splunk Web and the management API stopped answering during a discovery run (Splunk 10.4.3) |
+| #40 | Control-test fixtures can only be imported through the REST API. **Closed in 0.22.7 (D-115):** Content sources, **Import fixtures**. |
+| #41 | Unconfirmed: Splunk Web and the management API stopped answering during a discovery run (Splunk 10.4.3). **Closed as unreproduced (D-115).** |
 | #42 | Run the live test suite on Splunk 10.4.x |
 
 ## 5. Issues filed in the beta review (26 Nov 2026)
@@ -882,8 +883,8 @@ Filed from the user guide run, as backlog. None is scheduled (see `docs/FEATURE_
 | #43 | Run search stays disabled after a search returns zero rows | Fixed in 0.11.1; closed on GitHub 7 Dec 2026 |
 | #44 | Remove the Splunk trademark from the product name in app metadata and the export header | Fixed in 0.11.1 (metadata, export header, NOTICE); the repository description is a manual setting (#47). Closed on GitHub 7 Dec 2026 |
 | #45 | POA&M banner says the threshold is met while the system security plan is missing | Fixed in 0.11.1 (the POA&M module was retired in 0.14.0, D-086); closed on GitHub 7 Dec 2026 |
-| #46 | Refusal audit limits as a checklist item for the human security review (#32) | Open; checklist (open on GitHub) |
-| #47 | Maintainer checklist before the beta announcement | Manual repository settings |
+| #46 | Refusal audit limits as a checklist item for the human security review (#32) | Closed in 0.22.7 (D-115): cap accepted; operators use `splunkd_access`. Does not close #32 |
+| #47 | Maintainer checklist before the beta announcement | Closed 8 Dec 2026 (repository settings) |
 
 Closed by documentation in this beta: the README clone URL and prerequisites, the Splunk trademark notice (README), the beta label (README and FEATURE_STATUS), the user guide notes for #43 and #45.
 

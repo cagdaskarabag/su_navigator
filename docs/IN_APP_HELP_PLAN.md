@@ -15,10 +15,10 @@ Source: the walkthrough in [USER_GUIDE.md](USER_GUIDE.md) (0.11.0 on Splunk Ente
 | Data Inventory | What discovery reads and writes; what a local mapping is; Delete asks first (0.22.6, #39) | Data Inventory |
 | Readiness, Backlog | How a verdict is built; what the backlog orders | Readiness, Backlog |
 | Deployments | Disabled by default; retire and rollback; the scheduled owner | Deployments, Task: deploy as two people |
-| Control tests | What a fixture is; import is REST only (#40) | Control tests |
+| Control tests | What a fixture is; import is **Import fixtures** on Content Administration (0.22.7, #40 closed) | Control tests |
 | Coverage | MITRE coverage and its limits | Coverage |
 | Dashboards | Create versus regenerate | Dashboards |
-| Content Administration | Roles each action needs; provider check; reindex; audit verify; kvstore 401/403 is "not readable by this role" (0.22.6, #37) | Content Administration, Roles and permissions |
+| Content Administration | Roles each action needs; provider check; reindex; audit verify; kvstore 401/403 is "not readable by this role" (0.22.6, #37); **Import fixtures** (0.22.7, #40) | Content Administration, Roles and permissions |
 
 ## Terms to explain on first use
 
@@ -30,4 +30,4 @@ One "How to use this page" panel per page, closed by default, remembered per use
 
 ## Not in scope
 
-Changing behaviour. The walkthrough defects #34, #35, #37, #38 and #39 closed in 0.22.6; #40 (fixture import) is still open and is separate from the help.
+Changing behaviour. The walkthrough defects #34, #35, #37, #38 and #39 closed in 0.22.6; #40 (fixture import) closed in 0.22.7. Help panels are still not built.
