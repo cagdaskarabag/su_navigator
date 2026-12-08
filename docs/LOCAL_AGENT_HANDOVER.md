@@ -8,7 +8,7 @@ GitHub Actions and the files it names. Rules for every session are in [AGENTS.md
 | Item | State |
 |---|---|
 | Repository | https://github.com/cagdaskarabag/su_navigator, default branch `main` |
-| Release | 0.22.10 (build 50) on `main` (`125b503`). Live suite 8 Dec 2026: 87 tests, OK, skipped=2. Existing tags: 0.7.0 to 0.7.3, 0.10.0, 0.11.0 |
+| Release | 0.22.10 (build 50) on `main`. Live suite 8 Dec 2026: 87 tests, OK, skipped=2. Pre-release: https://github.com/cagdaskarabag/su_navigator/releases/tag/v0.22.10 |
 | Tests | 1399 unit tests (also OK with `UCM_TEST_KV=element_match`); 22 Node test files, in CI; full live suite on this lab 8 Dec 2026 |
 | Last CI | Green on `125b503` (0.22.10 product). Docs-after-live CI after this push |
 | Last releases, in short | 0.22.8: Fenre findings, facets, KV bound, internals, scheduler hash, weak tests (D-116). 0.22.9: adapted `source=`, CIM fields, extra L001 (D-117). 0.22.10: scheduler reassessment retry, search-clause `source=` detection, #32 checklist (D-118); full live suite on 10.6.2.5 standalone. Still open: #32, #42 |

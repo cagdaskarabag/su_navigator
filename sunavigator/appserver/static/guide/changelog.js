@@ -11,8 +11,7 @@ define([], function () {
     "version in `sunavigator/default/app.conf`), and from the operator guide's \"What changed\" sections. Where a release has\n" +
     "no decision record, its entry names its commit. Nothing here is a summary of unrecorded work. Builds are the `build`\n" +
     "value in `app.conf` at the release commit. Build 29 is shared: `app.conf` has build 29 at the 0.14.0, 0.15.0 and 0.16.0 release\n" +
-    "commits (`c125bb3`, `f6e657d`, `f1914c3`), so the headings are correct. Git tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only\n" +
-    "(created before this changelog); no tag exists for 0.12.0 and later, including 0.17.2. Tagging is the maintainer's decision.\n" +
+    "commits (`c125bb3`, `f6e657d`, `f1914c3`), so the headings are correct. Git tags exist for 0.7.0 to 0.7.3, 0.10.0, 0.11.0, and the 0.22.10 pre-release (`v0.22.10`). No tag exists for 0.12.0 through 0.22.9. Tagging is the maintainer's decision.\n" +
     "\n" +
     "## Known issues (not a release)\n" +
     "\n" +
