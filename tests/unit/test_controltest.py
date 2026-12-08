@@ -234,6 +234,10 @@ class ScopeTest(unittest.TestCase):
         self.assertTrue(ct.has_source_eq_filter('index=ids source=/var/log/a x'))
         self.assertFalse(ct.has_source_eq_filter("index=ids sourcetype=snort x"))
         self.assertFalse(ct.has_source_eq_filter("index=ids source IN (a,b) x"))
+        self.assertFalse(ct.has_source_eq_filter("index=ids | eval source=foo | stats count"))
+        out = ct.scope_to_test_index("index=ids | eval source=foo | stats count", "t", "m")
+        self.assertIn("eval source=foo", out)
+        self.assertIn('index=t source="m"', out)
 
 
 class RunnerTest(unittest.TestCase):
@@ -297,6 +301,14 @@ class RunnerTest(unittest.TestCase):
         self.assertGreaterEqual(len(splunk.searches), 1)
         self.assertIn('source="ucm-ct-', splunk.searches[0])
         self.assertNotIn("/var/log/snort.log", splunk.searches[0])
+
+    def test_eval_source_is_not_an_adapted_filter(self):
+        run, splunk = runner()
+        result = run.run("index=ids | eval source=foo | stats count", fixture(negative="", min_count=1))
+        self.assertEqual(result["status"], "passed")
+        self.assertFalse(result.get("adapted"))
+        self.assertGreaterEqual(len(splunk.searches), 1)
+        self.assertIn("eval source=foo", splunk.searches[0])
 
     def test_the_search_own_time_terms_are_replaced_by_the_test_window(self):
         run, splunk = runner()

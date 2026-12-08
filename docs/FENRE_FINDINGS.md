@@ -1,6 +1,6 @@
 # Fenre findings and corrections
 
-Status: SUNavigator 0.22.9. Content defects found in Fenre `0e21f019` during
+Status: SUNavigator 0.22.10. Content defects found in Fenre `0e21f019` during
 SUNavigator control tests (D-064, D-072). **Nothing has been filed on the Fenre
 repository.** The working list with evidence is
 [upstream/FENRE_FINDINGS.md](upstream/FENRE_FINDINGS.md); this page is the in-app

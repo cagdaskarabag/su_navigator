@@ -4,7 +4,7 @@ Audience: a developer who has not seen this project and has to run it, change it
 
 This document says what exists, why, how it fits together, how to build and test it, and what to be careful about. It does not repeat the specifications; it points to them. Where this document and a decision record (`docs/DECISIONS.md`) disagree, the decision record wins and this document needs fixing.
 
-It describes the state of the code at **SUNavigator 0.22.9 (build 49), 8 Dec 2026**. Version numbers and test counts change every release: read them from `sunavigator/default/app.conf`, `CHANGELOG.md` and the CI run.
+It describes the state of the code at **SUNavigator 0.22.10 (build 50), 8 Dec 2026**. Version numbers and test counts change every release: read them from `sunavigator/default/app.conf`, `CHANGELOG.md` and the CI run.
 
 Coding agents: read [AGENTS.md](../AGENTS.md) first, then [LOCAL_AGENT_HANDOVER.md](LOCAL_AGENT_HANDOVER.md) for the current state of the work.
 
@@ -459,7 +459,7 @@ Authoritative lists of what is open: section 18.
 
 ## 18. Open work and what to do next
 
-Authoritative lists: `docs/ISSUES_PENDING.md`, `docs/ROADMAP.md`, `docs/FEATURE_STATUS.md` (known limitations). Open items, as of 0.22.9:
+Authoritative lists: `docs/ISSUES_PENDING.md`, `docs/ROADMAP.md`, `docs/FEATURE_STATUS.md` (known limitations). Open items, as of 0.22.10:
 
 0. **Two KV array behaviours (D-107).** `tests/kv_profiles.py` names them (`whole_value`, `element_match`). Run the whole unit suite on the second with `UCM_TEST_KV=element_match` (only the tables of the first are skipped). `LiveKVStoreParityTest` prints which one an instance shows; a third behaviour fails it.
 1. **Element-match behaviour not measured** on Splunk 10.2.9, on a search head cluster, or on other Splunk versions. Measure it before claiming the N-15 fix there. The unit tests pin the measured standalone 10.6.2.5 truth table.
@@ -470,7 +470,7 @@ Authoritative lists: `docs/ISSUES_PENDING.md`, `docs/ROADMAP.md`, `docs/FEATURE_
 6. **Sigma attribution question for counsel**: `docs/LEGAL_COMPLIANCE_ANALYSIS.md` section 6.
 7. **LDAP and SAML** on a cluster: replication of IdP settings and certificates, signed AuthnRequests, HTTPS and other identity providers (`docs/AUTH_VERIFICATION.md` section 2).
 8. **Scale and usability items**: counts above the KV row bound (#24 in GitHub, N-08 in `ISSUES_PENDING.md`); in-app help (`docs/IN_APP_HELP_PLAN.md`). Role-aware buttons shipped in 0.22.0 (#36, closed). Confirmation before deleting a local mapping shipped in 0.22.6 (#39, closed). Fixture import on Content Administration shipped in 0.22.7 (#40, closed).
-9. **A human security review** (#32) of the paths listed in `docs/SECURITY.md`. Do not describe the app as reviewed.
+9. **A human security review** (#32) of the paths listed on the issue and in `docs/ISSUES_PENDING.md` (0.22.10 current-code list). Do not describe the app as reviewed.
 10. **Playwright smoke of Splunk Web** is not built. Node tests of the browser modules run in CI (0.22.7, #15 closed).
 11. **Leader gate fails open on a degraded search head cluster (N-16, accepted, not fixed, D-110).** Fail-closed policy, acceptance tests and the cluster checks needed are in N-16. Validated: normal captain election and a planned captain transfer (0.16.1, D-089). Not validated: any degraded state.
 12. **Custom use case deploy (N-17 / D-113).** Built in 0.22.5. Same draft / approve / deploy-disabled / enable path as provider content. Live on 10.6.2.5 (7 Dec 2026): `POST custom/save` then `POST deployment/draft` 200; record retired. Approve / enable of a custom search was not run.
@@ -521,7 +521,7 @@ Status at 0.17.2 (30 Nov 2026) of the findings from the independent review of th
 | Finding | Status | Where |
 |---|---|---|
 | The background-job leader gate fails open on a degraded search head cluster | **Open, accepted for the beta, not fixed.** Normal captain election and a planned captain transfer were validated on 0.16.1 (D-089). Degraded states (503, timeout, unknown captain) were not validated, and the fix is not built. | N-16 in `docs/ISSUES_PENDING.md`; `docs/SECURITY.md` (current status); `docs/OPERATOR_GUIDE.md` section 12; `CHANGELOG.md` (known issues) |
-| Human security review of the security paths | **Open.** Not done. Do not describe the application as reviewed. Refusal-audit limits (#46) are accepted (D-115) and do not close this. | [#32](https://github.com/cagdaskarabag/su_navigator/issues/32) |
+| Human security review of the security paths | **Open.** Not done. The 0.11.0 checklist is on the issue; 0.22.10 names the paths added since then. Do not describe the application as reviewed. Refusal-audit limits (#46) are accepted (D-115) and do not close this. | [#32](https://github.com/cagdaskarabag/su_navigator/issues/32) |
 | Legal and commercial questions: Splunk General Terms, ownership and employment of the code, the Sigma attribution reading, the SSE question | **Open.** No legal conclusion is drawn in the repository. The ESCU notice gap (L2a) was closed in 0.12.2. | `docs/LEGAL_COMPLIANCE_ANALYSIS.md` sections 5 and 6 |
 | The validation claims did not agree across documents (which Splunk version and which topology each feature was checked on) | **Done.** One matrix in `docs/FEATURE_STATUS.md`; the other documents use the same statements. Not validated: Splunk Cloud, the cluster on 0.17.x, ES output mode. | `docs/FEATURE_STATUS.md` (validation matrix) |
 | Stale documentation: old versions and counts, issue states that differed from GitHub, broken links, historical records without a status note | **Done in this change.** Historical records keep their text and get a dated status note; the state of each issue follows GitHub. | `docs/DOCUMENTATION_STATUS.md` |

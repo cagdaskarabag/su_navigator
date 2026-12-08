@@ -1,6 +1,6 @@
 # Implementation Plan
 
-> **Status note (8 Dec 2026, 0.22.9).** Historical work plan: WP0 to WP10 were delivered through 0.11.0 (25 Nov 2026). Work after 0.11.0 is in [CHANGELOG.md](../CHANGELOG.md) and [DECISIONS.md](DECISIONS.md) through D-117. The 0.11.0 validation table below is superseded by the matrix in [FEATURE_STATUS.md](FEATURE_STATUS.md#validation-matrix). The cluster was validated on 0.16.1 (D-089). Splunk Cloud is not validated and not planned (D-078).
+> **Status note (8 Dec 2026, 0.22.10).** Historical work plan: WP0 to WP10 were delivered through 0.11.0 (25 Nov 2026). Work after 0.11.0 is in [CHANGELOG.md](../CHANGELOG.md) and [DECISIONS.md](DECISIONS.md) through D-118. The 0.11.0 validation table below is superseded by the matrix in [FEATURE_STATUS.md](FEATURE_STATUS.md#validation-matrix). The cluster was validated on 0.16.1 (D-089). Splunk Cloud is not validated and not planned (D-078).
 
 Work packages follow the master specification. Each WP ends with tests, updated
 docs and a commit. Status: ✅ done · 🟡 partial · ⬜ not started.

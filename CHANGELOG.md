@@ -24,6 +24,17 @@ These apply to the current code and are not release entries. The release entries
   `admin`) can read the settings page and is refused on write (`conf_write_denied`). An `admin` session writes, including
   stanza names with a colon. The worker picking up a changed interval was not shown. D-110.
 
+## 0.22.10 (build 50), 8 Dec 2026
+
+Decision D-118. Independent review of 0.22.9: scheduler reassessment retry; `source=` adaptation only in search clauses; #32 checklist for the current code.
+
+- **Scheduler reassessment (P1).** `hash` in `uc_sync_state` is the last fingerprint a readiness job assessed successfully. Observed grants are compared to that hash; a failed job does not advance it, so the next worker pass retries. If grants revert to the last assessed fingerprint, the stuck `reassessing` flag is cleared. `scheduler_roles` is an allowed job source (queued jobs from 0.22.8 were rejected as `unknown job source` before they ran).
+- **Control-test `source=` detection (P2).** `has_source_eq_filter` looks at search-clause spans, the same region `rewrite()` changes. `eval source=foo` is not labelled `adapted`.
+- **#32.** The GitHub checklist is the 0.11.0 snapshot. The current-code paths (custom deploy, fixture import, App Administration writes, Sigma YAML, current deploy/approval/override, REST capabilities) are listed on the issue and in `docs/ISSUES_PENDING.md`. The human review itself is not done. #32 stays open.
+- **SECURITY.md.** "Current status" is labelled as the 0.17.2 security-review baseline. The 0.22.10 status says #32 is still not done.
+- **Not changed.** N-16, #42, deploy, four-eyes. No new features.
+- **Tests.** Unit tests of the failure lifecycle (grants change, job fails, retry; grants revert after a failed job) and of `eval source=foo`. Not a live run.
+
 ## 0.22.9 (build 49), 8 Dec 2026
 
 Decision D-117. Adapted control tests for `source=`; CIM field lists from live data models; extra L001 names measured on this lab.

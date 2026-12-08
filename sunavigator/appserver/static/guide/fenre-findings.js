@@ -3,7 +3,7 @@ define([], function () {
   return (
     "# Fenre findings and corrections\n" +
     "\n" +
-    "Status: SUNavigator 0.22.9. Content defects found in Fenre `0e21f019` during\n" +
+    "Status: SUNavigator 0.22.10. Content defects found in Fenre `0e21f019` during\n" +
     "SUNavigator control tests (D-064, D-072). **Nothing has been filed on the Fenre\n" +
     "repository.** The working list with evidence is\n" +
     "[upstream/FENRE_FINDINGS.md](upstream/FENRE_FINDINGS.md); this page is the in-app\n" +

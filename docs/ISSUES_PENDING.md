@@ -1,5 +1,6 @@
 # Issues: what to close, what stays open, what to file
 
+*Update at 0.22.10 (2026-12-08): scheduler reassessment retries after a failed job; `adapted` only for search-clause `source=`; #32 checklist names the current paths (D-118). #32 and #42 stay open. The human review is not done.*
 *Update at 0.22.9 (2026-12-08): #21 adapted `source=` control tests; #31 CIM field lists; #29 extra L001 names (D-117). #42 and #32 stay open.*
 *Update at 0.22.8 (2026-12-08): Fenre findings in-app (#20); #26 facet commas; #24 KV bound; #19 internal-index presence; #17 scheduler-role hash; #22 weak control-test verdict (D-116).*
 *Update at 0.22.7 (2026-12-08): #40 fixture import on Content Administration; #15 Node in CI; #46 refusal-cap accepted; #41 closed as unreproduced; #20 closed as not planned (D-115).*
@@ -331,7 +332,7 @@ repository has no labels today; the "Labels" line is a suggestion.
 
 ### N-01 Re-assess readiness when the scheduler account's roles change
 
-**Closed in 0.22.8 (D-116, #17).** The worker hashes roles and index grants (not filter text) into `uc_sync_state`. A change queues a readiness job; Overview says "scheduler roles changed, re-assessing". The two-interval lab proof is not in this release.
+**Closed in 0.22.8 (D-116, #17); retry fixed in 0.22.10 (D-118).** The worker hashes roles and index grants (not filter text) into `uc_sync_state`. A change queues a readiness job; Overview says "scheduler roles changed, re-assessing". From 0.22.10 `hash` is the last successful assessment, so a failed job retries, and `scheduler_roles` is an allowed job source (0.22.8 queued jobs were rejected as `unknown job source`). The two-interval lab proof is not in this release.
 
 *Labels: enhancement, readiness.*
 
@@ -470,7 +471,7 @@ the Cloud half stays with #3.
 
 ### N-05 Control tests cannot scope searches that filter on `source=`
 
-**Closed in 0.22.9 (D-117, #21) Option B.** `source=` is rewritten to the per-run marker; a successful run is `adapted`. The Search tab and Scope say the original source filter is not proven. `source!=` / `source IN` stay not runnable. Lab: the six Fenre IDs that were not runnable only for `source=` became runnable; UC-1.2.4 and UC-1.2.29 stay not runnable (lookup / regex). Option A is not built.
+**Closed in 0.22.9 (D-117, #21) Option B.** `source=` is rewritten to the per-run marker; a successful run is `adapted`. The Search tab and Scope say the original source filter is not proven. `source!=` / `source IN` stay not runnable. From 0.22.10 (D-118) `eval source=` is not labelled `adapted`. Lab: the six Fenre IDs that were not runnable only for `source=` became runnable; UC-1.2.4 and UC-1.2.29 stay not runnable (lookup / regex). Option A is not built.
 
 *Labels: enhancement, control tests.*
 
@@ -905,6 +906,31 @@ Filed from the user guide run, as backlog. None is scheduled (see `docs/FEATURE_
 | #45 | POA&M banner says the threshold is met while the system security plan is missing | Fixed in 0.11.1 (the POA&M module was retired in 0.14.0, D-086); closed on GitHub 7 Dec 2026 |
 | #46 | Refusal audit limits as a checklist item for the human security review (#32) | Closed in 0.22.7 (D-115): cap accepted; operators use `splunkd_access`. Does not close #32 |
 | #47 | Maintainer checklist before the beta announcement | Closed 8 Dec 2026 (repository settings) |
+
+### #32 Human review — current-code checklist (0.22.10)
+
+The GitHub issue body is the 0.11.0 snapshot. Review the paths as they exist now. Unit tests and an AI code review are not a substitute. **#32 stays open until a person works through this list.**
+
+Keep from the original checklist:
+
+- SPL guard, server (`spl/policy.py`) and browser (`ucm_common.js`, generated lists).
+- Capability check on every POST route; roles in `authorize.conf`.
+- Two-person rules: approval, enable, `override_second_person`, access-gap reason.
+- Audit chain and refusal rows; `[audit]` limits (#46 accepted, D-115).
+- System-token reads and writes; storage ACLs in `metadata/default.meta`.
+
+Retired, still confirm there is no live write path:
+
+- Assessment, POA&M and evidence snapshots (retired 0.14.0, D-086).
+
+Add for the current code:
+
+- Custom content becoming scheduled searches (D-113).
+- Control-fixture import and its ingestion path (D-115).
+- App Administration configuration writes (D-102); N-18 is the known `conf_write_denied` limit.
+- Sigma's restricted YAML parser and upstream content handling (D-088).
+- Current deployment, approval and override paths.
+- Current system-token access (D-096) and REST capability enforcement.
 
 Closed by documentation in this beta: the README clone URL and prerequisites, the Splunk trademark notice (README), the beta label (README and FEATURE_STATUS), the user guide notes for #43 and #45.
 

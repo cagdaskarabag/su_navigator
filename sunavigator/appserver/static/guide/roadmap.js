@@ -3,10 +3,11 @@ define([], function () {
   return (
     "# Roadmap\n" +
     "\n" +
-    "Status: 0.22.9 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.\n" +
+    "Status: 0.22.10 beta. The code freeze was lifted by the maintainer on 27 Nov 2026; the maintainer decides what goes into each release. Every item links to its issue. Nothing here is a promise of a date.\n" +
     "\n" +
-    "## Where things stand at 0.22.9 (8 Dec 2026)\n" +
+    "## Where things stand at 0.22.10 (8 Dec 2026)\n" +
     "\n" +
+    "- 0.22.10 (8 Dec 2026): scheduler reassessment retries after a failed job; `adapted` only for search-clause `source=`; #32 checklist names the current paths (D-118). Unit tests; not a live run. #32 stays open; the human review is not done.\n" +
     "- 0.22.9 (8 Dec 2026): adapted `source=` control tests (#21), CIM field lists from live data models (#31), extra L001 lint names (#29) (D-117). Targeted live probes on 10.6.2.5; not a full live suite.\n" +
     "- 0.22.8 (8 Dec 2026): Fenre findings in Documentation (#20), facet commas (#26), KV bound (#24), internal-index presence (#19), scheduler-role hash (#17), weak control-test verdict (#22) (D-116). Unit and Node tests; not a live run.\n" +
     "- 0.22.7 (8 Dec 2026): fixture import on Content Administration (#40), Node in CI (#15), refusal-cap accepted (#46), #41 closed as unreproduced (D-115). Unit and Node tests; not a live run.\n" +
@@ -57,7 +58,7 @@ define([], function () {
     "\n" +
     "1. **Now, no code.** Finish the maintainer checklist ([#47](https://github.com/cagdaskarabag/su_navigator/issues/47), closed). The Fenre files stay in this repository and are not filed upstream ([#20](https://github.com/cagdaskarabag/su_navigator/issues/20), closed as not planned, D-072). Announce the beta with the notices already in the README.\n" +
     "2. **Patch release 0.11.1: the three confirmed defects. Released in 0.11.1 (not tagged).** [#49](https://github.com/cagdaskarabag/su_navigator/issues/49) (redirects and the token), [#48](https://github.com/cagdaskarabag/su_navigator/issues/48) (drift coverage), [#50](https://github.com/cagdaskarabag/su_navigator/issues/50) (control-test scoping). Each is a change to one or two functions with unit tests. Add the user-visible fixes that are already small and understood: [#43](https://github.com/cagdaskarabag/su_navigator/issues/43), [#45](https://github.com/cagdaskarabag/su_navigator/issues/45), and [#44](https://github.com/cagdaskarabag/su_navigator/issues/44) with the matching `NOTICE` change. Run the live suite on Splunk 10.4.x ([#42](https://github.com/cagdaskarabag/su_navigator/issues/42)) before tagging.\n" +
-    "3. **Human security review on the 0.11.1 code** ([#32](https://github.com/cagdaskarabag/su_navigator/issues/32), still open at 0.17.2). Review the fixed code, so the checklist does not describe code that is about to change. The external review makes this shorter: the confirmed and rejected findings are written down.\n" +
+    "3. **Human security review on the current code** ([#32](https://github.com/cagdaskarabag/su_navigator/issues/32), still open at 0.22.10). The GitHub checklist was the 0.11.0 snapshot; 0.22.10 lists the paths added since then. Review the current code. Unit tests and an AI review are not a substitute. The external review of 0.11.x makes the original items shorter: the confirmed and rejected findings are written down.\n" +
     "4. **Hardening release 0.12.0. Released in 0.12.0 (not tagged).** The eleven items in [#51](https://github.com/cagdaskarabag/su_navigator/issues/51). The first three (the `ucm_admin` write right, throttled audit rows, the save token) are the most useful. Most of the rest are a few lines each.\n" +
     "5. **After beta feedback.** The usability and scale items below, in the order the feedback asks for them.\n" +
     "\n" +

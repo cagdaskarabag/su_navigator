@@ -1,6 +1,6 @@
 # SUNavigator user guide
 
-This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.9 (build 49)**. Most pictures were rendered from 0.22.0; later pages are dated in the evidence table. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.
+This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.10 (build 50)**. Most pictures were rendered from 0.22.0; later pages are dated in the evidence table. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.
 
 Feedback is welcome: use the [SUNavigator feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml). What works, what does not and what is planned is in [FEATURE_STATUS.md](FEATURE_STATUS.md). Installation is in [OPERATOR_GUIDE.md](OPERATOR_GUIDE.md).
 
@@ -59,6 +59,7 @@ The guide mixes evidence from several runs. The table says what each one covers.
 | Unit suite | 0.17.2, no Splunk | 30 Nov 2026 | 1286 tests, OK |
 | Live suite and manual checks | 0.22.1 on Splunk Enterprise 10.6.2.5, standalone macOS lab (PostgreSQL KV backend) | 7 Dec 2026 | 84 tests, 2 failed (test defects, fixed in 0.22.2), 7 skipped; discovery, ESCU sync, custom use case, two-person deploy and restart persistence passed by REST. Pages: opened with Playwright over HTTP, no `undefined` text; the catalogue was still loading at the first screenshot, so its filters were not checked in the browser |
 | Unit suite, Node tests and targeted live probes | 0.22.9, Splunk Enterprise 10.6.2.5 | 8 Dec 2026 | Adapted `source=` control tests, CIM Authentication field list, extra L001 names; not a full live suite |
+| Unit suite and Node tests | 0.22.10, no Splunk | 8 Dec 2026 | Scheduler reassessment retry after a failed job; `eval source=` is not `adapted`; #32 checklist updated. Not a live run |
 | Unit suite and Node tests | 0.22.8, no Splunk | 8 Dec 2026 | Facet `%2C` encoding, KV bound on readiness/inventory/coverage, internal-index presence, scheduler-role hash, weak control-test verdict; Fenre findings as an eighth in-app document |
 | Unit suite and Node tests | 0.22.7, no Splunk | 8 Dec 2026 | Node tests of Import fixtures on Content Administration (happy path, missing file, invalid JSON, 403) and that a reader does not get the button; CI runs the Node suites |
 | Unit suite and Node tests | 0.22.6, no Splunk | 7 Dec 2026 | Unit tests of the audit-chain refusal and kvstore 401/403/500 split; Node tests of Check provider 403, the enable-blocked note, mapping delete confirmation and the kvstore badge |

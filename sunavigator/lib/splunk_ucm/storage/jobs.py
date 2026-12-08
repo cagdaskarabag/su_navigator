@@ -13,7 +13,7 @@ from ..discovery.spl import RELATIVE_TIME
 _JOB_ID = re.compile(r"^[0-9a-f]{32}$")
 _CATEGORY = re.compile(r"^[\w.\-]{1,100}$")
 _REF = re.compile(r"^[\w./\-]{0,200}$")
-_SOURCES = ("manual", "schedule", "auto", "offline_bundle")
+_SOURCES = ("manual", "schedule", "auto", "offline_bundle", "scheduler_roles")
 _KINDS = {"job": ("job::", None), "discovery_job": ("djob::", ()), "readiness_job": ("rjob::", ())}
 
 

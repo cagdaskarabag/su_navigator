@@ -66,11 +66,26 @@ class ReadinessWorker:
         except Exception:
             return utc_now_iso()
 
+    def _current_grants_hash(self) -> Optional[str]:
+        owner = self.config.get("deployment", "scheduled_owner", "").strip()
+        reader = self.service.principal_reader
+        if not owner or reader is None:
+            return None
+        try:
+            access = reader(owner)
+        except Exception:
+            return None
+        if not getattr(access, "readable", False):
+            return None
+        return access.grants_fingerprint()
+
     def maybe_reschedule_on_principal_change(self) -> Optional[Dict[str, Any]]:
         """Queue a full assessment when the scheduler account's index grants change (issue #17).
 
-        Only a hash of roles and grants is stored. A failed read leaves the last hash. The first
-        successful read is a bootstrap and does not queue a job.
+        ``hash`` is the last fingerprint that a readiness job assessed successfully. Observed
+        grants are compared to that hash; a failed job does not advance it, so the next worker
+        pass retries. A failed read leaves the last hash. The first successful read is a
+        bootstrap and does not queue a job.
         """
         owner = self.config.get("deployment", "scheduled_owner", "").strip()
         reader = self.service.principal_reader
@@ -89,12 +104,15 @@ class ReadinessWorker:
                                              "updated_at": self._stamp(), "reassessing": False})
             return None
         if doc.get("hash") == digest:
+            if doc.get("reassessing"):
+                self.store.upsert(C.SYNC_STATE, {"_key": SCHEDULER_GRANTS_KEY, "hash": digest,
+                                                 "updated_at": self._stamp(), "reassessing": False})
             return None
         if self.service.next_queued() or self.service.jobs(JOB_RUNNING, 1):
             return None
         job = new_job("system", source="scheduler_roles")
         self.service.enqueue(job)
-        self.store.upsert(C.SYNC_STATE, {"_key": SCHEDULER_GRANTS_KEY, "hash": digest,
+        self.store.upsert(C.SYNC_STATE, {"_key": SCHEDULER_GRANTS_KEY, "hash": doc.get("hash"),
                                          "updated_at": self._stamp(), "reassessing": True})
         self.service.audit.record("system", "readiness.scheduler_roles_changed", "scheduler", owner,
                                   details={"hash": digest})
@@ -143,6 +161,9 @@ class ReadinessWorker:
             if grants and grants.get("reassessing"):
                 grants = dict(grants)
                 grants["reassessing"] = False
+                digest = self._current_grants_hash()
+                if digest:
+                    grants["hash"] = digest
                 self.store.upsert(C.SYNC_STATE, grants)
         return {"action": "ran", "job_id": result["job_id"], "status": result["status"],
                 "totals": result.get("totals")}

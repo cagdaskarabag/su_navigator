@@ -679,12 +679,19 @@ def scope_to_test_index(spl: str, test_index: str, marker: str) -> str:
 
 
 def has_source_eq_filter(spl: str) -> bool:
-    """True when a search clause filters on ``source=`` and can be rewritten to the test marker."""
+    """True when a search clause filters on ``source=`` and can be rewritten to the test marker.
+
+    Assignments in ``eval`` / ``where`` / other commands are not search filters.
+    """
     try:
         struct = _Structure(spl or "")
     except NotRunnable:
         return False
-    return bool(_SOURCE_EQ.search(struct.mask)) and not _SOURCE_OTHER.search(struct.mask)
+    if _SOURCE_OTHER.search(struct.mask):
+        return False
+    return any(start <= match.start() and match.end() <= end
+               for match in _SOURCE_EQ.finditer(struct.mask)
+               for start, end in struct.spans)
 
 def pipeline_stages(spl: str) -> List[str]:
     """The top-level pipeline split at ``|`` (quotes and subsearches kept intact); the first stage is the search."""

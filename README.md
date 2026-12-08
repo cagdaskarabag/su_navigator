@@ -1,13 +1,13 @@
 # SUNavigator
 
-> **Beta.** SUNavigator 0.22.9 (build 49) is prepared for public testing on Splunk Enterprise. What was run, where and when is in the [validation matrix](docs/FEATURE_STATUS.md#validation-matrix). Splunk Cloud is not validated and not planned. Known issues: [FEATURE_STATUS.md](docs/FEATURE_STATUS.md). Open work: [ROADMAP.md](docs/ROADMAP.md). Feedback: [the form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).
+> **Beta.** SUNavigator 0.22.10 (build 50) is prepared for public testing on Splunk Enterprise. What was run, where and when is in the [validation matrix](docs/FEATURE_STATUS.md#validation-matrix). Splunk Cloud is not validated and not planned. Known issues: [FEATURE_STATUS.md](docs/FEATURE_STATUS.md). Open work: [ROADMAP.md](docs/ROADMAP.md). Feedback: [the form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).
 >
 > SUNavigator is an aid for your own review. Its readiness and coverage results are not an audit and not a CMMC status determination. See the [Trademark notice](#trademark-notice) and [Licence](#licence-and-third-party-attributions).
 
 [![Version](https://img.shields.io/badge/version-0.22.x-blue.svg)](docs/OPERATOR_GUIDE.md#what-changed-in-09x-to-022)
 [![Splunk Compatibility](https://img.shields.io/badge/splunk-Enterprise%2010.6.2.5%20%7C%2010.2.9%20%7C%20Cloud%3A%20not%20validated-orange.svg)](docs/FEATURE_STATUS.md#validation-matrix)
 [![Python Support](https://img.shields.io/badge/python-3.9%20%7C%203.13-brightgreen.svg)](docs/DECISIONS.md#d-005-stdlib-only-python-compatible-with-39313)
-[![Tests](https://img.shields.io/badge/unit%20tests-1396%20passed-success.svg)](tests/)
+[![Tests](https://img.shields.io/badge/unit%20tests-1399%20passed-success.svg)](tests/)
 [![AppInspect](https://img.shields.io/badge/Splunk%20AppInspect-Clean-brightgreen.svg)](docs/DECISIONS.md#d-019-packaging-constraints-from-appinspect)
 
 **SUNavigator** is a native Splunk application for Splunk Enterprise. The package passes AppInspect precert. It is validated on Splunk Enterprise 10.6.2.5 standalone and, on 0.16.1, on a search head cluster with a deployer and Enterprise Security 8.8. It is not validated on Splunk Cloud. See the [Support statement](#support-statement). SOC and detection-engineering teams use it to **discover**, **assess**, **backlog**, **validate**, and **safely deploy** monitoring use cases with four-eyes governance.
@@ -134,7 +134,7 @@ Package the production `.tar.gz` bundle from this repository:
 git clone https://github.com/cagdaskarabag/su_navigator.git
 cd su_navigator
 ./tools/package.sh
-# Output: dist/sunavigator-0.22.9.tar.gz
+# Output: dist/sunavigator-0.22.10.tar.gz
 ```
 
 ### CLI Installation (Recommended)
@@ -142,7 +142,7 @@ cd su_navigator
 Splunk Web's UI upload times out on packages over standard browser HTTP limits. Install via the Splunk CLI:
 
 ```bash
-$SPLUNK_HOME/bin/splunk install app dist/sunavigator-0.22.9.tar.gz \
+$SPLUNK_HOME/bin/splunk install app dist/sunavigator-0.22.10.tar.gz \
   -auth "$SPLUNK_USER:$SPLUNK_PASSWORD"
 
 $SPLUNK_HOME/bin/splunk restart
@@ -262,7 +262,7 @@ Since 0.22.8 the app shows eight documents under **Documentation** in the menu (
 | 🧾 **[Final report](docs/FINAL_REPORT.md)** | Dated snapshots through 0.17.2. Later releases are in the [changelog](CHANGELOG.md) and the [validation matrix](docs/FEATURE_STATUS.md#validation-matrix). |
 | 🗂️ **[Pending issues](docs/ISSUES_PENDING.md)** | Issue states, drafts and accepted risks. Open on purpose: #32 and #42. |
 | 🗃️ **[Documentation status](docs/DOCUMENTATION_STATUS.md)** | Every Markdown file: current, historical or generated, and when it was last checked. |
-| 📜 **[Architecture Decision Records (ADRs)](docs/DECISIONS.md)** | Recorded technical decisions (D-001 through D-117). |
+| 📜 **[Architecture Decision Records (ADRs)](docs/DECISIONS.md)** | Recorded technical decisions (D-001 through D-118). |
 | **[Developer handover](docs/HANDOVER.md)** | For a developer taking over the project: what exists, how to build, test and release it, open work and gotchas. |
 | 🔐 **[External sign-in verification](docs/AUTH_VERIFICATION.md)** | LDAP and SAML checks on a throwaway instance (D-094): what was verified, the runbook, the checklist and the limits. |
 | 🗒️ **[Changelog](CHANGELOG.md)** | Release history, reconstructed from the decision records and the git history. |
@@ -288,7 +288,7 @@ su_navigator/
 │   └── appserver/static/         # Simple XML JS modules and styles
 ├── tools/                        # Development, packaging, and bundle CLI tools
 ├── tests/                        # Automated test suites
-│   ├── unit/                     # 1396 mocked unit tests (runs without Splunk)
+│   ├── unit/                     # 1399 mocked unit tests (runs without Splunk)
 │   ├── js/                       # Node tests of the browser modules (run by the unit suite when Node is present)
 │   ├── fixtures/readiness/       # Readiness regression corpus and its baseline
 │   └── live/                     # Integration tests against live Splunk instances

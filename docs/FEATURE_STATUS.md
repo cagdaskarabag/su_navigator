@@ -1,6 +1,6 @@
-# SUNavigator 0.22.9: feature status
+# SUNavigator 0.22.10: feature status
 
-**Beta.** Version 0.22.9, build 49. What was run, where and when is in the matrix below. Tagging is the maintainer's. Open work: [ROADMAP.md](ROADMAP.md).
+**Beta.** Version 0.22.10, build 50. What was run, where and when is in the matrix below. Tagging is the maintainer's. Open work: [ROADMAP.md](ROADMAP.md).
 
 **Validation.** Splunk Enterprise 10.6.2.5 standalone: full live suite on 0.17.2; later 0.22.x checks on that lab as dated in the matrix. Search head cluster with ES 8.8.0: 0.16.1 only. Splunk Cloud: not validated and not planned. The matrix is the one statement of scope.
 
@@ -61,7 +61,7 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Deployment | Draft, validate, submit, approve, deploy as a disabled saved search, enable, disable, rollback, retire | §6.6, D-051 |
 | Four-eyes | Submitter cannot approve by default; enable can need a second person; overrides expire | D-075, §6.6 |
 | Drift | Edits to a deployed search in Splunk are detected by Verify; the app does not repair them | §4, D-051 |
-| Control tests | A fixture is replayed through a deployed search on a test index; verdicts pass, adapted, fail, weak, content error, not runnable | §6.6a, D-054, D-064, D-117 |
+| Control tests | A fixture is replayed through a deployed search on a test index; verdicts pass, adapted, fail, weak, content error, not runnable | §6.6a, D-054, D-064, D-117, D-118 |
 | Coverage | MITRE ATT&CK matrix and regulatory coverage with gap lists | §6.7, D-074 |
 | Control catalogues | NIST SP 800-53 Rev. 5.2.0, SP 800-171 Rev. 3, CSF 2.0; unmapped controls visible | D-076 |
 | Assessments, CMMC score, POA&M and evidence snapshots | Retired in 0.14.0 (D-086). The records are kept and can be exported with `tools/compliance_export.py` | D-077, D-085, D-086 |
@@ -72,7 +72,7 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 | Search head cluster | Splunk 10.6.2.5 (validated on 0.16.1 only; see the matrix): three members and a deployer, three indexer peers (RF 3, SF 2), ES 8.8.0. Deployer install, jobs on the captain only (move after a captain transfer, no duplicates), KV data the same on every member, rolling restart without manual action, indexes on the peers listed by discovery, scheduler role reads, live suite on the captain and on another member | §3.7, D-089 |
 | ES 8.8 hand-off | ES 8.8.0 and ESCU 6.11.1 detected; the state of ESCU's shipped search is read; the Content Management link (`ess_content_management`) verified; parallel-copy warning shown | §5.2b, D-089 |
 | Packaging | AppInspect precert, 0.22.0: plain 0 errors, 0 failures (6 warnings, 143 success); `cloud` tag 0 errors, 0 failures (5 warnings, 140 success); same warnings as 0.21.1 (package 0.6 MB). Before, 0.21.1: plain 0 errors, 0 failures (6 warnings, 143 success); `cloud` tag 0 errors, 0 failures (5 warnings, 140 success); the sixth warning reads the Splunk version 10.6.2.5 in the guide text as a private IP | D-019, D-097 |
-| Tests | 1396 unit tests (0.22.9); 22 Node test files for the browser code, all exit 0 and run in CI; lab live suite on 10.6.2.5 standalone, 0.22.1: 84 tests, 2 test defects, 7 skipped (see the matrix); 0.17.2: 87 tests, OK, 3 skipped (ESCU not installed on the lab), before and after the cap; earlier, in both configurations, see [FINAL_REPORT.md](FINAL_REPORT.md) §0.17.1 | `docs/IMPLEMENTATION_PLAN.md` |
+| Tests | 1399 unit tests (0.22.10); 22 Node test files for the browser code, all exit 0 and run in CI; lab live suite on 10.6.2.5 standalone, 0.22.1: 84 tests, 2 test defects, 7 skipped (see the matrix); 0.17.2: 87 tests, OK, 3 skipped (ESCU not installed on the lab), before and after the cap; earlier, in both configurations, see [FINAL_REPORT.md](FINAL_REPORT.md) §0.17.1 | `docs/IMPLEMENTATION_PLAN.md` |
 
 ## Built, limited
 
@@ -80,11 +80,11 @@ Legend: **Working** = built and checked on the lab. **Built, limited** = works, 
 |---|---|---|
 | Browser search guard | Refuses commands it does not know, but is a convenience in front of Splunk's role checks, not a security boundary | D-080, `docs/SECURITY.md` |
 | Scheduler access | Checks index access only: not search filters, time limits, quotas, macros, data models, or `index=*`; those are shown as not verified | §12, D-063 |
-| Scheduler role changes | The worker hashes roles and index grants and queues a re-assessment; not proven across two live worker intervals | §12, issue #17 (closed in 0.22.8) |
+| Scheduler role changes | The worker hashes roles and index grants; `hash` is the last successful assessment so a failed job retries (0.22.10); not proven across two live worker intervals | §12, issue #17 (closed in 0.22.8) |
 | Counts | Catalogue, readiness, inventory and coverage totals say "or more" at the KV Store row limit; joins page | §12, issues #14, #24 (closed in 0.22.8) |
 | Reindex | Background job since 0.12.2 (`POST catalog/reindex?background=1`, worker runs, `GET catalog/reindex` reports). The unscoped POST still blocks one REST call | §12, issue #25 (closed) |
 | Facets | Values containing a comma are stored and filtered (`%2C`); values are capped at 30 stored | §12, issue #26 (closed in 0.22.8) |
-| Control tests | A `source=` filter is rewritten and a successful run is `adapted` (not a test of the original source); `source!=` / `source IN` stay not runnable; a pass that also returns rows on an empty window is `weak` | §6.6a, issues #21 (closed in 0.22.9), #22 (closed in 0.22.8) |
+| Control tests | A `source=` filter in a search clause is rewritten and a successful run is `adapted` (not a test of the original source); `eval source=` is not adapted; `source!=` / `source IN` stay not runnable; a pass that also returns rows on an empty window is `weak` | §6.6a, issues #21 (closed in 0.22.9), #22 (closed in 0.22.8) |
 | Control tests and Fenre | 12 Fenre searches use `match()` as a search term and never match; reported in `docs/upstream/for-fenre-owner/` | D-072, D-080 |
 | Fenre content | 155 SPL lint findings in 143 searches of Fenre `0e21f019` (L001 82 as of 0.22.9); documented in-app as **Fenre findings**; not filed upstream | [FENRE_FINDINGS.md](FENRE_FINDINGS.md), issue #20 (closed) |
 | Email and webhook actions | Built in 0.9.5, covered by tests; check the live behaviour in your own environment before relying on it | D-072, issue #28 (closed) |
@@ -129,7 +129,7 @@ Found while writing the user guide. None changes data or exposes anything; all a
 | ~~Import control for control-test fixtures on Administration~~ Content sources: **Import fixtures** (0.22.7) | People without REST access | issue #40 (closed) |
 | Run the live suite on Splunk 10.4.x | Confirms the walkthrough result | issue #42 |
 | Playwright smoke of Splunk Web | Catch Splunk Web regressions automatically | known limit (Node tests are in CI; #15 closed) |
-| ~~Re-assess readiness when scheduler roles change~~ Worker hashes grants and queues a pass (0.22.8); two live intervals not shown | issue #17 (closed) |
+| ~~Re-assess readiness when scheduler roles change~~ Worker hashes grants and queues a pass (0.22.8); failed jobs retry (0.22.10); two live intervals not shown | issue #17 (closed) |
 | ~~Say whether an internal index has data, without a full scan~~ Listed internals are present, not scanned (0.22.8) | issue #19 (closed) |
 | ~~Counts beyond the KV bound, paged join scan~~ Readiness/inventory/coverage flag the bound; joins page (0.22.8) | issue #24 (closed) |
 | ~~Facet values with commas~~ `%2C` encoding (0.22.8) | issue #26 (closed) |

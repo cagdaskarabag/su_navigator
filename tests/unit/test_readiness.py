@@ -406,9 +406,66 @@ class ReadinessWorkerTest(unittest.TestCase):
         self.assertFalse(doc["reassessing"])
         self.assertIsNone(worker.maybe_reschedule_on_principal_change())
         holder[0] = self._grants(["main"])
+        assessed = store.get(C.SYNC_STATE, SCHEDULER_GRANTS_KEY)["hash"]
         job = worker.maybe_reschedule_on_principal_change()
         self.assertEqual(job["source"], "scheduler_roles")
-        self.assertTrue(store.get(C.SYNC_STATE, SCHEDULER_GRANTS_KEY)["reassessing"])
+        doc = store.get(C.SYNC_STATE, SCHEDULER_GRANTS_KEY)
+        self.assertTrue(doc["reassessing"])
+        self.assertEqual(doc["hash"], assessed)
+
+    def test_scheduler_reassessment_retries_after_a_failed_job(self):
+        store = discovered_store()
+        holder = [self._grants(["*"])]
+        cfg = AppConfig({"deployment": {"scheduled_owner": "ucm_scheduler"},
+                         "readiness": {"auto_assess": "false"}})
+        worker = ReadinessWorker(store, cfg, lambda: True, principal_reader=lambda o: holder[0])
+        worker.maybe_reschedule_on_principal_change()
+        assessed = store.get(C.SYNC_STATE, SCHEDULER_GRANTS_KEY)["hash"]
+        holder[0] = self._grants(["main"])
+        self.assertIsNotNone(worker.maybe_reschedule_on_principal_change())
+        original_run = worker.service._run
+
+        def boom(_job):
+            raise ValidationError("no")
+
+        worker.service._run = boom
+        result = worker.run_once()
+        self.assertEqual(result["action"], "ran")
+        self.assertEqual(result["status"], "failed")
+        doc = store.get(C.SYNC_STATE, SCHEDULER_GRANTS_KEY)
+        self.assertEqual(doc["hash"], assessed)
+        self.assertTrue(doc["reassessing"])
+        worker.service._run = original_run
+        retry = worker.maybe_reschedule_on_principal_change()
+        self.assertIsNotNone(retry)
+        result = worker.run_once()
+        self.assertEqual(result["status"], "succeeded")
+        doc = store.get(C.SYNC_STATE, SCHEDULER_GRANTS_KEY)
+        self.assertFalse(doc["reassessing"])
+        self.assertNotEqual(doc["hash"], assessed)
+
+    def test_scheduler_reassessment_clears_when_grants_revert_after_a_failed_job(self):
+        store = discovered_store()
+        holder = [self._grants(["*"])]
+        cfg = AppConfig({"deployment": {"scheduled_owner": "ucm_scheduler"},
+                         "readiness": {"auto_assess": "false"}})
+        worker = ReadinessWorker(store, cfg, lambda: True, principal_reader=lambda o: holder[0])
+        worker.maybe_reschedule_on_principal_change()
+        holder[0] = self._grants(["main"])
+        worker.maybe_reschedule_on_principal_change()
+        original_run = worker.service._run
+
+        def boom(_job):
+            raise ValidationError("no")
+
+        worker.service._run = boom
+        failed = worker.run_once()
+        self.assertEqual(failed["action"], "ran")
+        self.assertEqual(failed["status"], "failed")
+        worker.service._run = original_run
+        holder[0] = self._grants(["*"])
+        self.assertIsNone(worker.maybe_reschedule_on_principal_change())
+        self.assertFalse(store.get(C.SYNC_STATE, SCHEDULER_GRANTS_KEY)["reassessing"])
 
     def test_scheduler_fingerprint_omits_filter_text_and_survives_a_failed_read(self):
         a = self._grants(["*"], ["index=secret"])

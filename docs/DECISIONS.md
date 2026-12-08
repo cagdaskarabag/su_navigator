@@ -3451,3 +3451,16 @@ as drift.
 * **Tests.** Unit: source rewrite, `adapted` not `passed`, calculation `outputFields`, extra L001 names, eval `if()` is not L001. Node: adapted card and standing note. Live: `LiveCimFieldsTest`, `LiveAdaptedSourceTest`.
 * **Not in this release.** #32, #42, Playwright, D6–D8, filing Fenre upstream, Option A.
 
+## D-118 Scheduler reassessment retry; search-clause `source=` detection; #32 checklist
+*0.22.10 (8 Dec 2026).*
+
+* **Context.** An independent review of 0.22.9 (`eed47e0`) scored the beta 8.7/10 and asked for two code fixes, a #32 checklist that names the current paths, and a SECURITY.md heading that is not still titled 0.17.2. #42 and N-16 stay maintainer decisions. The human security review itself is not this release.
+* **Decision.** Ship the two code findings as 0.22.10. Do not start 0.23.0 features.
+  * P1. `uc_sync_state` `hash` is the last fingerprint a readiness job assessed successfully. `maybe_reschedule_on_principal_change` does not write the observed digest into `hash` when it queues a job; it only sets `reassessing`. On `JOB_SUCCEEDED`, `run_once` copies the current grants fingerprint into `hash` and clears `reassessing`. A failed job leaves both, so the next pass sees a mismatch and retries (unless a job is already queued or running). If grants revert so the observed digest equals `hash` while `reassessing` is still true, the flag is cleared and no job is queued.
+  * `scheduler_roles` is added to `job_problem`'s allowed sources. 0.22.8 queued jobs with that source and the worker rejected them as `unknown job source` before `_run`. Combined with storing the new hash on enqueue, a failed or rejected job left Overview saying "re-assessing" with no retry.
+  * P2. `has_source_eq_filter` requires a `_SOURCE_EQ` match inside `_Structure.spans` (search clauses). `index=ids | eval source=foo | stats count` is not adapted; a genuine `source=` filter still is.
+  * #32. The GitHub issue body remains the 0.11.0 checklist. A current-code section is added (comment + `ISSUES_PENDING.md`): custom content becoming scheduled searches (D-113), fixture import (D-115), App Administration writes (D-102), Sigma's restricted YAML parser, current deploy/approval/override, system-token and REST capability enforcement. Assessment/POA&M/snapshots were retired in 0.14.0 (D-086). Unit tests and an AI review are not a substitute. The issue stays open.
+  * SECURITY.md. "Current status (30 Nov 2026, 0.17.2)" is retitled as the 0.17.2 security-review baseline. A 0.22.10 current-status section states that #32 is still not done.
+* **Tests.** Unit: grants change → queued → assessment fails → retry; grants revert after a failed job clears `reassessing`; `eval source=foo` is not `adapted`. Node tests unchanged. Not a live run.
+* **Not in this release.** The human review itself, #42, N-16, focused live validation of 0.22.8, Playwright, D6–D8.
+

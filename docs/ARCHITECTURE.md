@@ -1,6 +1,6 @@
 # Architecture — SUNavigator
 
-Status: 0.22.9 (build 49), 8 Dec 2026. The collections, routes and flows below describe the current code. What changed in 0.18.0 to 0.22.9 is in [CHANGELOG.md](../CHANGELOG.md) and [DECISIONS.md](DECISIONS.md) D-099 to D-117.
+Status: 0.22.10 (build 50), 8 Dec 2026. The collections, routes and flows below describe the current code. What changed in 0.18.0 to 0.22.10 is in [CHANGELOG.md](../CHANGELOG.md) and [DECISIONS.md](DECISIONS.md) D-099 to D-118.
 
 ## 1. Shape
 

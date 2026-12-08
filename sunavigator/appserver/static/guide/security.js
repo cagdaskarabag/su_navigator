@@ -3,10 +3,17 @@ define([], function () {
   return (
     "# Security model\n" +
     "\n" +
-    "Status: 0.22.9 (build 49), 8 Dec 2026. The trust boundaries and capability tables below describe the current code. Validation figures in this document are those of 0.17.2 unless a later decision is named. The\n" +
+    "Status: 0.22.10 (build 50), 8 Dec 2026. The trust boundaries and capability tables below describe the current code. Validation figures in this document are those of 0.17.2 unless a later decision is named. The\n" +
     "\"Patch\" and \"Hardening\" sections are the history of each release and are kept as written.\n" +
     "\n" +
-    "## Current status (30 Nov 2026, 0.17.2)\n" +
+    "## Current status (8 Dec 2026, 0.22.10)\n" +
+    "\n" +
+    "- **Not done: a human security review.** Issue #32 is open. The original checklist on that issue is the 0.11.0 snapshot. The current-code paths to review are listed on the issue and in [ISSUES_PENDING.md](ISSUES_PENDING.md) (custom deploy D-113, fixture import D-115, App Administration writes D-102, Sigma YAML, current deploy/approval/override, REST capabilities). Unit tests and an AI code review are not a substitute. Do not describe the app as reviewed.\n" +
+    "- **Accepted risk, not fixed: the background-job leader gate fails open (N-16).** Unchanged. See the 0.17.2 baseline below.\n" +
+    "- **This release (D-118).** Scheduler-role reassessment retries after a failed job (`hash` is the last successful assessment; `scheduler_roles` is an allowed job source). Control-test `adapted` is decided from search-clause `source=` filters, not from `eval source=`.\n" +
+    "- **Last live security-adjacent suite.** The figures in the next section are the 0.17.2 baseline (30 Nov 2026). They are not a 0.22.10 live review.\n" +
+    "\n" +
+    "## 0.17.2 security-review baseline (30 Nov 2026)\n" +
     "\n" +
     "- **Reviewed or checked:**\n" +
     "  - Automated tests: 1286 unit tests, OK, and 87 live tests on the standalone 10.6.2.5 lab (0.17.2, 3 skipped because\n" +
