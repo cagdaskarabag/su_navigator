@@ -41,9 +41,9 @@ define([], function () {
     "Splunk's GitHub release package (0.15.0, D-087; plan in [ESCU_REMOTE_ROADMAP.md](ESCU_REMOTE_ROADMAP.md)), and Sigma rules as a\n" +
     "third content source (0.16.0, D-088; investigation in [SIGMA_INVESTIGATION.md](SIGMA_INVESTIGATION.md)).\n" +
     "\n" +
-    "## Before the beta is announced (maintainer)\n" +
+    "## Maintainer checklist (done, 8 Dec 2026)\n" +
     "\n" +
-    "These are repository settings and documentation. Tracked in [#47](https://github.com/cagdaskarabag/su_navigator/issues/47) (closed 8 Dec 2026).\n" +
+    "These were repository settings and documentation. Tracked in [#47](https://github.com/cagdaskarabag/su_navigator/issues/47) (closed 8 Dec 2026).\n" +
     "\n" +
     "- Enable private vulnerability reporting (Settings, Security). Done on the website (7 Dec 2026); `.github/SECURITY.md` already points reporters to it.\n" +
     "- Create the `feedback` label used by the feedback form. Done.\n" +

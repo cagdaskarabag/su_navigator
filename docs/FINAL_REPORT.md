@@ -1,12 +1,28 @@
 # Final report
 
-> **Status note (30 Nov 2026, 0.17.2).** This report is a set of dated snapshots: the 0.17.1 and 0.17.0 sections and the
-> sprint summary written at 0.11.0 (25 Nov 2026). Nothing in the snapshots was rewritten. The sections marked
-> *superseded* describe the repository as it was at 0.11.0. The current validation matrix is in
-> [FEATURE_STATUS.md](FEATURE_STATUS.md#validation-matrix), the current state is in [HANDOVER.md](HANDOVER.md), and the
-> open items are in [ISSUES_PENDING.md](ISSUES_PENDING.md).
+> **Status note (8 Dec 2026, 0.22.9).** This file is a set of dated snapshots through 0.17.2. Nothing in those
+> snapshots was rewritten. It is **not** the current validation record. For 0.18.0 to 0.22.9 use
+> [CHANGELOG.md](../CHANGELOG.md), [FEATURE_STATUS.md](FEATURE_STATUS.md#validation-matrix) and
+> [DECISIONS.md](DECISIONS.md) D-099 to D-117. The current state is in [HANDOVER.md](HANDOVER.md). Open items:
+> [ISSUES_PENDING.md](ISSUES_PENDING.md) (#32 and #42 stay open). Sections marked *superseded* describe 0.11.0.
 
-## 0. Release 0.17.1 (build 32, 30 Nov 2026)
+## 0. Releases 0.18.0 to 0.22.9 (pointer, 8 Dec 2026)
+
+Not a live-suite report. Pointers only, so this file is not mistaken for current status.
+
+| Item | Where |
+|---|---|
+| Current package | 0.22.9 (build 49), `eed47e0` on `main` |
+| What each 0.18–0.22.9 release changed | [CHANGELOG.md](../CHANGELOG.md), [DECISIONS.md](DECISIONS.md) D-099 to D-117 |
+| What was run, where and when | [FEATURE_STATUS.md](FEATURE_STATUS.md#validation-matrix) |
+| Last full live suite | 0.17.2 on Splunk Enterprise 10.6.2.5 standalone (section below) |
+| Later live checks on that lab | 0.22.0–0.22.3 in the matrix; 0.22.9 targeted probes (#21, #31, #29), not a full live suite |
+| Search head cluster | 0.16.1 only |
+| Unit tests | 1396; 22 Node files, in CI |
+| Closed in 0.22.9 | #21, #31, #29 |
+| Still open on purpose | #32 (human security review), #42 (live suite on 10.4.x) |
+
+## 0a. Release 0.17.1 (build 32, 30 Nov 2026)
 
 Decision D-095 (N-15). The five live tests that failed on 0.16.1 and on 0.17.0 now pass on the same standalone instance.
 The 0.17.0 section below is kept as it was written.

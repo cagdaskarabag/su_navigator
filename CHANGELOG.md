@@ -32,6 +32,7 @@ Decision D-117. Adapted control tests for `source=`; CIM field lists from live d
 - **CIM fields (#31).** Discovery stores each model's field list, including eval-calculation outputs (`user`/`src`/`dest` on CIM 8.8 Authentication). Readiness names the count and lists SPL fields the model does not define (advisory, stays met). Stale summaries need a last-complete stamp; this lab's listing has none.
 - **SPL lint (#29).** Fourteen further eval functions are L001 as a search term. Two-event probe on 10.6.2.5: 0 rows as `| search`. Fenre corpus: L001 82 searches (was 80; `now` in UC-10.11.76 and UC-22.3.21). L002–L006 unchanged.
 - **Not changed.** Deploy, four-eyes, N-16, N-18. #42 and #32 stay open.
+- **Documentation.** The README beta note and the FEATURE_STATUS opening point at the validation matrix instead of listing every 0.22.x release. FINAL_REPORT is labelled as snapshots through 0.17.2.
 - **Tests.** 1396 unit tests of the `source=` rewrite, `adapted` verdict, calculation field parse, extra L001 names. Node tests of the adapted card and the standing note. Targeted live: `LiveCimFieldsTest` (Authentication fields including `user`/`src`/`dest`), `LiveAdaptedSourceTest` (`adapted` and `source!=` not runnable). Not a full live suite.
 
 ## 0.22.8 (build 48), 8 Dec 2026

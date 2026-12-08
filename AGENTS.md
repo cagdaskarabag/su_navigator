@@ -52,6 +52,6 @@ SPLUNK_HOME=/Applications/Splunk bash tools/dev_deploy.sh --restart             
 - A change to the app, an in-app document or a version needs the release housekeeping in `docs/HANDOVER.md` section 13:
   version strings, README test count (badge and tree comment), the latest decision record in `docs/DECISIONS.md`, the
   changelog and the operator guide entry, `python3 tools/build_guide.py`, then package and AppInspect.
-- A document-only change outside the seven in-app documents needs no version bump; add or update its row in
+- A document-only change outside the eight in-app documents needs no version bump; add or update its row in
   `docs/DOCUMENTATION_STATUS.md`.
 - Decisions go into `docs/DECISIONS.md` as the next `D-nnn`. Open questions go into `docs/ISSUES_PENDING.md`.

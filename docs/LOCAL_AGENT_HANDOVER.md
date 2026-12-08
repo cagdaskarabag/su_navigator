@@ -1,20 +1,17 @@
 # Local agent handover
 
-Written 7 Dec 2026, 14:30 (Europe/Prague), by the cloud agent that did the work up to this point, for the agent that
-continues it on the maintainer's Mac. The maintainer will run one agent from now on: you. This file is a snapshot. Before you
-rely on any line of it, check it against `git log`, GitHub Actions and the files it names. Rules for every session are in
-[AGENTS.md](../AGENTS.md); read that first.
+Updated 8 Dec 2026 after 0.22.9. This file is a snapshot. Before you rely on any line of it, check it against `git log`,
+GitHub Actions and the files it names. Rules for every session are in [AGENTS.md](../AGENTS.md); read that first.
 
-## 1. State of the repository (7 Dec 2026)
+## 1. State of the repository (8 Dec 2026)
 
 | Item | State |
 |---|---|
 | Repository | https://github.com/cagdaskarabag/su_navigator, default branch `main` |
-| Release | 0.22.6 (build 46) on branch `cursor/wording-0-22-6`. 0.22.5 (build 45) is `origin/main` until this merges. Tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only; the maintainer tags |
-| Tests | 1381 unit tests (also OK with `UCM_TEST_KV=element_match`, 4 skipped); 22 Node test files |
-| Open branch, not merged | This handover's work is `cursor/wording-0-22-6` (D-114). `cursor/custom-deploy` is in `main` |
-| Merged branches | `cursor/live-lab-findings-8cce` and `cursor/ci-stabilise-0-22-3-8cce` are in `main` and can be deleted |
-| Last releases, in short | 0.22.1: withdrawing a use case now deletes its readiness row, migration `0008_readiness_orphans`, two named KV Store array behaviours (D-107). 0.22.2: two live-test defects, document versions (D-108). 0.22.3: CI installs PyYAML, `fail-fast` off, an unreadable release package is downloaded once per run (D-109). 0.22.4: Phase 0 closed, Recommended next eligibility (D-110 to D-112). 0.22.5: custom use cases use the same deploy workflow (D-113). 0.22.6: wording of #34, #35, #37, #38, #39 (D-114) |
+| Release | 0.22.9 (build 49) on `origin/main` (`eed47e0`). Tags exist for 0.7.0 to 0.7.3, 0.10.0 and 0.11.0 only; the maintainer tags |
+| Tests | 1396 unit tests (also OK with `UCM_TEST_KV=element_match`); 22 Node test files, in CI |
+| Last CI | Green on `eed47e0` (Python 3.9, 3.13, package, AppInspect) |
+| Last releases, in short | 0.22.7: fixture import, Node in CI, refusal cap (D-115). 0.22.8: Fenre findings in-app, facet commas, KV bound, internal indexes, scheduler hash, weak control tests (D-116). 0.22.9: adapted `source=` control tests, CIM field lists, extra L001 names (D-117). Closed: #21, #31, #29. Still open: #32, #42 |
 
 ## 2. The lab
 
@@ -52,11 +49,8 @@ Splunk Enterprise 10.6.2.5, standalone, macOS arm64, `/Applications/Splunk`, KV 
   setting. Not before the maintainer asks.
 - **N-17 / D-113**: custom use cases use the existing deploy workflow. Built in 0.22.5. Live on 10.6.2.5 (7 Dec 2026): `POST custom/save` then `POST deployment/draft` 200; record retired.
 - **Adoption D6–D8**: parked until Recommended next is used.
-- **Maintainer checklist #47**: private vulnerability reporting is enabled (the Disable button is present; draft advisory
-  works). Still open: whether `v0.11.0` stays the latest release, the feedback link in the release notes. The repository
-  description and the `feedback` label are set.
-- **Issues closed 7 Dec 2026 after a check:** #43 to #45, #48 to #51, #25, #33, #36. **0.22.6 (D-114):** #34, #35, #37, #38, #39. Still open on purpose: #32,
-  #46, #47, #20, #42, #41, #31, #24, #40, #15.
+- **Maintainer checklist #47**: closed 8 Dec 2026. Private vulnerability reporting, `feedback` label, repository description, `v0.11.0` marked pre-release, feedback link in the release notes.
+- **Issues still open on purpose:** #32 (human security review), #42 (live suite on 10.4.x). Closed in 0.22.9: #21, #31, #29. Closed earlier in 0.22.x: #15, #17, #19, #20, #22, #24, #26, #34, #35, #37, #38, #39, #40, #41, #46, #47.
 - Deferred, with no evidence of a problem: tidying migration 0008 (it scans twice and deletes row by row).
 
 ## 5. What we learned (so you do not repeat it)

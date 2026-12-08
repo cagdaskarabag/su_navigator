@@ -21,7 +21,7 @@ Related documents (design, not how-to):
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Components, KV collections, REST |
 | [SECURITY.md](SECURITY.md) | Trust boundaries, roles, ACLs |
 | [DECISIONS.md](DECISIONS.md) | Recorded product decisions |
-| [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Work packages and validation status |
+| [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Historical work packages through 0.11.0 |
 | [FENRE_FINDINGS.md](FENRE_FINDINGS.md) | Fenre content defects F-01 to F-11, corrections and lint counts (in the app as **Fenre findings**) |
 | [ISSUES_PENDING.md](ISSUES_PENDING.md) | Issues the code resolves, issues that stay open, drafts of new issues |
 | [HANDOVER.md](HANDOVER.md) | Developer handover: code layout, build, test and release, open work, gotchas |

@@ -1,6 +1,6 @@
 # SUNavigator
 
-> **Beta.** SUNavigator 0.22.9 (build 49) is prepared for public testing. The live suite passed on Splunk Enterprise 10.6.2.5 standalone on 0.17.2; 0.17.3 (a bug fix) was checked live by the maintainer on a local install; 0.18.0 to 0.22.2 (use cases you write yourself, the settings page, the documentation inside the app, tabs and role-based hiding of buttons) are checked by unit and browser tests and by pictures rendered in a headless browser. A first live run of 0.22.0 on a local 10.6.2.5 (7 Dec 2026) installed it and ran the live suite: its findings are fixed in 0.22.1 (D-107). A second live run of 0.22.1 (7 Dec 2026) passed discovery, ESCU sync, a custom use case, a two-person deploy, restart persistence and AppInspect; its two failing live tests were test defects, fixed in 0.22.2 (D-108), and the browser checks were only partial. 0.22.3 was rechecked live on that lab (7 Dec 2026: 28 live tests OK, catalogue filters, App Administration writes as admin). 0.22.4 adds eligibility reasons on Recommended next (D-111); that change is unit-tested, not yet live. 0.22.5 lets a use case you wrote be deployed through the same workflow as other content (D-113); unit and Node tests, and a live `custom/save` then `deployment/draft` on 10.6.2.5 (7 Dec 2026). 0.22.6 is wording and layout for five GitHub issues (#34, #35, #37, #38, #39; D-114); unit and Node tests, not a live run. 0.22.7 adds fixture import on Content Administration (#40), Node in CI (#15) and the accepted refusal-cap note (#46; D-115); unit and Node tests, not a live run. 0.22.8 adds Fenre findings in Documentation, facet commas, the KV bound on more counts, internal-index presence, a scheduler-role hash and a weak control-test verdict (#20, #26, #24, #19, #17, #22; D-116); unit and Node tests, not a live run. 0.22.9 adds an adapted control-test verdict for `source=` searches, CIM field lists from live data models, and extra L001 lint names (#21, #31, #29; D-117); targeted live probes on 10.6.2.5, not a full live suite. A 10.6.2.5 search head cluster with a deployer, indexer peers and Enterprise Security 8.8 was validated on 0.16.1 and has not been re-run on 0.17.x. Splunk Enterprise 10.2.9 (standalone) and a walkthrough on 10.4.3 are earlier evidence. Splunk Cloud is not validated and not planned. The [Support statement](#support-statement) and the [validation matrix](docs/FEATURE_STATUS.md#validation-matrix) say what was run, where and when. Expect rough edges: the known issues are listed in [FEATURE_STATUS.md](docs/FEATURE_STATUS.md), the open work in [ROADMAP.md](docs/ROADMAP.md). Send feedback with the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).
+> **Beta.** SUNavigator 0.22.9 (build 49) is prepared for public testing on Splunk Enterprise. What was run, where and when is in the [validation matrix](docs/FEATURE_STATUS.md#validation-matrix). Splunk Cloud is not validated and not planned. Known issues: [FEATURE_STATUS.md](docs/FEATURE_STATUS.md). Open work: [ROADMAP.md](docs/ROADMAP.md). Feedback: [the form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml).
 >
 > SUNavigator is an aid for your own review. Its readiness and coverage results are not an audit and not a CMMC status determination. See the [Trademark notice](#trademark-notice) and [Licence](#licence-and-third-party-attributions).
 
@@ -10,7 +10,7 @@
 [![Tests](https://img.shields.io/badge/unit%20tests-1396%20passed-success.svg)](tests/)
 [![AppInspect](https://img.shields.io/badge/Splunk%20AppInspect-Clean-brightgreen.svg)](docs/DECISIONS.md#d-019-packaging-constraints-from-appinspect)
 
-**SUNavigator** is a native Splunk application for Splunk Enterprise (the package passes AppInspect precert; it is validated on Splunk Enterprise 10.6.2.5 standalone for 0.17.2, and on a search head cluster with a deployer and Enterprise Security 8.8 for 0.16.1; it is not validated on Splunk Cloud; see [Support statement](#support-statement)) that bridges the gap between external security detection catalogues and live production environments. It empowers SOC and detection engineering teams to **discover**, **assess**, **backlog**, **validate**, and **safely deploy** monitoring use cases with built-in four-eyes governance.
+**SUNavigator** is a native Splunk application for Splunk Enterprise. The package passes AppInspect precert. It is validated on Splunk Enterprise 10.6.2.5 standalone and, on 0.16.1, on a search head cluster with a deployer and Enterprise Security 8.8. It is not validated on Splunk Cloud. See the [Support statement](#support-statement). SOC and detection-engineering teams use it to **discover**, **assess**, **backlog**, **validate**, and **safely deploy** monitoring use cases with four-eyes governance.
 
 Content is ingested from pluggable detection providers, with out-of-the-box support for the [Fenre monitoring use-case catalogue](https://github.com/fenre/splunk-monitoring-use-cases) since 0.15.0 for Splunk's ESCU detections ([splunk/security_content](https://github.com/splunk/security_content) release packages) and, since 0.16.0, for [Sigma](https://github.com/SigmaHQ/sigma) rules (release packs, translated to SPL by the app; Detection Rule License 1.1). Administration has a **Content source** drop-down to choose between them. Since 0.18.0 an administrator can also write a use case of their own in Content Administration; it is assessed for readiness like the others and, since 0.22.5, deployed through the same draft, approve and enable steps.
 
@@ -233,26 +233,15 @@ SUNavigator implements a safe, four-eyes deployment state machine:
 
 ## Support statement
 
-Validation for SUNavigator 0.17.2 unless a row says otherwise. The full matrix, with dates and what was run, is in
-[FEATURE_STATUS.md](docs/FEATURE_STATUS.md#validation-matrix).
+The one statement of what was run, where and when is the [validation matrix](docs/FEATURE_STATUS.md#validation-matrix). In short:
 
-- **Splunk Enterprise 10.6.2.5, standalone:** full live suite on 0.17.2 (87 tests, OK, 3 skipped; all three skips need ESCU, which is
-  not installed on that lab).
-- **Splunk Enterprise 10.6.2.5, search head cluster** (three members and a deployer, three indexer peers at replication
-  factor 3 and search factor 2, Enterprise Security 8.8.0, ESCU 6.11.1): validated on **0.16.1 only** (D-089). It has not
-  been re-run on 0.17.x. Not tested on a cluster: Add macro (0.17.0), the array-field element copies (0.17.1), external
-  sign-in (0.17.0), the empty-model cap (0.17.2), and degraded cluster states, where the background-job leader gate fails
-  open (accepted, not fixed; N-16 in [ISSUES_PENDING.md](docs/ISSUES_PENDING.md)).
-- **Splunk Enterprise 10.2.9, standalone:** the full live suite was last run at 0.11.0.
-- **Splunk Enterprise 10.4.3:** a walkthrough of every page by role (0.11.0). Part of the live suite ran there on 27 Nov 2026 (D-083); the full live suite was not run there (issue #42).
-- **External sign-in (LDAP, SAML):** checked on a standalone 10.6.2.5 instance (0.17.0, D-094). Not on a cluster, not over
-  HTTPS, not a production configuration. The runbook is in [AUTH_VERIFICATION.md](docs/AUTH_VERIFICATION.md).
-- **AppInspect.** The package passes AppInspect precert, plain and with the `cloud` tag (0.17.2: 0 errors, 0 failures).
-  That is a packaging check. It is not Splunkbase certification and not a runtime check on Splunk Cloud or any other
-  platform.
-- **Splunk Cloud:** not validated and not planned (D-078, D-090). Nothing has been run on a Cloud stack.
-- **Enterprise Security:** the read-only hand-off was checked on ES 8.8.0 (0.16.1). SUNavigator has no ES output mode
-  (findings, notable events, risk). Other ES releases are reported as unverified.
+- **Splunk Enterprise 10.6.2.5, standalone:** full live suite on 0.17.2. Later 0.22.x live checks on that lab are dated in the matrix. 0.22.9 is targeted probes, not a full live suite.
+- **Splunk Enterprise 10.6.2.5, search head cluster** (deployer, indexer peers, ES 8.8.0): **0.16.1 only** (D-089). Not re-run on 0.17.x or 0.22.x. The leader gate fails open on a degraded cluster (accepted, not fixed; N-16).
+- **Splunk Enterprise 10.2.9 / 10.4.3:** earlier evidence. The full live suite was not run on 10.4.x (issue #42).
+- **External sign-in (LDAP, SAML):** standalone 10.6.2.5 only (0.17.0, D-094). Runbook: [AUTH_VERIFICATION.md](docs/AUTH_VERIFICATION.md).
+- **AppInspect** precert (plain and `cloud` tag) is a packaging check, not Splunkbase certification and not a Cloud runtime check.
+- **Splunk Cloud:** not validated and not planned (D-078, D-090).
+- **Enterprise Security:** read-only hand-off on ES 8.8.0 (0.16.1). No ES output mode.
 
 If you run SUNavigator on Splunk Cloud, treat it as untested and check the results yourself.
 
@@ -260,7 +249,7 @@ If you run SUNavigator on Splunk Cloud, treat it as untested and check the resul
 
 ## Documentation Map
 
-Since 0.22.0 the app shows its own documents (user guide, operator guide, feature status, security, architecture, roadmap, changelog) under **Documentation** in the menu, so a Splunk without internet access has them too. The files below are the same text.
+Since 0.22.8 the app shows eight documents under **Documentation** in the menu (user guide, operator guide, feature status, security, architecture, roadmap, Fenre findings, changelog), so a Splunk without internet access has them too. The files below are the same text.
 
 | Guide | Description |
 | --- | --- |
@@ -269,10 +258,11 @@ Since 0.22.0 the app shows its own documents (user guide, operator guide, featur
 | ✅ **[Feature status](docs/FEATURE_STATUS.md)** | What works, what does not, what is planned. Feedback goes through the [feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml). |
 | 🏗️ **[Architecture Specification](docs/ARCHITECTURE.md)** | Technical reference for software components, KV Store collection schemas, and REST endpoints. |
 | 🔒 **[Security & RBAC Model](docs/SECURITY.md)** | Detailed trust boundaries, Splunk capability definitions, and credential handling. |
-| 🧾 **[Final report](docs/FINAL_REPORT.md)** | Dated snapshots: the 0.11.0 sprint report and the 0.17.x release sections. Sections marked superseded describe 0.11.0. |
-| 🗂️ **[Pending issues](docs/ISSUES_PENDING.md)** | The state of each issue on GitHub, the closing comments of 25 Nov 2026, drafts of new issues (N-01 to N-16) and the accepted risks. |
+| **[Fenre findings](docs/FENRE_FINDINGS.md)** | Content defects F-01 to F-11 in Fenre `0e21f019`. Also inside the app. Nothing filed upstream. |
+| 🧾 **[Final report](docs/FINAL_REPORT.md)** | Dated snapshots through 0.17.2. Later releases are in the [changelog](CHANGELOG.md) and the [validation matrix](docs/FEATURE_STATUS.md#validation-matrix). |
+| 🗂️ **[Pending issues](docs/ISSUES_PENDING.md)** | Issue states, drafts and accepted risks. Open on purpose: #32 and #42. |
 | 🗃️ **[Documentation status](docs/DOCUMENTATION_STATUS.md)** | Every Markdown file: current, historical or generated, and when it was last checked. |
-| 📜 **[Architecture Decision Records (ADRs)](docs/DECISIONS.md)** | Recorded technical decisions and trade-offs (D-001 through D-108). |
+| 📜 **[Architecture Decision Records (ADRs)](docs/DECISIONS.md)** | Recorded technical decisions (D-001 through D-117). |
 | **[Developer handover](docs/HANDOVER.md)** | For a developer taking over the project: what exists, how to build, test and release it, open work and gotchas. |
 | 🔐 **[External sign-in verification](docs/AUTH_VERIFICATION.md)** | LDAP and SAML checks on a throwaway instance (D-094): what was verified, the runbook, the checklist and the limits. |
 | 🗒️ **[Changelog](CHANGELOG.md)** | Release history, reconstructed from the decision records and the git history. |

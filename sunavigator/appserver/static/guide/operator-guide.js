@@ -24,7 +24,7 @@ define([], function () {
     "| [ARCHITECTURE.md](ARCHITECTURE.md) | Components, KV collections, REST |\n" +
     "| [SECURITY.md](SECURITY.md) | Trust boundaries, roles, ACLs |\n" +
     "| [DECISIONS.md](DECISIONS.md) | Recorded product decisions |\n" +
-    "| [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Work packages and validation status |\n" +
+    "| [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Historical work packages through 0.11.0 |\n" +
     "| [FENRE_FINDINGS.md](FENRE_FINDINGS.md) | Fenre content defects F-01 to F-11, corrections and lint counts (in the app as **Fenre findings**) |\n" +
     "| [ISSUES_PENDING.md](ISSUES_PENDING.md) | Issues the code resolves, issues that stay open, drafts of new issues |\n" +
     "| [HANDOVER.md](HANDOVER.md) | Developer handover: code layout, build, test and release, open work, gotchas |\n" +

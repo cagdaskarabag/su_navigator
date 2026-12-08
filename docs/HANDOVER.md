@@ -4,7 +4,7 @@ Audience: a developer who has not seen this project and has to run it, change it
 
 This document says what exists, why, how it fits together, how to build and test it, and what to be careful about. It does not repeat the specifications; it points to them. Where this document and a decision record (`docs/DECISIONS.md`) disagree, the decision record wins and this document needs fixing.
 
-It describes the state of the code at **SUNavigator 0.22.5 (build 45), 7 Dec 2026**. Version numbers and test counts change every release: read them from `sunavigator/default/app.conf`, `CHANGELOG.md` and the CI run.
+It describes the state of the code at **SUNavigator 0.22.9 (build 49), 8 Dec 2026**. Version numbers and test counts change every release: read them from `sunavigator/default/app.conf`, `CHANGELOG.md` and the CI run.
 
 Coding agents: read [AGENTS.md](../AGENTS.md) first, then [LOCAL_AGENT_HANDOVER.md](LOCAL_AGENT_HANDOVER.md) for the current state of the work.
 
@@ -459,7 +459,7 @@ Authoritative lists of what is open: section 18.
 
 ## 18. Open work and what to do next
 
-Authoritative lists: `docs/ISSUES_PENDING.md`, `docs/ROADMAP.md`, `docs/FEATURE_STATUS.md` (known limitations). Open items, as of 0.17.2:
+Authoritative lists: `docs/ISSUES_PENDING.md`, `docs/ROADMAP.md`, `docs/FEATURE_STATUS.md` (known limitations). Open items, as of 0.22.9:
 
 0. **Two KV array behaviours (D-107).** `tests/kv_profiles.py` names them (`whole_value`, `element_match`). Run the whole unit suite on the second with `UCM_TEST_KV=element_match` (only the tables of the first are skipped). `LiveKVStoreParityTest` prints which one an instance shows; a third behaviour fails it.
 1. **Element-match behaviour not measured** on Splunk 10.2.9, on a search head cluster, or on other Splunk versions. Measure it before claiming the N-15 fix there. The unit tests pin the measured standalone 10.6.2.5 truth table.

@@ -1,6 +1,6 @@
 # SUNavigator user guide
 
-This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.9 (build 49)**; most pictures were rendered from 0.22.0; Home (including Recommended next) was re-rendered from 0.22.4; Your own use cases and a custom Deploy tab were rendered from 0.22.5. Wording of five small defects (#34, #35, #37, #38, #39) is 0.22.6. Fixture import on Content Administration is 0.22.7. Fenre findings in Documentation, facet commas, the KV bound, internal-index presence, scheduler-role hash and a weak control-test verdict are 0.22.8. Adapted `source=` control tests, CIM field lists and extra L001 lint names are 0.22.9. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.
+This guide is for a security or monitoring engineer who knows Splunk and has not used SUNavigator before. It describes **SUNavigator 0.22.9 (build 49)**. Most pictures were rendered from 0.22.0; later pages are dated in the evidence table. Read the next section before relying on any screen or claim: the guide says which evidence supports which statement and where each picture comes from.
 
 Feedback is welcome: use the [SUNavigator feedback form](https://github.com/cagdaskarabag/su_navigator/issues/new?template=feedback.yml). What works, what does not and what is planned is in [FEATURE_STATUS.md](FEATURE_STATUS.md). Installation is in [OPERATOR_GUIDE.md](OPERATOR_GUIDE.md).
 
